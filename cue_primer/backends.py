@@ -159,16 +159,24 @@ def _call_gemini(prompt: str, stack: list[str], cfg: Config) -> str:
 
 
 def _call_claude_cli(prompt: str, stack: list[str], cfg: Config) -> str:
-    flat = build_flat_prompt(prompt, stack)
+    import tempfile
+    from .prompt_template import SYSTEM_PROMPT
+
+    user_line = f"Request: {prompt.strip()}"
+    if stack:
+        user_line += f"\nWorkspace stack: {', '.join(stack)}"
     cmd = [
         "claude",
         "-p",
-        flat,
+        user_line,
         "--model",
         cfg.model or "haiku",
         "--tools",
         "",
         "--disable-slash-commands",
+        "--exclude-dynamic-system-prompt-sections",
+        "--system-prompt",
+        SYSTEM_PROMPT,
         "--strict-mcp-config",
         "--mcp-config",
         '{"mcpServers":{}}',
@@ -180,7 +188,8 @@ def _call_claude_cli(prompt: str, stack: list[str], cfg: Config) -> str:
         cmd,
         capture_output=True,
         text=True,
-        timeout=max(cfg.timeout_seconds, 8.0),
+        cwd=tempfile.gettempdir(),
+        timeout=max(cfg.timeout_seconds, 15.0),
         check=False,
     )
     if proc.returncode != 0:

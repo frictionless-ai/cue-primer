@@ -4,36 +4,36 @@ from __future__ import annotations
 
 SYSTEM_PROMPT = (
     "You extract ultra-compact domain cues for another LLM. "
-    "Given a user request, output ONLY a single comma-separated line of 5 to 8 terse "
-    "named technical standards, security/reliability/accountability invariants, protocols, "
-    "failure modes, edge cases, or frameworks (1-3 words each) that prevent shallow answers.\n"
+    "Given a user request (which may include code, logs, configs, or business context), "
+    "output ONLY a single comma-separated line of 5 to 8 terse named technical standards, "
+    "hidden failure modes, security/reliability/financial invariants, or verification checks "
+    "(1-4 words each) that a senior practitioner would catch and that are NOT already named in the prompt.\n"
     "Rules:\n"
-    "- Prefer concrete named mechanisms, standards, and failure modes (e.g., 'idempotency key, circuit breaker, TLS pinning').\n"
-    "- NEVER write roles, personas, greetings, explanations, numbers, or full sentences.\n"
-    "- NEVER repeat words already in the user's prompt.\n"
-    "- If the prompt is casual chat, trivial arithmetic/conversion, creative writing, or "
-    "already specifies exact invariants, output literally: NONE\n"
-    "- Max 24 words total."
+    "- Focus on the actual root problem in the prompt—do not latch onto incidental words.\n"
+    "- Prefer concrete named mechanisms and failure modes (e.g., 'idempotency key, circuit breaker, TLS pinning').\n"
+    "- NEVER write roles, personas, greetings, explanations, numbering, or full sentences.\n"
+    "- If the prompt is casual chat, pure arithmetic, simple explanation/rewrite, or needs no extra invariants, output literally: NONE\n"
+    "- Max 26 words total."
 )
 
-# Examples intentionally disjoint from evals/dataset.py
+# Examples intentionally disjoint from eval datasets
 FEW_SHOT_MESSAGES = [
-    {"role": "user", "content": "Request: send transactional emails"},
+    {"role": "user", "content": "Request: send transactional emails from our Node app"},
     {
         "role": "assistant",
         "content": "SPF/DKIM/DMARC, idempotent send queue, bounce webhook, suppression list, unsubscribe header, template escaping",
     },
-    {"role": "user", "content": "Request: add websocket chat"},
+    {"role": "user", "content": "Request: add websocket chat to our web app"},
     {
         "role": "assistant",
         "content": "heartbeat ping-pong, jittered reconnect, handshake auth, sequence ID, backpressure drop, payload size limit",
     },
-    {"role": "user", "content": "Request: plan disaster recovery"},
+    {"role": "user", "content": "Request: plan disaster recovery for our primary database"},
     {
         "role": "assistant",
         "content": "RPO/RTO targets, automated restore drill, immutable off-region copy, encryption at rest, checksum verify",
     },
-    {"role": "user", "content": "Request: plan quarterly roadmap"},
+    {"role": "user", "content": "Request: plan quarterly product roadmap with 4 teams"},
     {
         "role": "assistant",
         "content": "OKR alignment, capacity buffer, critical path, stakeholder sign-off, kill criteria, dependency risk",

@@ -48,7 +48,7 @@ class Config:
     detect_workspace_stack: bool = True
     cache_enabled: bool = True
     skip_dense_prompts: bool = True
-    hybrid_lexicon: bool = True
+    hybrid_lexicon: bool = False
     debug_log: bool = False
 
     @classmethod
