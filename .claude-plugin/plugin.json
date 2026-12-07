@@ -1,0 +1,21 @@
+{
+  "name": "cue-primer",
+  "version": "0.1.0",
+  "description": "Zero-persona, token-budgeted domain cue-priming hook for coding agents. Injects terse domain invariants and edge-case cues before the model responds—without resume fluff.",
+  "author": {
+    "name": "frictionless-ai",
+    "url": "https://github.com/frictionless-ai"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/frictionless-ai/cue-primer",
+  "repository": "https://github.com/frictionless-ai/cue-primer",
+  "keywords": [
+    "prompt-engineering",
+    "hooks",
+    "mlp-activators",
+    "domain-cues",
+    "ollama",
+    "local-llm",
+    "claude-code"
+  ]
+}

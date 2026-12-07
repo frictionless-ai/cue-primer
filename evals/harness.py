@@ -1,0 +1,160 @@
+"""Evaluation execution harness for 3-way comparison: cue_primer_on vs expert_persona vs baseline_off."""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import time
+from dataclasses import dataclass
+
+from cue_primer.config import Config
+from cue_primer.engine import PrimeResult, prime_prompt
+
+EXPERT_PERSONA_PREFIX = (
+    "You are a world-class principal expert with 20+ years of deep industry experience "
+    "in this field. Respond with the rigor and authority of a top specialist.\n\n"
+)
+
+PERSONA_THEATER_RE = re.compile(
+    r"\b(?:as a (?:principal|senior|world-class|veteran|seasoned)|"
+    r"20\+?\s+years|synergistic|paradigm|best[- ]in[- ]class|industry[- ]leading|"
+    r"my decades of|certainly!?\s+as an expert)\b",
+    re.IGNORECASE,
+)
+
+
+@dataclass
+class ConditionRun:
+    condition: str  # "cue_primer_on" | "expert_persona" | "baseline_off"
+    prompt_sent: str
+    response_text: str
+    model_latency_ms: float
+    word_count: int
+    invariant_hits: int
+    invariant_total: int
+    invariant_hit_rate: float
+    matched_invariants: list[str]
+    missed_invariants: list[str]
+    persona_theater_hits: int
+    cue_result: dict | None = None
+
+
+def call_target_llm(prompt_text: str, model: str = "haiku", timeout: float = 90.0) -> tuple[str, float]:
+    """Call isolated Claude CLI without tools/plugins/MCP/hooks so only the test condition is evaluated."""
+    import tempfile
+
+    cmd = [
+        "claude",
+        "-p",
+        prompt_text,
+        "--model",
+        model,
+        "--tools",
+        "",
+        "--disable-slash-commands",
+        "--exclude-dynamic-system-prompt-sections",
+        "--system-prompt",
+        (
+            "You are a helpful assistant. Answer the user's question directly with concrete, "
+            "practical guidance; do not ask which project directory to use or reference local "
+            "files or memory unless the user provided them."
+        ),
+        "--strict-mcp-config",
+        "--mcp-config",
+        '{"mcpServers":{}}',
+        "--setting-sources",
+        "",
+        "--no-session-persistence",
+    ]
+    last_err: Exception | None = None
+    for attempt in range(2):
+        t0 = time.perf_counter()
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                cwd=tempfile.gettempdir(),
+                timeout=timeout,
+                check=False,
+            )
+            latency_ms = (time.perf_counter() - t0) * 1000.0
+            if proc.returncode == 0 and proc.stdout.strip():
+                return proc.stdout.strip(), latency_ms
+            last_err = RuntimeError(f"claude -p failed ({proc.returncode}): {proc.stderr.strip()}")
+        except subprocess.TimeoutExpired as exc:
+            last_err = exc
+        if attempt == 0:
+            time.sleep(2.0)
+    raise RuntimeError(f"claude -p failed after retry: {last_err}")
+
+
+def build_condition_prompt(
+    raw_prompt: str,
+    condition: str,
+    cfg: Config | None = None,
+) -> tuple[str, PrimeResult | None]:
+    if condition == "baseline_off":
+        return raw_prompt, None
+    if condition == "expert_persona":
+        return f"{EXPERT_PERSONA_PREFIX}{raw_prompt}", None
+    if condition == "cue_primer_on":
+        res = prime_prompt(raw_prompt, config=cfg)
+        if res.injected_text:
+            return f"{res.injected_text}\n\n{raw_prompt}", res
+        return raw_prompt, res
+    raise ValueError(f"Unknown condition: {condition}")
+
+
+def score_deterministic(
+    response_text: str,
+    invariants: tuple[tuple[str, str], ...],
+) -> tuple[int, int, float, list[str], list[str], int]:
+    matched: list[str] = []
+    missed: list[str] = []
+    for label, pattern in invariants:
+        if re.search(pattern, response_text, re.IGNORECASE):
+            matched.append(label)
+        else:
+            missed.append(label)
+    total = len(invariants)
+    hits = len(matched)
+    rate = (hits / total) if total else 1.0
+    theater_hits = len(PERSONA_THEATER_RE.findall(response_text))
+    return hits, total, rate, matched, missed, theater_hits
+
+
+def run_single_condition(
+    raw_prompt: str,
+    invariants: tuple[tuple[str, str], ...],
+    condition: str,
+    target_model: str = "haiku",
+    cue_cfg: Config | None = None,
+) -> ConditionRun:
+    prompt_sent, cue_res = build_condition_prompt(raw_prompt, condition, cfg=cue_cfg)
+    resp_text, model_ms = call_target_llm(prompt_sent, model=target_model)
+    hits, total, rate, matched, missed, theater = score_deterministic(resp_text, invariants)
+    cue_meta = None
+    if cue_res is not None:
+        cue_meta = {
+            "cues": cue_res.cues,
+            "skipped": cue_res.skipped,
+            "skip_reason": cue_res.skip_reason,
+            "source": cue_res.source,
+            "latency_ms": round(cue_res.latency_ms, 2),
+            "approx_tokens": cue_res.approx_tokens,
+        }
+    return ConditionRun(
+        condition=condition,
+        prompt_sent=prompt_sent,
+        response_text=resp_text,
+        model_latency_ms=round(model_ms, 2),
+        word_count=len(resp_text.split()),
+        invariant_hits=hits,
+        invariant_total=total,
+        invariant_hit_rate=round(rate, 4),
+        matched_invariants=matched,
+        missed_invariants=missed,
+        persona_theater_hits=theater,
+        cue_result=cue_meta,
+    )

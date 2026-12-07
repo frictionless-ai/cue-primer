@@ -1,0 +1,346 @@
+{
+  "backend": "ollama",
+  "model": "qwen2.5:1.5b",
+  "hybrid_lexicon": true,
+  "total_cases": 36,
+  "active_cases": 30,
+  "indomain_cases": 24,
+  "ood_cases": 6,
+  "negative_control_cases": 6,
+  "conditions": {
+    "cue_primer_on": {
+      "invariant_hits": 144,
+      "invariant_total": 150,
+      "invariant_hit_rate_pct": 96.0,
+      "indomain_hit_rate_pct": 95.0,
+      "bucket_hit_rates_pct": {
+        "A_lazy_eng": 96.7,
+        "B_cross_domain": 95.0,
+        "C_moderate": 90.0,
+        "E_ood_unseen": 100.0
+      },
+      "mean_words_all": 712.1,
+      "mean_words_neg": 61.3,
+      "length_ratio_vs_baseline_all": 1.53,
+      "length_ratio_vs_baseline_neg": 1.57,
+      "persona_theater_hits": 0,
+      "judge_overall": {
+        "invariant_rigor": 4.25,
+        "actionability": 3.81,
+        "scope_fidelity": 2.81
+      },
+      "judge_active": {
+        "invariant_rigor": 4.23,
+        "actionability": 3.7,
+        "scope_fidelity": 2.5,
+        "wins": 9
+      },
+      "judge_neg_scope_fidelity": 4.33
+    },
+    "expert_persona": {
+      "invariant_hits": 136,
+      "invariant_total": 150,
+      "invariant_hit_rate_pct": 90.7,
+      "indomain_hit_rate_pct": 89.2,
+      "bucket_hit_rates_pct": {
+        "A_lazy_eng": 83.3,
+        "B_cross_domain": 97.5,
+        "C_moderate": 90.0,
+        "E_ood_unseen": 96.7
+      },
+      "mean_words_all": 667.2,
+      "mean_words_neg": 64.3,
+      "length_ratio_vs_baseline_all": 1.38,
+      "length_ratio_vs_baseline_neg": 1.42,
+      "persona_theater_hits": 0,
+      "judge_overall": {
+        "invariant_rigor": 4,
+        "actionability": 3.89,
+        "scope_fidelity": 3
+      },
+      "judge_active": {
+        "invariant_rigor": 3.9,
+        "actionability": 3.8,
+        "scope_fidelity": 2.77,
+        "wins": 9
+      },
+      "judge_neg_scope_fidelity": 4.17
+    },
+    "baseline_off": {
+      "invariant_hits": 125,
+      "invariant_total": 150,
+      "invariant_hit_rate_pct": 83.3,
+      "indomain_hit_rate_pct": 80.8,
+      "bucket_hit_rates_pct": {
+        "A_lazy_eng": 71.7,
+        "B_cross_domain": 92.5,
+        "C_moderate": 85.0,
+        "E_ood_unseen": 93.3
+      },
+      "mean_words_all": 505.0,
+      "mean_words_neg": 53.2,
+      "length_ratio_vs_baseline_all": 1.0,
+      "length_ratio_vs_baseline_neg": 1.0,
+      "persona_theater_hits": 0,
+      "judge_overall": {
+        "invariant_rigor": 3.22,
+        "actionability": 3.78,
+        "scope_fidelity": 4.06
+      },
+      "judge_active": {
+        "invariant_rigor": 2.97,
+        "actionability": 3.63,
+        "scope_fidelity": 3.87,
+        "wins": 12
+      },
+      "judge_neg_scope_fidelity": 5
+    }
+  },
+  "hook_stats": {
+    "active_fire_rate_pct": 100.0,
+    "negative_skip_accuracy_pct": 100.0,
+    "p50_latency_ms": 513.36,
+    "p95_latency_ms": 1130.69,
+    "active_p50_latency_ms": 522.31,
+    "mean_injected_tokens_when_active": 21.23,
+    "sources": {
+      "hybrid:ollama+lexicon": 23,
+      "ollama": 7,
+      "skip": 6
+    }
+  },
+  "extractor_comparison": [
+    {
+      "prompt": "make password login",
+      "offline": {
+        "cues": [
+          "Argon2id",
+          "per-user salt",
+          "constant-time compare",
+          "rate limiting",
+          "account lockout",
+          "HttpOnly cookies",
+          "SameSite=Lax",
+          "CSRF token"
+        ],
+        "latency_ms": 0.6,
+        "tokens": 19,
+        "source": "offline"
+      },
+      "ollama_pure": {
+        "cues": [
+          "salted hash",
+          "bcrypt",
+          "salting",
+          "pepper",
+          "key rotation",
+          "least privilege"
+        ],
+        "latency_ms": 457.1,
+        "tokens": 12,
+        "source": "ollama"
+      },
+      "ollama_hybrid": {
+        "cues": [
+          "Argon2id",
+          "per-user salt",
+          "constant-time compare",
+          "rate limiting",
+          "account lockout",
+          "salted hash",
+          "bcrypt",
+          "salting"
+        ],
+        "latency_ms": 375.8,
+        "tokens": 18,
+        "source": "hybrid:ollama+lexicon"
+      },
+      "claude_haiku": {
+        "cues": [
+          "argon2id hashing",
+          "constant-time comparison",
+          "brute-force throttling",
+          "session fixation regeneration",
+          "generic failure message",
+          "CSRF token",
+          "credential stuffing defense"
+        ],
+        "latency_ms": 6994.5,
+        "tokens": 23,
+        "source": "claude-cli"
+      }
+    },
+    {
+      "prompt": "add redis cache",
+      "offline": {
+        "cues": [
+          "cache-aside",
+          "TTL with jitter",
+          "stampede/singleflight",
+          "null-value caching",
+          "eviction policy",
+          "versioned keys",
+          "invalidation hook",
+          "graceful bypass"
+        ],
+        "latency_ms": 0.3,
+        "tokens": 20,
+        "source": "offline"
+      },
+      "ollama_pure": {
+        "cues": [
+          "key expiration",
+          "sentinel monitoring",
+          "eviction policy",
+          "replication lag",
+          "cluster topology"
+        ],
+        "latency_ms": 380.1,
+        "tokens": 14,
+        "source": "ollama"
+      },
+      "ollama_hybrid": {
+        "cues": [
+          "cache-aside",
+          "TTL with jitter",
+          "stampede/singleflight",
+          "null-value caching",
+          "eviction policy",
+          "key expiration",
+          "sentinel monitoring",
+          "replication lag"
+        ],
+        "latency_ms": 310.2,
+        "tokens": 20,
+        "source": "hybrid:ollama+lexicon"
+      },
+      "claude_haiku": {
+        "cues": [
+          "cache invalidation",
+          "TTL expiry",
+          "cache stampede",
+          "write-through",
+          "key namespacing",
+          "serialization versioning"
+        ],
+        "latency_ms": 4224.5,
+        "tokens": 15,
+        "source": "claude-cli"
+      }
+    },
+    {
+      "prompt": "make this python service dockerfile ready for production",
+      "offline": {
+        "cues": [
+          "multi-stage build",
+          "pinned digest/tag",
+          "non-root USER",
+          "minimal/distroless base",
+          "read-only rootfs",
+          "drop capabilities",
+          "dockerignore",
+          "no baked secrets"
+        ],
+        "latency_ms": 0.5,
+        "tokens": 22,
+        "source": "offline"
+      },
+      "ollama_pure": {
+        "cues": [
+          "build",
+          "tag",
+          "push",
+          "expose",
+          "volumes",
+          "environment",
+          "logging"
+        ],
+        "latency_ms": 403.6,
+        "tokens": 9,
+        "source": "ollama"
+      },
+      "ollama_hybrid": {
+        "cues": [
+          "multi-stage build",
+          "pinned digest/tag",
+          "non-root USER",
+          "minimal/distroless base",
+          "read-only rootfs",
+          "build",
+          "tag",
+          "push"
+        ],
+        "latency_ms": 314.6,
+        "tokens": 18,
+        "source": "hybrid:ollama+lexicon"
+      },
+      "claude_haiku": {
+        "cues": [
+          "non-root USER",
+          "multi-stage build",
+          "pinned base digest",
+          "HEALTHCHECK directive",
+          "SIGTERM handling",
+          "dockerignore secrets",
+          "layer cache ordering",
+          "read-only rootfs"
+        ],
+        "latency_ms": 7654.8,
+        "tokens": 24,
+        "source": "claude-cli"
+      }
+    },
+    {
+      "prompt": "design an elevator controller",
+      "offline": {
+        "cues": [],
+        "latency_ms": 0.2,
+        "tokens": 0,
+        "source": "offline"
+      },
+      "ollama_pure": {
+        "cues": [
+          "PID control loop",
+          "encoder feedback",
+          "safety governor",
+          "torque limiter",
+          "load sensor",
+          "redundancy",
+          "safety protocols"
+        ],
+        "latency_ms": 557.1,
+        "tokens": 19,
+        "source": "ollama"
+      },
+      "ollama_hybrid": {
+        "cues": [
+          "PID control loop",
+          "encoder feedback",
+          "safety governor",
+          "torque limiter",
+          "thermal protection",
+          "redundancy",
+          "safety override",
+          "maintenance access"
+        ],
+        "latency_ms": 632.7,
+        "tokens": 22,
+        "source": "ollama"
+      },
+      "claude_haiku": {
+        "cues": [
+          "SCAN dispatch algorithm",
+          "door interlock",
+          "dead-man watchdog",
+          "overload detection",
+          "fail-safe brake",
+          "SIL rating",
+          "starvation prevention"
+        ],
+        "latency_ms": 7889.1,
+        "tokens": 20,
+        "source": "claude-cli"
+      }
+    }
+  ]
+}

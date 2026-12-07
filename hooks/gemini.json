@@ -1,0 +1,16 @@
+{
+  "_comment": "Gemini CLI BeforeAgent hook template. Install automatically via: python3 scripts/install.py --host gemini",
+  "hooks": {
+    "BeforeAgent": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__CUE_PRIMER_CMD__ --host gemini",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

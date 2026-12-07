@@ -1,0 +1,26 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "cue-primer",
+  "description": "Zero-persona, token-budgeted domain cue-priming hook for coding agents",
+  "owner": {
+    "name": "frictionless-ai"
+  },
+  "plugins": [
+    {
+      "name": "cue-primer",
+      "description": "Zero-persona, token-budgeted domain cue-priming hook for coding agents. Activates downstream domain invariants without persona fluff.",
+      "author": {
+        "name": "frictionless-ai"
+      },
+      "source": "./",
+      "category": "development",
+      "tags": [
+        "prompt-engineering",
+        "hooks",
+        "domain-cues",
+        "ollama",
+        "local-llm"
+      ]
+    }
+  ]
+}

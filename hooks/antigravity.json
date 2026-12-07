@@ -1,0 +1,12 @@
+{
+  "cue-primer": {
+    "enabled": true,
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "__CUE_PRIMER_CMD__ --host antigravity",
+        "timeout": 5
+      }
+    ]
+  }
+}
