@@ -46,7 +46,6 @@ def call_target_llm(prompt_text: str, model: str = "haiku", timeout: float = 90.
     cmd = [
         "claude",
         "-p",
-        prompt_text,
         "--model",
         model,
         "--tools",
@@ -72,6 +71,7 @@ def call_target_llm(prompt_text: str, model: str = "haiku", timeout: float = 90.
         try:
             proc = subprocess.run(
                 cmd,
+                input=prompt_text,
                 capture_output=True,
                 text=True,
                 cwd=tempfile.gettempdir(),

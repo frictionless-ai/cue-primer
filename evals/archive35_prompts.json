@@ -1,0 +1,212 @@
+[
+  {
+    "id": "ARC01_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 431,
+    "prompt": "```\n        datacenter = \"dc1\"  # \"Nomad clusters can scale horizontally for increased capacity.\"\n        data_dir = \"/nomad/data/\"\n        bind_addr = \"0.0.0.0\"  # \"Bind to all interfaces for multi-node communication.\" \n        log_level = \"DEBUG\"  # \"Set the log level to DEBUG for more detailed logging.\" \n        log_json = true  # \"Enable JSON logging for better machine readability.\" \n        log_file = \"/nomad/log/nomad.log\"  # \"Set the log file path.\" \n        log_rotate_bytes = 10485760  # \"Rotate the log file when it reaches 10MB.\" \n        log_rotate_max_files = 5  # \"Keep up to 5 rotated log files.\" \n        log_rotate_interval = \"1h\"  # \"Rotate the log file every hour.\" \n        log_rotate_max_age = \"72h\"  # \"Keep rotated log files for 72 hours.\" \n        log_rotate_compress = true  # \"Compress rotated log files.\" \n        log_rotate_keep_every_size = 10485760  # \"Keep rotated log files up to 10MB.\" \n        log_rotate_keep_every_count = 5  # \"Keep up to 5 rotated log files.\" \n        log_rotate_keep_every_interval = \"1h\"  # \"Rotate the log file every hour.\" \n        log_rotate_keep_every_max_age = \"72h\"  # \"Keep rotated log files for 72 hours.\" \n\n        server {\n          enabled = true  # \"Servers talk to each other and use a leader/follower load balancing method for HA.\" \n          bootstrap_expect = 5  # \"Create a multi-server (HA) setup. Prepare, for example, three nodes... but for five nodes, set bootstrap_expect to 5 for quorum.\" Adapted from  for odd-number quorum to avoid SPOF.\n          server_join {\n              # We attempt to join all the hosts in the list.\n              # Returns the number of nodes successfully joined.\n              # Use server ports for auto-joining all five IPs.\n            retry_join = [\n              \"170.9.225.137:${NOMAD_RPC_PORT:-4647}\",\n              \"149.130.219.117:${NOMAD_RPC_PORT:-4647}\",\n              \"149.130.222.229:${NOMAD_RPC_PORT:-4647}\",\n              \"150.136.84.225:${NOMAD_RPC_PORT:-4647}\",\n              \"172.245.88.16:${NOMAD_RPC_PORT:-4647}\"\n            ]\n          }\n        }\n\n        client {\n          enabled = true  # \"A single client process can handle running many allocations on a single node.\" \n          node_class = \"balanced\"  # Custom class for load spreading; \"Nomad uses a bin packing algorithm, which means it tries to utilize all of a node's resources before placing tasks on a different node.\" \n        }\n\n        advertise {\n          http = \"{{ GetPrivateIP }}:${NOMAD_HTTP_PORT:-4646}\"\n          rpc  = \"{{ GetPrivateIP }}:${NOMAD_RPC_PORT:-4647}\"\n          serf = \"{{ GetPrivateIP }}:${NOMAD_SERF_PORT:-4648}\"\n        }\n\n        consul {\n          address = \"consul:${CONSUL_HTTP_PORT:-8500}\"  # \"Nomad integrates with Consul to provide service discovery and monitoring.\"  Assuming Consul agent on localhost.\n          auto_advertise = true  # \"Nomad can register services with Consul.\" \n          server_service_name = \"nomad\"  # \"Consul allows services to easily register themselves in a central catalog.\" \n          client_service_name = \"nomad-client\"  # \"Nomad integrates with Consul to provide service discovery.\" \n        }\n\n        telemetry {\n          collection_interval = \"1s\"  # For monitoring CPU/RAM balance; \"Optimize the raft_multiplier.\" \n          publish_allocation_metrics = true  # \"Nomad does not seem to balance the allocations across the clients... but with telemetry, it can monitor usage.\" \n        }```\n\nwrite a bash command that'll save this to '/etc/nomad.d/nomad.hcl'\n\nmust be a singular terminal bash command"
+  },
+  {
+    "id": "ARC02_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 379,
+    "prompt": "```\n# Sample workflow for building and deploying a Next.js site to GitHub Pages\n#\n# To get started with Next.js see: https://nextjs.org/docs/getting-started\n#\nname: Deploy Next.js site to Pages\n\non:\n  # Runs on pushes targeting the default branch\n  push:\n    branches: [\"main\", \"master\"]\n\n  # Allows you to run this workflow manually from the Actions tab\n  workflow_dispatch:\n\n# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages\npermissions:\n  contents: read\n  pages: write\n  id-token: write\n\n# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.\n# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.\nconcurrency:\n  group: \"pages\"\n  cancel-in-progress: false\n\njobs:\n  # Build job\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v4\n      - name: Detect package manager\n        id: detect-package-manager\n        run: |\n          if [ -f \"${{ github.workspace }}/yarn.lock\" ]; then\n            echo \"manager=yarn\" >> $GITHUB_OUTPUT\n            echo \"command=install\" >> $GITHUB_OUTPUT\n            echo \"runner=yarn\" >> $GITHUB_OUTPUT\n            exit 0\n          elif [ -f \"${{ github.workspace }}/package.json\" ]; then\n            echo \"manager=npm\" >> $GITHUB_OUTPUT\n            echo \"command=ci\" >> $GITHUB_OUTPUT\n            echo \"runner=npx --no-install\" >> $GITHUB_OUTPUT\n            exit 0\n          else\n            echo \"Unable to determine package manager\"\n            exit 1\n          fi\n      - name: Setup Node\n        uses: actions/setup-node@v4\n        with:\n          node-version: \"20\"\n          cache: ${{ steps.detect-package-manager.outputs.manager }}\n      - name: Setup Pages\n        uses: actions/configure-pages@v5\n        with:\n          # Automatically inject basePath in your Next.js configuration file and disable\n          # server side image optimization (https://nextjs.org/docs/api-reference/next/image#unoptimized).\n          #\n          # You may remove this line if you want to manage the configuration yourself.\n          static_site_generator: next\n      - name: Restore cache\n        uses: actions/cache@v4\n        with:\n          path: |\n            .next/cache\n          # Generate a new cache whenever packages or source files change.\n          key: ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}-${{ hashFiles('**.[jt]s', '**.[jt]sx') }}\n          # If source files changed but packages didn't, rebuild from a prior cache.\n          restore-keys: |\n            ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}-\n      - name: Install dependencies\n        run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}\n      - name: Build with Next.js\n        run: ${{ steps.detect-package-manager.outputs.runner }} next build\n      - name: Upload artifact\n        uses: actions/upload-pages-artifact@v3\n        with:\n          path: ./out\n\n  # Deployment job\n  deploy:\n    environment:\n      name: github-pages\n      url: ${{ steps.deployment.outputs.page_url }}\n    runs-on: ubuntu-latest\n    needs: build\n    steps:\n      - name: Deploy to GitHub Pages\n        id: deployment\n        uses: actions/deploy-pages@v4```\nis there any way to change the url from `Evaluate and set environment url\nEvaluated environment url: https://th3w1zard1.github.io/athena-campaign-site-infra/\nCleaning up orphan processes` to be something else???"
+  },
+  {
+    "id": "ARC03_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 224,
+    "prompt": "A single control-plane (CP) is a Single Point of Failure (SPOF). If it dies, even if workloads on workers continue, you can\u2019t scale, deploy, or manage the cluster. So true High Availability (HA) requires multiple CPs\u2014at least 3 for quorum in an etcd cluster.\n\n\ud83d\udd01 Goal Recap:\n\u2705 No SPOF \u2014 true HA for control-plane and workloads\n\n\u2705 Full use of 8 vCPU / 48 GB RAM\n\n\u2705 Fit in lightweight K8s (k3s preferred) with Devtron or similar\n\n\u2705 Predict and avoid CPU or RAM bottlenecks\n\n\ud83e\udde0 Better Architecture: 5-Node k3s HA Cluster (3 CP + 2 Worker Nodes)\nThis is the minimum setup for k3s HA with etcd quorum (3 CPs) and workload failover (2 workers).\n\n\ud83d\udd39 Node Roles & Resources\nNode\tRole\tvCPU\tRAM\tNotes\nNode 1\tCP + etcd\t1\t2\u202fGB\tDedicated control-plane\nNode 2\tCP + etcd\t1\t2\u202fGB\t\nNode 3\tCP + etcd\t1\t2\u202fGB\t\nNode 4\tWorker\t2\t10\u202fGB\tWorkloads & Devtron pods\nNode 5\tWorker\t3\t20\u202fGB\tMain workloads + future expansion\nTotal\t\t8\t48\u202fGB\tFully balanced\n\n\nis this a sound strategy if i only have 8cores and 48gb to play around with ( I can split those into as many nodes or as little amount of nodes as you want). Provide the best implementation that has zero spof\nShow more"
+  },
+  {
+    "id": "ARC04_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 152,
+    "prompt": "why are there so many absolutely obnoxious apps like crowdsec, tailscale,  openvpn, docker, etc that decide the best way to do their networking shit is to modify the host's `iptables` in an unreversable way, with no warning?\n\ncontext: have been running a traefik docker compose yaml website for months now with no issue. i see some guide that recommends crowdsec. I run it IN A FUCKING CONTAINER and it not only modifies host-level iptables but now after several hours of trying to fix it i can't get any ingress traffic whatsoever on 80/443 anymore.\n\niptables is THIRTY FUCKING YEARS OLD. Why are they modifying the lowest fucking level they possibly can conceive without creating a fucking backup............................... i just don't understand why iptables is used AT ALL when there's SO MANY other better standard solutions they could be doing, yet people keep hyping them up? it's honestly virus, scam, and total bait."
+  },
+  {
+    "id": "ARC05_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 143,
+    "prompt": "I have 32GB of ram, an i7 CPU with 12 cores, and a AMD RX 460 Gpu. Obviously the GPU is rather old. Will I get better performance running AI LLM through e.g. ollama or lmstudio if I offload some gpu layers in addition to the ram+cpu with llama.cpp, or should I omit the GPU entirely? My goal is to run larger LLMs using the most optimized settings for my hardware. Is there any reason to not always offload GPU layers? Should I offload GPU layers at all? Is there a difference between using llama.cpp with vulkan to offload 28/28 layers vs running llama.cpp with CPU and offloading 28/28 gpu layers that way? is gpu layers offloaded the exact same thing as running vulkan llama.cpp? Does gpu layer offloading even do quite literally anything at all when I use the 'llama.cpp CPU' option?"
+  },
+  {
+    "id": "ARC06_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 125,
+    "prompt": "I have a windows 11 pc with two networks: tailscale and ethernet. Tailscale has an endpoint setup on another host so for all intents and purposes imagine i just have ethernet and wifi networks connected to my pc. Let's also say Docker and Docker Desktop is using Ethernet by default, when I want it to use wifi. How to configure this? Through some various testing it seems docker is just picking the first network that provides internet which is extroadinarily stupid. Like if I have multiple connections, and i unplug the one its using, it just uses one of the others??? what is this nonsense i'm trying to protect and secure the network access to my docker containers. Why can't I configure any of that?"
+  },
+  {
+    "id": "ARC07_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 95,
+    "prompt": "On fedora I am running a proton game and the whole thing crashed when I tried to alt tab. I can\u2019t do shit to get even my desktop back. I\u2019m on kde. Didn\u2019t realize I\u2019d miss Windows\u2019s ctrl+alt+delete so much. What do I press on this shit to exclusively and highly specifically get to a new desktop where I can see again? I don\u2019t want to arbitrarily press alt+f4 repeatedly until I get the game cus I have other shit open. Please tell me there\u2019s an actual button\u2026 do I really seriously have to restart\u2026?"
+  },
+  {
+    "id": "ARC08_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 91,
+    "prompt": "are there any mirror pypi servers i can use pip with or anything? the default pip resolver is EXTREMELY slow lately, i think python has just exploded in popularity or something and it takes like half an hour to install a singular package. Provide exhaustive and comprehensive steps on how to, in a singular `pip install` command, use a different server.\n\nProvide at minimum 5 urls/servers in the command form starting with `pip install`, they must be widely adopted and battle-tested. Do NOT under any circumstances use any examples or placeholders."
+  },
+  {
+    "id": "ARC09_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 87,
+    "prompt": "Please find something like coolify/caprover but for kubernetes/k3s. Love the dashboard and onboarding but i need something for k3s/k3s.\n\nRequirements:\n- Fully open source\n- Self-hostable (and free)\n- Provides WebUI/frontend for configuring kubernetes **through the UI**.\n- Industry standard as of 2024/2025 (e.g. rancher is horribly old and no one uses it)\n- Lightweight (openshift/kubesphere require too many resources to run ourselves).\n- provides FULL onboarding and management via the UI.\n\nI do NOT want a 'simple, minimal UI', exclude any dumb recommendations like e.g. portainer."
+  },
+  {
+    "id": "ARC10_perplexity",
+    "source_platform": "perplexity",
+    "words": 172,
+    "prompt": "- 32GB RAM\n- 6-core i7 CPU (12 with hyperthreading)\n\nCurrently I'm able to run a 7b model with 2 tokens per second output generation speed with 4096 context window (max tokens). I'd like to optimize these settings to be as efficient as possible.\n\nI also have the RX 460 AMD GPU and am wondering if it would provide considerable performance improvements if I offload any GPU layers? Is the card too old to provide any performance benefit\n\nSource: [Perplexity thread](https://www.perplexity.ai/search/0f4add9c-d637-455f-8221-2eb220ab086f)\nProvide a guide to optimizing llama.cpp settings through LMStudio for my system setup:\n- 32GB RAM\n- 6-core i7 CPU (12 with hyperthreading)\n\nCurrently I'm able to run a 7b model with 2 tokens per second output generation speed with 4096 context window (max tokens). I'd like to optimize these settings to be as efficient as possible.\n\nI also have the RX 460 AMD GPU and am wondering if it would provide considerable performance improvements if I offload any GPU layers? Is the card too old to provide any performance benefit"
+  },
+  {
+    "id": "ARC11_perplexity",
+    "source_platform": "perplexity",
+    "words": 148,
+    "prompt": "mistral-nemo,\nqwen2.5,\nnous-hermes2,\ncodellama,\nqwen2.5-coder,\nllama3.1\n\nI have the above models installed locally, what scenarios do they each perform the best in and what scenarios do they struggle in? Please search each individually. Please compare with each other. Are there any I should uninstall due to a better one being installed? Is there any nuance that one will have over another in certain tasks? Are there any that can safely be removed?\n\nSource: [Perplexity thread](https://www.perplexity.ai/search/ce138d93-914d-4596-b303-e7f84d3b9c09)\ndolphin-mistral,\nmistral-nemo,\nqwen2.5,\nnous-hermes2,\ncodellama,\nqwen2.5-coder,\nllama3.1\n\nI have the above models installed locally, what scenarios do they each perform the best in and what scenarios do they struggle in? Please search each individually. Please compare with each other. Are there any I should uninstall due to a better one being installed? Is there any nuance that one will have over another in certain tasks? Are there any that can safely be removed?"
+  },
+  {
+    "id": "ARC12_perplexity",
+    "source_platform": "perplexity",
+    "words": 89,
+    "prompt": "I\u2019m considering installing Linux Mint alongside my Windows installation and am heavily using WSL2 on Windows. Ideally, I\u2019d like to set up Linux Mint so I can choose to boot into it independently or, when using Windows, access the Linux Mint environment through WSL2. Is it possible to configure a Linux Mint installation to serve as both a bootable OS separate from Windows and a WSL2 instance, so I can manage files and dependencies from a single installation? If not, what are the best alternatives to achieve similar functionality?"
+  },
+  {
+    "id": "ARC13_grok",
+    "source_platform": "grok",
+    "words": 200,
+    "prompt": "I really like Powershell's `$ErrorActionPreference`. Please name all of the supported options for it. I specifically like SilentlyContinue and Continue. Find programming languages other than Powershell that let you configure error handling in the same way. You may specify languages that can be modified to do this in their own way, for example python doesn't do this by default (python fast fails on errors, throws exceptions, expects them to be caught) BUT python DOES have a package named 'fuckit' that will swallow exceptions instead of throwing them which is perfect. Name 9 others that support this.\n\u00a0\nBasically programming languages that do NOT require me to fucking put try-catch everywhere under the sun, i hate doing that, i hate catching errors that could happen, i like when the error simply happens and the FUNCTION continues.\n\u00a0\nLiterally this example MUST work in ALL 10 FUCKING LANGUAGES YOU RECOMMEND. YOU MUST FIND AT LEAST 10:\n\u00a0\n\n```pseudocode\ndef test():\n    a = 5\n    b = 2\n    z = a + b + c  # ISSUE BECAUSE C ISNT DEFINED. NOTE THE LINE BELOW!!\n    return 2  # THIS MUST BE CALLED REGARDLESS, ABOVE LINE CANNOT HAVE EXCPLICIT ERROR HANDLING.\n\nprint(test())  # ABSOLUTELY **MUST** PRINT 2!!!\n```"
+  },
+  {
+    "id": "ARC14_grok",
+    "source_platform": "grok",
+    "words": 180,
+    "prompt": "PaaS k3s implementations that have heavy integrations with kubernetes, allowing me to use webui control panel and administration management for kubernetes related things so i don't have to use cli anymore.\nCompare all options and prioritize heavier integrations instead of lightweight wrappers like headlamp.\nBonus points if they allow me to import/export helm charts/docker-compose.yml/manifests from yaml.\nPlease search all of these documentations, reviews, issues, feature requests, etc. Determine:\n- Resource Overhead\n- Installation setup\n- comparison information that will help me decide between them.\nMy Setup:\n- 2x VPS @ 24GB RAM, 4 cores (Oracle Cloud)\n- 2x smaller VPSs (lightweight, unspecified specs)\n- vanilla K3s and large docker-compose.yml\nGoal: Add GUI-based management, fully-featured as possible\nPreference: Avoid heavy CLI ops; want to click through the UI for most tasks\nGoal: Provide vercel/render/koyeb/railway like webui for my apps and provide ha and failover/fallback and loadbalancing for everything.\nRequirements:\n- Open Source or free\n- widely popular/adopted\n- production/industry grade\n- can import/export helm charts and kubernetes manifests\n- can run on my own linux vps's\n- (bonus) can import/export docker-compose.yml."
+  },
+  {
+    "id": "ARC15_grok",
+    "source_platform": "grok",
+    "words": 162,
+    "prompt": "Find GitHub starter clusters or homelab/self-hosted templates for Nomad that provide a full, exhaustive template/starter cluster with all the comprehensive and popular services/containers that most clusters use. Examples include Traefik, DDNS, SearxNG, Grafana, Prometheus, and other common essential services.\nTo clarify, I want project templates that are **so exhaustive that anything I might ever want to do is already included**. I prefer having too much pre-configured by default rather than a minimalistic template that leaves me asking, \u201cwtf do I do to add this?\u201d\nFocus on **Nomad-specific starter clusters**, modern best practices, and comprehensive setups. The goal is a fully functioning Nomad cluster that is **stable, well-documented, and provides a significantly exhaustive amount of default jobs/services** so I don\u2019t have to manually expand the cluster after setup.\nIgnore whether the project is repo-based, GitOps-focused, or a single source of truth. That\u2019s irrelevant. I just want a **Nomad cluster fully set up, following best practices, with a large default set of useful services/pods/jobs**."
+  },
+  {
+    "id": "ARC16_grok",
+    "source_platform": "grok",
+    "words": 141,
+    "prompt": "traefik multi node ha failover configuration setup. Looking for highly specifically **dynamic failover**, where if traefik last priority router gets hit, the service isn't found on this specific host, it'll forward to my other hosts. If my main node/host goes down, DNS should be updated to change the priority node.\n\u00a0\nHow to configure this? I don't want to write custom code. I want you to find something that's industry standard that already does this.\nHere's what I **DONT** want:\n- redis, consul, or service discovery\n- Cluster, swarm, nomad, k8s, none of that.\n- L4 network of any kind.\nLiterally just want a service running on the last priority router where that service will properly offload to the other nodes, and keep the request intact, simply allowing my main priority node to redirect traffic it's not designed for without corrupting/breaking anything."
+  },
+  {
+    "id": "ARC17_grok",
+    "source_platform": "grok",
+    "words": 114,
+    "prompt": "1. So when you call on Windows to allocate some memory, the kernel will do it for you with WINE it doesn't call on the windows kernel it calls on the linux one, which has some differences basically\n\n2. Wizard\n   \u00a0[C#],\u00a0 \u2014 1:20 PM\n   so wine doesn't emulate the kernel?\n\n3. Synchro \u2014 1:20 PM\n   No it doesn't emulate anything it translates it all to be run using other libraries\n\n4. it appears like Windows but it isn't emulating it like something like dosbox emulates dos\n\n5. if that makes sense\n\n6. \u00a0\n\n7. is it too difficult to figure out their kernel or something? which specific files store the kernel anyway on windows 11?"
+  },
+  {
+    "id": "ARC18_grok",
+    "source_platform": "grok",
+    "words": 101,
+    "prompt": "I'm creating a PyQt6 application using qtpy as an abstraction layer. This is a rewrite of the NWN toolkit in Python and i'd like somthing similar to an IDE-like experience. I however do not want to design all the exhaustive UI necessary for this. Therefore, I'd like to use Spyder or Jupyter or whatever is canonical/idiomatic for such a toolset. Goal would be to create a game modding/development kit / sdk for one of Bioware's engines that *feels* like a comprehensive solution.\nWhat options do I have and what would you recommend for this? Yes, it must be written in Python."
+  },
+  {
+    "id": "ARC19_grok",
+    "source_platform": "grok",
+    "words": 93,
+    "prompt": "is there a free domain forwarding service that allows me to define and work with DNS records like A/AAAA/CNAME/TXT...? Like, I do NOT want to pay for a domain, i don't want to own a domain, i want exclusively and specifically a subdomain at an existing url where that subdomain i have full control over stuff like mysubdomain.domain-forwarder.com so i can do stuff like `A *.mysubdomain.domain-forwarder.com [IP]* to forward *.mysubdomain.domain-forwarder.com wildcard via ipv4 to [IP] and potentially something like mysubsubdomain.mysubdomain.domain-forwarder.com where mysubsubdomain is an A record forwarding to a different ip like [IP]"
+  },
+  {
+    "id": "ARC20_grok",
+    "source_platform": "grok",
+    "words": 85,
+    "prompt": "is there any local llm i can run myself that can compete with anything like sonnet 4.5 or gpt 5.2 or even grok code fast 1? or something potentially on part with claude 3.5 sonnet? must be a local llm released in the second half of 2025 (june or later). Tell me what the top 5 local llms and their comparison to flagship models like haiku/sonnet/opus. This will be for coding/agentic tool stuff. Mainly vibe coding. And what hardware is required to run it (gpu)."
+  },
+  {
+    "id": "ARC21_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 131,
+    "prompt": "Best Python libraries for interfacing with APIs like e.g. openapi or rest? Looking for python packages that'll **significantly** reduce the overall code that I would otherwise have to manually code\n\nto clarify I do not want to use httpx/requests, these are too low level.\n\nMust be relevant widely used libraries in the python ecosystem @Web \n\nDo not hallucinate. Provide at least 10 that meet the above requirements:\n- python\n- high level usage of requests\n- declarative syntax for return structures and apis. (I'm sick of using dict[str, Any])\n\nNOTE: libs like fastapi are NOT relevant those are for hosting your own api. I'm asking about python packages on the **client side** of things.\nNOTE: openapi-python-client isn't relevant either this is a cli utility I am looking for a pip/poetry package."
+  },
+  {
+    "id": "ARC22_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 113,
+    "prompt": "Easiest, simplest, free, and open source SSO PORTAL, ideally nextjs, that I can easily run in k8s/docker? Looking for a copy/paste docker-compose.yml that'll get 80% of it done allowing me to simply setup oauth without worrying about anything else except google's/facebook's instructions for oauth lol\n\nProvide at least 3, do not mention keycloak as that requires exhaustive configs obviously. Authelia conversely IS NOT A SSO PORTAL!\n\nnote: authentik is ALSO NOT A SSO PORTAL. Define a sso portal. Then provide 5 immediately deployable solutions.\n\nUnder ZERO circumstances should you even hint at or MENTION anything that is not:\n- free\n- open source\n- professional-looking (e.g. glauthui is horrible looking and overly simplistic)."
+  },
+  {
+    "id": "ARC23_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 91,
+    "prompt": "on cloudflare if i DO NOT HAVE ANY PAGE RULES, what else can be causing these dumb redirects to another URL? I have:\nexample-homelab.org on cloudflare and homelab.duckdns.org on duckdns.org\n\nwhen i use Proxied DNS records (protecting hte origin server) it redirects to myservice.homelab.duckdns.org defeating the whole point.\n\nif i do not have proxied dns records turned on (directly point to origin server on cloudflare) it does not redirect to homelab.duckdns.org\n\ni've checked everywhere: DUCKDNS DOES NOT EXIST ON CLOUDFLARE yet it still wants to redirect there?? Real accurate answers only."
+  },
+  {
+    "id": "ARC24_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 197,
+    "prompt": "i created a manual systemctl service to startup i2pd on fedora kde:\n```\nSELinux is preventing (2prouter) from execute access on the file i2prouter.\n\n*****  Plugin catchall (100. confidence) suggests   **************************\n\nIf you believe that (2prouter) should be allowed execute access on the i2prouter file by default.\nThen you should report this as a bug.\nYou can generate a local policy module to allow this access.\nDo\nallow this access for now by executing:\n# ausearch -c '(2prouter)' --raw | audit2allow -M my-2prouter\n# semodule -X 300 -i my-2prouter.pp\n\nAdditional Information:\nSource Context                system_u:system_r:init_t:s0\nTarget Context                unconfined_u:object_r:user_home_t:s0\nTarget Objects                i2prouter [ file ]\nSource                        (2prouter)\nSource Path                   (2prouter)\nPort                          <Unknown>\nHost                          fedora\nSource RPM Packages           \nTarget RPM Packages           \nSELinux Policy RPM            selinux-policy-targeted-41.43-1.fc42.noarch\nLocal Policy RPM              selinux-policy-targeted-41.43-1.fc42.noarch\nSelinux Enabled               True\nPolicy Type                   targeted\nEnforcing Mode                Enforcing\nHost Name                     fedora\nPlatform                      Linux fedora 6.14.0-63.fc42.x86_64 #1 SMP\n                              PREEMPT_DYNAMIC Mon Mar 24 19:53:37 UTC 2025\n                              x86_64\nAlert Count                   894\nFirst Seen                    2025-06-21 20:59:36 CDT\nLast Seen                     2025-06-23 14:24:08 CDT\nLocal ID                      24ad6a38-368e-4e68-8188-39afb3a3d56b\n\nRaw Audit Messages\ntype=AVC msg=audit(1750706648.597:13251): avc:  denied  { execute } for  pid=425145 comm=\"(2prouter)\" name=\"i2prouter\" dev=\"nvme0n1p3\" ino=2491801 scontext=system_u:system_r:init_t:s0 tcontext=unconfined_u:object_r:user_home_t:s0 tclass=file permissive=0\n\n\nHash: (2prouter),init_t,user_home_t,file,execute```\n\nhow to fix this nonsense selinux cockblock?"
+  },
+  {
+    "id": "ARC25_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 97,
+    "prompt": "Without the fluff how does vpn connections actually force all apps to use that connection? When I look at qbittorrent I can bind to specific adapters and I see the openvpn, loopback, and Wi-Fi adapter in here. But I don\u2019t understand why when I put it to \u2018any\u2019 it uses the vpn or what part of the vpn is telling the \u2018any\u2019 option to use the vpn. Is there a priority system? Is it not possible to use a vpn for specific apps or to exclude certain apps from the vpn? I don\u2019t want a containerized solution"
+  },
+  {
+    "id": "ARC26_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 134,
+    "prompt": "how to fix this stupid error?\n```\n2025-07-16T13:29:16Z ERR Unable to obtain ACME certificate for domains error=\"unable to generate a certificate for the domains [flaresolverr.homelab.duckdns.org flaresolverr.media.duckdns.org]: error: one or more domains had a problem:\\n[flaresolverr.homelab.duckdns.org] invalid authorization: acme: error: 400 :: urn:ietf:params:acme:error:tls :: 170.9.225.137: remote error: tls: unrecognized name\\n[flaresolverr.media.duckdns.org] invalid authorization: acme: error: 400 :: urn:ietf:params:acme:error:dns :: DNS problem: NXDOMAIN looking up A for flaresolverr.media.duckdns.org - check that a DNS record exists for this domain; DNS problem: NXDOMAIN looking up AAAA for flaresolverr.media.duckdns.org - check that a DNS record exists for this domain\\n\" ACME CA=https://acme-v02.api.letsencrypt.org/directory acmeCA=https://acme-v02.api.letsencrypt.org/directory domains=[\"flaresolverr.example-homelab.org\",\"flaresolverr.homelab.duckdns.org\",\"flaresolverr.media.duckdns.org\"] providerName=letsencrypt.acme routerName=http-flaresolverr@docker rule=\"Host(`flaresolverr.example-homelab.org`) || Host(`flaresolverr.homelab.duckdns.org`) || Host(`flaresolverr.media.duckdns.org`)\"\n```\nSeems to be due to ipv6 but both my dns records cloudflare page has exclusively A records for ipv4, and I even have:\n\n\n    sysctls:\n      net.ipv6.conf.all.disable_ipv6: 1\n\nin the traefik container?"
+  },
+  {
+    "id": "ARC27_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 166,
+    "prompt": "in docker i have a container attached to multiple networks. How in the fuck do I configure which network has priority? search the web. my example is:\n\n```\ndocker run -d   --name ip-checker   --hostname ip-checker   --restart always   --network warp-network ip-checker-image  \n sh -c \"curl -s ifconfig.me\" && docker container logs ip-checker -f```\n\nwhen it's connected to only warp-network it correctly provides the warp-network egress external ip. When I connect ip-checker to a second network, despite warp-network being the default gateway, it still prioritizes the other network, e.g. in this example it prioritizes and uses publicnet:\n\n```\ndocker run -d   --name ip-checker   --hostname ip-checker   --restart always   --network warp-network  --network publicnet ip-checker-image  \n sh -c \"curl -s ifconfig.me\" && docker container logs ip-checker -f```\n\nNeeds to force warp-network always. I need a solution that does NOT require container-specific configuration i need a solution that modifies warp-network so any container connecting to it automatically will prioritize it\n\nexclusively base your response and solution on the web search you should conduct now."
+  },
+  {
+    "id": "ARC28_chatgpt",
+    "source_platform": "chatgpt",
+    "words": 338,
+    "prompt": "I'm looking for the **lowest-maintenance, fully self-hostable way to create my own `openrouter/free` endpoint**.\n\nMy primary goals are:\n\n* Expose a **100% OpenAI-compatible API**.\n* Provide a single model alias (e.g. `openrouter/free`) that **always routes to the best currently available free model**.\n* Support **automatic failover/fallbacks** when a provider or model is unavailable.\n* Require **as close to zero ongoing maintenance as possible**.\n* Be something **anyone can self-host** with Docker/Compose and have it \"just work.\"\n\nI do **not** want to manually maintain:\n\n* model lists\n* provider-specific fallback chains\n* aliases\n* context windows\n* capabilities\n* pricing\n* rankings\n* free model lists\n* generated configuration files\n* daily GitHub updates\n\nInstead, I want the system to discover everything automatically whenever possible.\n\nThe ideal architecture would:\n\n1. Discover providers and models automatically (preferably through standard OpenAI-compatible `/v1/models` endpoints).\n2. Normalize provider metadata into a common schema.\n3. Periodically benchmark or health-check available models.\n4. Automatically score/rank models (largest, smartest, most capable, healthiest, lowest latency, etc.).\n5. Generate routing/fallback policies automatically.\n6. Expose a single OpenAI-compatible endpoint that transparently routes requests to the highest-ranked free model, failing over as needed.\n\nI **do not care** whether the underlying gateway is LiteLLM, Bifrost, Portkey, or something else. I'm looking for the architecture that minimizes custom code and long-term maintenance while maximizing robustness and automation.\n\nI've already built **llm_fallbacks** ([https://github.com/homelab/llm_fallbacks](https://github.com/homelab/llm_fallbacks)), but it's becoming increasingly outdated because it relies on manually curated provider/model information. I want to redesign or replace it with an approach that scales automatically as providers add, remove, rename, or deprecate models.\n\nPlease research the current (2026) ecosystem and answer the following:\n\n1. Is there an existing open-source project that already solves most or all of this?\n2. If not, what is the smallest amount of custom code required to achieve these goals?\n3. Should I build on LiteLLM, Bifrost, another gateway, or something else entirely?\n4. What architecture would you recommend to achieve a nearly maintenance-free, self-hostable \"OpenRouter for free models\" that anyone can deploy? @Deep research"
+  },
+  {
+    "id": "ARC29_perplexity",
+    "source_platform": "perplexity",
+    "words": 64,
+    "prompt": "python wrappers for c best packages/utilities/apps. Assume I only care about providing api from c into python. i couldn't care less about the c code accessing python. in fact i want the most popular wrapper for python developers that the python developer would not even need to know c in order to use it correctly. i'm trying to use a c/C++ library in python."
+  },
+  {
+    "id": "ARC30_grok",
+    "source_platform": "grok",
+    "words": 90,
+    "prompt": "in 2025, any existing local llm genai models (quantized ggufs) that can dot he following:\n\n* Run FAST on CPU inference.\n\n* Handle 128,000 or more tokens on 32GB of ram.\n\n\u00a0\nLiterally every model I find that says 'supports 128k' takes literal hours to do it at that token maximum, forcing me to set it to like 4196/8192 to omit the requirement of waiting ages for a response. Code geeneration models only, must be released AFTER april 2025 to be relevant. Find at least 10 that are fast and qualitative."
+  },
+  {
+    "id": "ARC31_grok",
+    "source_platform": "grok",
+    "words": 98,
+    "prompt": "I'm looking for a way to release my python application without relying on users installing the python interpreter. I've found pyinstaller and py2exe and a few other solutions but they raise AV false detection heuristics. So it seems a literal windows binary EXE is out of the question. Find a solution that will ensure my end users don't have to install python, while still allowing me to release my app as a single .py. Basically i don't ever want to fucking worry about releasing ANYTHING other than a .py. What does everyone else do to solve this problem???"
+  },
+  {
+    "id": "ARC32_grok",
+    "source_platform": "grok",
+    "words": 105,
+    "prompt": "Self-hosted ghidra server that can be accessed simultaneously from other users using ghidra. Simply a place to collaborate on the same .gpr/.gzf/thing so that we don't have to keep sending the comments/labels/analysis/decompilation for our programs around.\n\u00a0\nLooking for a way to **collaborate** and **sync** while still using ghidra locally. Is this possible? if so how does one do it? ideally i'd like to run it through docker-compose.yml and connect ghidra on my local machine to it somehow.\n\u00a0\nProvide EXACT steps for how to connect ghidra to the server.\n\u00a0\nBe as precise as possible to the query, do not mention irrelevant things. Search the web thoroughly."
+  },
+  {
+    "id": "ARC33_grok",
+    "source_platform": "grok",
+    "words": 74,
+    "prompt": "I have a bunch of conversations from LLM AI in JSON form. Find me the industry-standard widely adopted analyst apps for gathering insights and finding improvements/patterns, and generally information on how to store the data in a way where I can chat with AI about the convesrations themselves.\n\u00a0\nUltimate goal is to extract the best most interesting data and implement it into my Portfolio, and provide creative ideas that I may have forgotten about."
+  },
+  {
+    "id": "ARC34_grok",
+    "source_platform": "grok",
+    "words": 101,
+    "prompt": "please research on reddit/etc to find out what people are doing and where to specify e.g. a 'system prompt' or a initializing bit of prompt that is shown to any and all ai llm agents that intend to use mcp server's tools. Basically i want to stick this somewhere and i need it to be somewhere that is NOT a tool description:\n\u00a0\n```\nremember to be as specific and detailed as possible and think quantity!!! actually go through agdec-http my guy thoroughly at least 3 different diverse binaries in the project and at least 10 tool calls per binary....\n\n```\n```"
+  },
+  {
+    "id": "ARC35_grok",
+    "source_platform": "grok",
+    "words": 228,
+    "prompt": "why is the MCP model context protocol specification becoming so popular? i'm not understanding the point. You can only expose so many tools to a LLM ai agent at a time before it gets overwhelmed so it **still** requires the user to manually be toggling tools on/off based on the prompt? or is there a solution for highly specifically **that** annoyance (search reddit). I'm talking about the quality of the agent response/task when it has too many tools exposed. What's the canonical solution as of specifically 2026? search reddit/x/anthropic api documentation etc.\n\u00a0\nConversely, why is it so popular...? creating a fuckton of tools for anything and everything seems moot when you could just give a AI llm agent a sandboxed terminal? why isn't a sandboxed terminal more popular?\n\u00a0\nThings are created to solve problems. MCP is no different I imagine, but it's not clear what problem it's solving and why it's doing it better than anything else that exists.\n\u00a0\nEvery single sentence in your response **must** be cited, referencing an existing web resource. Do not infer. You must search the web exhaustively and comprehensively and thoroughly for each and every sentence in your response, fully exhaustively and completely answering anything and everything in my prompt. Do not omit any information, do not stop searching early, you must continually search until you have complete information no matter how niche."
+  }
+]
