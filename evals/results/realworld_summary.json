@@ -1,0 +1,67 @@
+{
+  "backend": "ollama",
+  "model": "qwen2.5:1.5b",
+  "hybrid_lexicon": true,
+  "total_cases": 16,
+  "scored_cases": 13,
+  "control_cases": 3,
+  "conditions": {
+    "cue_primer_on": {
+      "invariant_hits": 64,
+      "invariant_total": 65,
+      "invariant_hit_rate_pct": 98.5,
+      "mean_words_all": 538.9,
+      "length_ratio_vs_baseline": 1.26,
+      "judge_scored": {
+        "invariant_rigor": 4,
+        "actionability": 3.77,
+        "scope_fidelity": 2.92,
+        "wins": 3
+      },
+      "judge_all": {
+        "invariant_rigor": 3.94,
+        "actionability": 3.88,
+        "scope_fidelity": 3.06,
+        "wins": 5
+      }
+    },
+    "expert_persona": {
+      "invariant_hits": 64,
+      "invariant_total": 65,
+      "invariant_hit_rate_pct": 98.5,
+      "mean_words_all": 518,
+      "length_ratio_vs_baseline": 1.3,
+      "judge_scored": {
+        "invariant_rigor": 4.31,
+        "actionability": 4.23,
+        "scope_fidelity": 3.31,
+        "wins": 7
+      },
+      "judge_all": {
+        "invariant_rigor": 4.19,
+        "actionability": 4.19,
+        "scope_fidelity": 3.25,
+        "wins": 7
+      }
+    },
+    "baseline_off": {
+      "invariant_hits": 62,
+      "invariant_total": 65,
+      "invariant_hit_rate_pct": 95.4,
+      "mean_words_all": 435.9,
+      "length_ratio_vs_baseline": 1.0,
+      "judge_scored": {
+        "invariant_rigor": 3.69,
+        "actionability": 4.23,
+        "scope_fidelity": 3.92,
+        "wins": 3
+      },
+      "judge_all": {
+        "invariant_rigor": 3.62,
+        "actionability": 4.12,
+        "scope_fidelity": 4.06,
+        "wins": 4
+      }
+    }
+  }
+}
