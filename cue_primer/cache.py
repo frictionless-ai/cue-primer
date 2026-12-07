@@ -1,4 +1,4 @@
-"""Lightweight atomic JSON cache for extracted domain cues."""
+"""Lightweight atomic JSON cache for dynamically compiled operational primers."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+
 
 def get_default_cache_path() -> Path:
     return Path(
@@ -24,17 +25,17 @@ def make_cache_key(
     model: str,
     max_cues: int,
     max_tokens: int,
-    hybrid: bool = True,
+    custom_instructions: str | None = None,
 ) -> str:
     payload = json.dumps(
         {
             "p": prompt.strip(),
+            "ci": (custom_instructions or "").strip(),
             "s": stack,
             "b": backend,
             "m": model,
             "mc": max_cues,
             "mt": max_tokens,
-            "hyb": hybrid,
         },
         sort_keys=True,
     )
@@ -65,36 +66,18 @@ class CueCache:
         except Exception:
             pass
 
-    def get(self, key: str) -> list[str] | None:
+    def get_spec(self, key: str) -> dict | None:
         data = self._load()
         entry = data.get(key)
-        if isinstance(entry, dict) and isinstance(entry.get("cues"), list):
-            return [str(c) for c in entry["cues"]]
+        if isinstance(entry, dict) and isinstance(entry.get("spec"), dict):
+            return entry["spec"]
         return None
 
-    def set(self, key: str, cues: list[str]) -> None:
+    def set_spec(self, key: str, spec: dict) -> None:
         data = self._load()
         if key in data:
             del data[key]
-        data[key] = {"cues": cues}
-        while len(data) > MAX_CACHE_ENTRIES:
-            oldest = next(iter(data))
-            del data[oldest]
-        self._save(data)
-
-    def get_turn_hash(self, conversation_id: str) -> str | None:
-        data = self._load()
-        entry = data.get(f"turn:{conversation_id}")
-        if isinstance(entry, dict) and isinstance(entry.get("hash"), str):
-            return entry["hash"]
-        return None
-
-    def set_turn_hash(self, conversation_id: str, prompt_hash: str) -> None:
-        data = self._load()
-        k = f"turn:{conversation_id}"
-        if k in data:
-            del data[k]
-        data[k] = {"hash": prompt_hash}
+        data[key] = {"spec": spec, "cues": spec.get("primitives", [])}
         while len(data) > MAX_CACHE_ENTRIES:
             oldest = next(iter(data))
             del data[oldest]

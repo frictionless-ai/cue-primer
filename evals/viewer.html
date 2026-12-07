@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>cue-primer — 3-Way Side-by-Side Comparison Viewer</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --amber: #d29922;
+    --purple: #a371f7;
+    --red: #f85149;
+    --code-bg: #0b0f14;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    font-size: 14px; line-height: 1.5;
+  }
+  .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
+    flex-shrink: 0; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+  .brand span.tag {
+    font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: rgba(88,166,255,0.15); color: var(--accent); border: 1px solid rgba(88,166,255,0.35);
+  }
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  select, input[type="search"], button {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px; font-size: 13px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  .stats-strip {
+    display: flex; gap: 18px; align-items: center; padding: 8px 18px;
+    background: #11161d; border-bottom: 1px solid var(--border);
+    font-size: 12.5px; color: var(--muted); flex-shrink: 0; flex-wrap: wrap;
+  }
+  .stat-pill { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot.on { background: var(--green); }
+  .dot.pe { background: var(--purple); }
+  .dot.off { background: var(--amber); }
+  .workspace { display: flex; flex: 1; min-height: 0; }
+  aside {
+    width: 300px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .sidebar-head { padding: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .filter-row { display: flex; gap: 4px; flex-wrap: wrap; }
+  .fbtn {
+    font-size: 11px; padding: 3px 7px; border-radius: 4px; background: var(--panel-2);
+    border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+  }
+  .fbtn.active { color: var(--text); border-color: var(--accent); background: rgba(88,166,255,0.16); }
+  .prompt-list { overflow-y: auto; flex: 1; padding: 6px; }
+  .p-item {
+    padding: 8px 10px; border-radius: 6px; cursor: pointer; margin-bottom: 4px;
+    border: 1px solid transparent; transition: background 0.12s;
+  }
+  .p-item:hover { background: var(--panel-2); }
+  .p-item.active { background: rgba(88,166,255,0.12); border-color: rgba(88,166,255,0.5); }
+  .p-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .p-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 600; color: var(--text); }
+  .win-badge {
+    font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; text-transform: uppercase;
+  }
+  .win-cue_primer_on { background: rgba(63,185,80,0.18); color: var(--green); border: 1px solid rgba(63,185,80,0.4); }
+  .win-expert_persona { background: rgba(163,113,247,0.18); color: var(--purple); border: 1px solid rgba(163,113,247,0.4); }
+  .win-baseline_off { background: rgba(210,153,34,0.18); color: var(--amber); border: 1px solid rgba(210,153,34,0.4); }
+  .win-tie { background: rgba(139,148,158,0.18); color: var(--muted); border: 1px solid rgba(139,148,158,0.4); }
+  .p-preview {
+    font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .judge-banner {
+    padding: 10px 16px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
+  }
+  .judge-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .judge-rationale { font-size: 12.5px; color: #c9d1d9; }
+  .cue-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+  .chip {
+    font-size: 11px; padding: 1px 7px; border-radius: 4px;
+    background: rgba(63,185,80,0.12); color: #7ee787; border: 1px solid rgba(63,185,80,0.3);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .columns {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    flex: 1; min-height: 0; overflow: hidden;
+  }
+  .col {
+    display: flex; flex-direction: column; min-width: 0; min-height: 0;
+    border-right: 1px solid var(--border);
+  }
+  .col:last-child { border-right: none; }
+  .col-header {
+    padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
+  }
+  .col-title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .col-title { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 7px; }
+  .col-meta { font-size: 11.5px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+  .col-body { overflow-y: auto; flex: 1; padding: 12px 14px 28px; }
+  .section-label {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted); margin: 0 0 6px;
+  }
+  .prompt-box {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; white-space: pre-wrap; word-break: break-word;
+    max-height: 240px; overflow-y: auto; margin-bottom: 14px; color: #c9d1d9;
+  }
+  .prompt-box.expanded { max-height: none; }
+  .prefix-on {
+    display: block; padding: 6px 8px; margin-bottom: 8px; border-radius: 4px;
+    background: rgba(63,185,80,0.12); border-left: 3px solid var(--green); color: #aff5b4;
+  }
+  .prefix-pe {
+    display: block; padding: 6px 8px; margin-bottom: 8px; border-radius: 4px;
+    background: rgba(163,113,247,0.12); border-left: 3px solid var(--purple); color: #d2a8ff;
+  }
+  .response-box {
+    font-size: 13.5px; line-height: 1.58; color: var(--text); word-break: break-word;
+  }
+  .response-box h1, .response-box h2, .response-box h3, .response-box h4 {
+    margin: 14px 0 6px; line-height: 1.3; color: #f0f6fc;
+  }
+  .response-box h1 { font-size: 16px; }
+  .response-box h2 { font-size: 15px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+  .response-box h3 { font-size: 14px; }
+  .response-box p { margin: 0 0 9px; }
+  .response-box ul, .response-box ol { margin: 0 0 10px; padding-left: 20px; }
+  .response-box li { margin-bottom: 4px; }
+  .response-box pre {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px; overflow-x: auto; font-size: 12px; margin: 8px 0 12px;
+  }
+  .response-box code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    background: rgba(110,118,129,0.2); padding: 1px 4px; border-radius: 4px;
+  }
+  .response-box pre code { background: none; padding: 0; }
+  .response-box table {
+    width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 12px;
+  }
+  .response-box th, .response-box td {
+    border: 1px solid var(--border); padding: 5px 8px; text-align: left; vertical-align: top;
+  }
+  .response-box th { background: var(--panel-2); }
+  .response-box blockquote {
+    margin: 8px 0; padding: 4px 10px; border-left: 3px solid var(--border); color: var(--muted);
+  }
+  .col.is-winner .col-header { background: rgba(63,185,80,0.08); }
+  .col.is-winner.col-pe .col-header { background: rgba(163,113,247,0.08); }
+  .col.is-winner.col-off .col-header { background: rgba(210,153,34,0.08); }
+  .nav-btns { display: flex; gap: 6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span>cue-primer</span>
+      <span class="tag">3-Way Side-by-Side Comparison</span>
+    </div>
+    <div class="controls">
+      <label style="color:var(--muted);font-size:12px;">Dataset:</label>
+      <select id="datasetSelect">
+        <option value="results/archive35_eval.json">Archive-35 (/cue-primer Dynamic Skill — ChatGPT / Perplexity / Grok)</option>
+        <option value="results/custom_skill_eval.json">Custom-Instructed /cue-primer ([primer: &lt;instructions&gt;] Argument)</option>
+        <option value="results/exhaustive35_eval.json">Exhaustive-35 (7 High-Stakes Domains)</option>
+        <option value="results/realworld_eval.json">Real-World-16 (Pasted Buggy Code &amp; Ops)</option>
+      </select>
+      <button id="togglePromptsBtn" title="Expand or collapse prompt boxes">Expand Prompts</button>
+      <div class="nav-btns">
+        <button id="prevBtn">← Prev</button>
+        <button id="nextBtn">Next →</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="stats-strip" id="statsStrip">Loading dataset…</div>
+
+  <div class="workspace">
+    <aside>
+      <div class="sidebar-head">
+        <input type="search" id="searchInput" placeholder="Search prompts or cues…" />
+        <div class="filter-row" id="filterRow">
+          <button class="fbtn active" data-filter="all">All</button>
+          <button class="fbtn" data-filter="cue_primer_on">ON Wins</button>
+          <button class="fbtn" data-filter="expert_persona">Persona Wins</button>
+          <button class="fbtn" data-filter="baseline_off">OFF Wins</button>
+        </div>
+      </div>
+      <div class="prompt-list" id="promptList"></div>
+    </aside>
+
+    <main>
+      <div class="judge-banner" id="judgeBanner"></div>
+      <div class="columns" id="columns"></div>
+    </main>
+  </div>
+</div>
+
+<script>
+const COND_META = [
+  { key: "cue_primer_on", label: "cue-primer ON (/cue-primer Skill)", dot: "on", cls: "col-on" },
+  { key: "expert_persona", label: "Expert Persona (Role Prompting)", dot: "pe", cls: "col-pe" },
+  { key: "baseline_off", label: "Baseline OFF (Unprimed)", dot: "off", cls: "col-off" },
+];
+
+let dataset = [];
+let filtered = [];
+let activeIdx = 0;
+let activeFilter = "all";
+let promptsExpanded = false;
+
+function escapeHtml(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Lightweight safe markdown renderer (code blocks, tables, headings, lists, bold/italic/inline code)
+function renderMarkdown(md) {
+  const text = String(md || "");
+  const codeBlocks = [];
+  let work = text.replace(/```([\w+-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    const idx = codeBlocks.length;
+    codeBlocks.push(`<pre><code>${escapeHtml(code)}</code></pre>`);
+    return `\u0000CODEBLOCK_${idx}\u0000`;
+  });
+
+  const lines = work.split("\n");
+  const out = [];
+  let inUl = false, inOl = false, inTable = false;
+
+  const closeLists = () => {
+    if (inUl) { out.push("</ul>"); inUl = false; }
+    if (inOl) { out.push("</ol>"); inOl = false; }
+  };
+  const closeTable = () => {
+    if (inTable) { out.push("</tbody></table>"); inTable = false; }
+  };
+
+  function inlineFmt(s) {
+    let x = escapeHtml(s);
+    x = x.replace(/`([^`]+)`/g, "<code>$1</code>");
+    x = x.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    x = x.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    return x;
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const trimmed = raw.trim();
+
+    if (/^\u0000CODEBLOCK_\d+\u0000$/.test(trimmed)) {
+      closeLists(); closeTable();
+      out.push(trimmed);
+      continue;
+    }
+
+    // Table detection
+    if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+      closeLists();
+      const cells = trimmed.slice(1, -1).split("|").map(c => c.trim());
+      if (!inTable) {
+        const nextLine = (lines[i + 1] || "").trim();
+        if (/^\|[\s:|-]+\|$/.test(nextLine)) {
+          out.push("<table><thead><tr>" + cells.map(c => `<th>${inlineFmt(c)}</th>`).join("") + "</tr></thead><tbody>");
+          inTable = true;
+          i++; // skip separator
+          continue;
+        }
+      } else {
+        out.push("<tr>" + cells.map(c => `<td>${inlineFmt(c)}</td>`).join("") + "</tr>");
+        continue;
+      }
+    } else if (inTable) {
+      closeTable();
+    }
+
+    if (!trimmed) {
+      closeLists();
+      continue;
+    }
+
+    const hMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    if (hMatch) {
+      closeLists();
+      const lvl = hMatch[1].length;
+      out.push(`<h${lvl}>${inlineFmt(hMatch[2])}</h${lvl}>`);
+      continue;
+    }
+
+    if (trimmed.startsWith("> ")) {
+      closeLists();
+      out.push(`<blockquote>${inlineFmt(trimmed.slice(2))}</blockquote>`);
+      continue;
+    }
+
+    const ulMatch = trimmed.match(/^[-*]\s+(.+)$/);
+    if (ulMatch) {
+      if (inOl) { out.push("</ol>"); inOl = false; }
+      if (!inUl) { out.push("<ul>"); inUl = true; }
+      out.push(`<li>${inlineFmt(ulMatch[1])}</li>`);
+      continue;
+    }
+
+    const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+    if (olMatch) {
+      if (inUl) { out.push("</ul>"); inUl = false; }
+      if (!inOl) { out.push("<ol>"); inOl = true; }
+      out.push(`<li>${inlineFmt(olMatch[1])}</li>`);
+      continue;
+    }
+
+    closeLists();
+    out.push(`<p>${inlineFmt(trimmed)}</p>`);
+  }
+  closeLists(); closeTable();
+
+  let html = out.join("\n");
+  html = html.replace(/\u0000CODEBLOCK_(\d+)\u0000/g, (_, idx) => codeBlocks[Number(idx)]);
+  return html;
+}
+
+function formatPromptSent(condKey, promptSent, rawPrompt) {
+  if (condKey === "cue_primer_on") {
+    const closeTag = "</operational_primer>\n\n";
+    const closeIdx = promptSent.indexOf(closeTag);
+    if (promptSent.startsWith("<operational_primer") && closeIdx !== -1) {
+      const prefix = promptSent.slice(0, closeIdx + "</operational_primer>".length);
+      const rest = promptSent.slice(closeIdx + closeTag.length);
+      return `<span class="prefix-on">${escapeHtml(prefix)}</span>${escapeHtml(rest)}`;
+    }
+    if (promptSent.startsWith("[cue-primer]")) {
+      const splitIdx = promptSent.indexOf("\n\n");
+      if (splitIdx !== -1) {
+        const prefix = promptSent.slice(0, splitIdx);
+        const rest = promptSent.slice(splitIdx + 2);
+        return `<span class="prefix-on">${escapeHtml(prefix)}</span>${escapeHtml(rest)}`;
+      }
+    }
+  }
+  if (condKey === "expert_persona") {
+    const splitIdx = promptSent.indexOf("\n\n");
+    if (splitIdx !== -1) {
+      const prefix = promptSent.slice(0, splitIdx);
+      const rest = promptSent.slice(splitIdx + 2);
+      return `<span class="prefix-pe">${escapeHtml(prefix)}</span>${escapeHtml(rest)}`;
+    }
+  }
+  return escapeHtml(promptSent);
+}
+
+function renderStats() {
+  const total = dataset.length;
+  const counts = { cue_primer_on: 0, expert_persona: 0, baseline_off: 0, tie: 0 };
+  const words = { cue_primer_on: 0, expert_persona: 0, baseline_off: 0 };
+  const rigor = { cue_primer_on: 0, expert_persona: 0, baseline_off: 0 };
+  let judged = 0;
+
+  for (const r of dataset) {
+    const w = r.judge?.winner || "tie";
+    counts[w] = (counts[w] || 0) + 1;
+    for (const k of ["cue_primer_on", "expert_persona", "baseline_off"]) {
+      words[k] += r.runs[k].word_count || 0;
+      if (r.judge?.scores?.[k]) rigor[k] += r.judge.scores[k].invariant_rigor || 0;
+    }
+    if (r.judge?.scores) judged++;
+  }
+  const avg = (x) => (judged ? (x / judged).toFixed(2) : "-");
+  const avgW = (x) => (total ? Math.round(x / total) : 0);
+
+  document.getElementById("statsStrip").innerHTML = `
+    <span class="stat-pill"><strong>${total} prompts</strong></span>
+    <span class="stat-pill"><span class="dot on"></span> <strong>cue-primer ON:</strong> ${counts.cue_primer_on} wins · rigor ${avg(rigor.cue_primer_on)}/5 · avg ${avgW(words.cue_primer_on)}w</span>
+    <span class="stat-pill"><span class="dot pe"></span> <strong>Expert Persona:</strong> ${counts.expert_persona} wins · rigor ${avg(rigor.expert_persona)}/5 · avg ${avgW(words.expert_persona)}w</span>
+    <span class="stat-pill"><span class="dot off"></span> <strong>Baseline OFF:</strong> ${counts.baseline_off} wins · rigor ${avg(rigor.baseline_off)}/5 · avg ${avgW(words.baseline_off)}w</span>
+    ${counts.tie ? `<span class="stat-pill">Ties: ${counts.tie}</span>` : ""}
+  `;
+}
+
+function applyFilter() {
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  filtered = dataset.filter(r => {
+    const win = r.judge?.winner || "tie";
+    if (activeFilter !== "all" && win !== activeFilter) return false;
+    if (!q) return true;
+    const cues = (r.runs.cue_primer_on.cue_result?.cues || []).join(" ").toLowerCase();
+    return r.id.toLowerCase().includes(q) || r.prompt.toLowerCase().includes(q) || cues.includes(q);
+  });
+  if (activeIdx >= filtered.length) activeIdx = 0;
+  renderSidebar();
+  renderCurrent();
+}
+
+function renderSidebar() {
+  const list = document.getElementById("promptList");
+  list.innerHTML = filtered.map((r, i) => {
+    const win = r.judge?.winner || "tie";
+    const winShort = win === "cue_primer_on" ? "ON" : win === "expert_persona" ? "PERSONA" : win === "baseline_off" ? "OFF" : "TIE";
+    const preview = r.prompt.replace(/\s+/g, " ").slice(0, 75);
+    return `
+      <div class="p-item ${i === activeIdx ? "active" : ""}" data-idx="${i}">
+        <div class="p-item-top">
+          <span class="p-id">${escapeHtml(r.id)}</span>
+          <span class="win-badge win-${win}">${winShort}</span>
+        </div>
+        <div class="p-preview">${escapeHtml(preview)}</div>
+      </div>
+    `;
+  }).join("");
+
+  list.querySelectorAll(".p-item").forEach(el => {
+    el.addEventListener("click", () => {
+      activeIdx = Number(el.dataset.idx);
+      renderSidebar();
+      renderCurrent();
+    });
+  });
+}
+
+function renderCurrent() {
+  const banner = document.getElementById("judgeBanner");
+  const cols = document.getElementById("columns");
+  if (!filtered.length) {
+    banner.innerHTML = `<div class="judge-top">No matching prompts.</div>`;
+    cols.innerHTML = "";
+    return;
+  }
+
+  const r = filtered[activeIdx];
+  const win = r.judge?.winner || "tie";
+  const cr = r.runs.cue_primer_on.cue_result || {};
+  const cues = cr.cues || [];
+  const archMeta = cr.archetype ? `${escapeHtml(cr.archetype)} · ${escapeHtml(cr.tier || "deep")} · ` : "";
+  const customBanner = cr.custom_instructions
+    ? `<div style="font-size:12px;color:#7ee787;margin-top:2px;"><strong>Custom Primer Argument:</strong> <code>[primer: ${escapeHtml(cr.custom_instructions)}]</code></div>`
+    : "";
+  const cueHtml = cr.skipped
+    ? `<span class="chip" style="color:var(--muted);border-color:var(--border);background:var(--panel)">SKIPPED (${escapeHtml(cr.skip_reason || "no_cues")}) — 0 tokens injected</span>`
+    : cues.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join("") +
+      `<span style="font-size:11px;color:var(--muted);margin-left:6px;">(${archMeta}${cr.approx_tokens || 0} tok · ${cr.latency_ms || 0} ms)</span>`;
+
+  banner.innerHTML = `
+    <div class="judge-top">
+      <strong style="font-family:ui-monospace,monospace;">${escapeHtml(r.id)}</strong>
+      <span style="color:var(--muted);font-size:12px;">(${activeIdx + 1} / ${filtered.length})</span>
+      <span class="win-badge win-${win}">Blind Sonnet Winner: ${escapeHtml(win)}</span>
+    </div>
+    <div class="judge-rationale">${escapeHtml(r.judge?.rationale || "")}</div>
+    ${customBanner}
+    <div class="cue-chips">${cueHtml}</div>
+  `;
+
+  cols.innerHTML = COND_META.map(cm => {
+    const rc = r.runs[cm.key];
+    const sc = r.judge?.scores?.[cm.key];
+    const isWin = win === cm.key;
+    const scoreText = sc
+      ? `Rigor <strong>${sc.invariant_rigor}/5</strong> · Action <strong>${sc.actionability}/5</strong> · Scope <strong>${sc.scope_fidelity}/5</strong>`
+      : "";
+    const invText = rc.invariant_total ? ` · Invariants <strong>${rc.invariant_hits}/${rc.invariant_total}</strong>` : "";
+    return `
+      <section class="col ${cm.cls} ${isWin ? "is-winner" : ""}">
+        <div class="col-header">
+          <div class="col-title-row">
+            <div class="col-title"><span class="dot ${cm.dot}"></span> ${cm.label}</div>
+            ${isWin ? `<span class="win-badge win-${cm.key}">WINNER</span>` : ""}
+          </div>
+          <div class="col-meta">
+            <span><strong>${rc.word_count}</strong> words</span>
+            <span>${scoreText}${invText}</span>
+          </div>
+        </div>
+        <div class="col-body">
+          <div class="section-label">Exact Prompt Sent</div>
+          <div class="prompt-box ${promptsExpanded ? "expanded" : ""}">${formatPromptSent(cm.key, rc.prompt_sent, r.prompt)}</div>
+          <div class="section-label">Exact Response Received</div>
+          <div class="response-box">${renderMarkdown(rc.response_text)}</div>
+        </div>
+      </section>
+    `;
+  }).join("");
+}
+
+async function loadDataset(path) {
+  document.getElementById("statsStrip").textContent = "Loading " + path + "…";
+  const resp = await fetch(path + "?t=" + Date.now());
+  dataset = await resp.json();
+  activeIdx = 0;
+  renderStats();
+  applyFilter();
+}
+
+document.getElementById("datasetSelect").addEventListener("change", (e) => loadDataset(e.target.value));
+document.getElementById("searchInput").addEventListener("input", applyFilter);
+document.getElementById("filterRow").querySelectorAll(".fbtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.getElementById("filterRow").querySelectorAll(".fbtn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeFilter = btn.dataset.filter;
+    activeIdx = 0;
+    applyFilter();
+  });
+});
+document.getElementById("prevBtn").addEventListener("click", () => {
+  if (!filtered.length) return;
+  activeIdx = (activeIdx - 1 + filtered.length) % filtered.length;
+  renderSidebar(); renderCurrent();
+});
+document.getElementById("nextBtn").addEventListener("click", () => {
+  if (!filtered.length) return;
+  activeIdx = (activeIdx + 1) % filtered.length;
+  renderSidebar(); renderCurrent();
+});
+document.getElementById("togglePromptsBtn").addEventListener("click", (e) => {
+  promptsExpanded = !promptsExpanded;
+  e.target.textContent = promptsExpanded ? "Collapse Prompts" : "Expand Prompts";
+  renderCurrent();
+});
+document.addEventListener("keydown", (e) => {
+  if (document.activeElement.tagName === "INPUT") return;
+  if (e.key === "ArrowLeft") document.getElementById("prevBtn").click();
+  if (e.key === "ArrowRight") document.getElementById("nextBtn").click();
+});
+
+loadDataset("results/archive35_eval.json");
+</script>
+</body>
+</html>

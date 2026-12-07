@@ -1,17 +1,21 @@
-"""Model inference backends for cue extraction (Ollama, OpenAI-compat, Anthropic, Gemini, Claude CLI, Offline)."""
+"""Dynamic model inference backends for default MOD-OFP and custom-instructed primer compilation."""
 
 from __future__ import annotations
 
 import json
 import os
 import subprocess
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import TYPE_CHECKING
 
-from .lexicon import retrieve_cues
-from .prompt_template import build_flat_prompt, build_messages
+from .prompt_template import (
+    build_flat_prompt,
+    build_messages,
+    build_system_prompt_with_examples,
+)
 
 if TYPE_CHECKING:
     from .config import Config
@@ -32,7 +36,7 @@ def _post_json(
     url: str,
     payload: dict,
     headers: dict[str, str] | None = None,
-    timeout: float = 3.5,
+    timeout: float = 15.0,
 ) -> dict:
     body = json.dumps(payload).encode("utf-8")
     req_headers = {"Content-Type": "application/json", "Accept": "application/json"}
@@ -68,21 +72,38 @@ def check_openai_compat(base_url: str = "http://localhost:8080/v1") -> bool:
         return False
 
 
-def _call_ollama(prompt: str, stack: list[str], cfg: Config) -> str:
+def _gen_budget(cfg: Config, custom_instructions: str | None = None) -> int:
+    base = int(getattr(cfg, "max_tokens", 460))
+    if custom_instructions:
+        base = max(base, 520)
+    if cfg.backend == "ollama":
+        return min(max(base, 140), 480)
+    return min(max(base + 80, 140), 620)
+
+
+def _call_ollama(
+    prompt: str,
+    stack: list[str],
+    cfg: Config,
+    archetype: str,
+    tier: str,
+    custom_instructions: str | None = None,
+) -> str:
     url = f"{cfg.base_url.rstrip('/')}/api/chat"
-    messages = build_messages(prompt, stack)
+    messages = build_messages(
+        prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions
+    )
     payload = {
         "model": cfg.model,
         "messages": messages,
         "stream": False,
         "keep_alive": "10m",
         "think": False,
-        "options": {"temperature": 0.1, "num_predict": 48},
+        "options": {"temperature": 0.1, "num_predict": _gen_budget(cfg, custom_instructions)},
     }
     try:
         data = _post_json(url, payload, timeout=cfg.timeout_seconds)
     except urllib.error.HTTPError as err:
-        # Older Ollama versions reject unknown "think" field with HTTP 400
         if err.code == 400:
             payload.pop("think", None)
             data = _post_json(url, payload, timeout=cfg.timeout_seconds)
@@ -91,7 +112,14 @@ def _call_ollama(prompt: str, stack: list[str], cfg: Config) -> str:
     return str(data.get("message", {}).get("content", ""))
 
 
-def _call_openai_compat(prompt: str, stack: list[str], cfg: Config) -> str:
+def _call_openai_compat(
+    prompt: str,
+    stack: list[str],
+    cfg: Config,
+    archetype: str,
+    tier: str,
+    custom_instructions: str | None = None,
+) -> str:
     base = cfg.base_url.rstrip("/")
     url = f"{base}/chat/completions" if base.endswith("/v1") else f"{base}/v1/chat/completions"
     headers: dict[str, str] = {}
@@ -101,9 +129,11 @@ def _call_openai_compat(prompt: str, stack: list[str], cfg: Config) -> str:
             headers["Authorization"] = f"Bearer {token}"
     payload = {
         "model": cfg.model,
-        "messages": build_messages(prompt, stack),
+        "messages": build_messages(
+            prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions
+        ),
         "temperature": 0.1,
-        "max_tokens": 48,
+        "max_tokens": _gen_budget(cfg, custom_instructions),
     }
     data = _post_json(url, payload, headers=headers, timeout=cfg.timeout_seconds)
     choices = data.get("choices") or []
@@ -112,19 +142,28 @@ def _call_openai_compat(prompt: str, stack: list[str], cfg: Config) -> str:
     return str(choices[0].get("message", {}).get("content", ""))
 
 
-def _call_anthropic(prompt: str, stack: list[str], cfg: Config) -> str:
+def _call_anthropic(
+    prompt: str,
+    stack: list[str],
+    cfg: Config,
+    archetype: str,
+    tier: str,
+    custom_instructions: str | None = None,
+) -> str:
     env_name = cfg.api_key_env or "ANTHROPIC_API_KEY"
     api_key = os.environ.get(env_name, "").strip()
     if not api_key:
         raise RuntimeError(f"Missing environment variable {env_name}")
-    messages = build_messages(prompt, stack)
+    messages = build_messages(
+        prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions
+    )
     system_text = messages[0]["content"]
     chat_msgs = messages[1:]
     payload = {
         "model": cfg.model,
         "system": system_text,
         "messages": chat_msgs,
-        "max_tokens": 48,
+        "max_tokens": _gen_budget(cfg, custom_instructions),
         "temperature": 0.1,
     }
     headers = {
@@ -135,10 +174,17 @@ def _call_anthropic(prompt: str, stack: list[str], cfg: Config) -> str:
     data = _post_json(f"{base}/v1/messages", payload, headers=headers, timeout=cfg.timeout_seconds)
     blocks = data.get("content") or []
     texts = [b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text"]
-    return " ".join(texts).strip()
+    return "\n".join(texts).strip()
 
 
-def _call_gemini(prompt: str, stack: list[str], cfg: Config) -> str:
+def _call_gemini(
+    prompt: str,
+    stack: list[str],
+    cfg: Config,
+    archetype: str,
+    tier: str,
+    custom_instructions: str | None = None,
+) -> str:
     env_name = cfg.api_key_env or "GEMINI_API_KEY"
     api_key = os.environ.get(env_name, "").strip() or os.environ.get("GOOGLE_API_KEY", "").strip()
     if not api_key:
@@ -147,28 +193,57 @@ def _call_gemini(prompt: str, stack: list[str], cfg: Config) -> str:
     base = "https://generativelanguage.googleapis.com"
     url = f"{base}/v1beta/models/{urllib.parse.quote(model)}:generateContent?key={urllib.parse.quote(api_key)}"
     payload = {
-        "contents": [{"parts": [{"text": build_flat_prompt(prompt, stack)}]}],
-        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 48},
+        "contents": [
+            {
+                "parts": [
+                    {
+                        "text": build_flat_prompt(
+                            prompt,
+                            stack,
+                            archetype=archetype,
+                            tier=tier,
+                            custom_instructions=custom_instructions,
+                        )
+                    }
+                ]
+            }
+        ],
+        "generationConfig": {"temperature": 0.1, "maxOutputTokens": _gen_budget(cfg, custom_instructions)},
     }
     data = _post_json(url, payload, timeout=cfg.timeout_seconds)
     candidates = data.get("candidates") or []
     if not candidates:
         return ""
     parts = candidates[0].get("content", {}).get("parts", [])
-    return " ".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+    return "\n".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
 
 
-def _call_claude_cli(prompt: str, stack: list[str], cfg: Config) -> str:
-    import tempfile
-    from .prompt_template import SYSTEM_PROMPT
+def _call_claude_cli(
+    prompt: str,
+    stack: list[str],
+    cfg: Config,
+    archetype: str,
+    tier: str,
+    custom_instructions: str | None = None,
+) -> str:
+    if custom_instructions and custom_instructions.strip():
+        header = "Mode: custom_primer"
+        if stack:
+            header += f" | Workspace stack: {', '.join(stack)}"
+        user_input = (
+            f"{header}\n"
+            f"Custom Primer Instructions: {custom_instructions.strip()}\n"
+            f"Target Request to Prime:\n{prompt.strip()}"
+        )
+    else:
+        header = f"Archetype: {archetype} | Tier: {tier}"
+        if stack:
+            header += f" | Workspace stack: {', '.join(stack)}"
+        user_input = f"{header}\nRequest: {prompt.strip()}"
 
-    user_line = f"Request: {prompt.strip()}"
-    if stack:
-        user_line += f"\nWorkspace stack: {', '.join(stack)}"
     cmd = [
         "claude",
         "-p",
-        user_line,
         "--model",
         cfg.model or "haiku",
         "--tools",
@@ -176,7 +251,7 @@ def _call_claude_cli(prompt: str, stack: list[str], cfg: Config) -> str:
         "--disable-slash-commands",
         "--exclude-dynamic-system-prompt-sections",
         "--system-prompt",
-        SYSTEM_PROMPT,
+        build_system_prompt_with_examples(custom_instructions),
         "--strict-mcp-config",
         "--mcp-config",
         '{"mcpServers":{}}',
@@ -184,22 +259,28 @@ def _call_claude_cli(prompt: str, stack: list[str], cfg: Config) -> str:
         "",
         "--no-session-persistence",
     ]
-    proc = subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        cwd=tempfile.gettempdir(),
-        timeout=max(cfg.timeout_seconds, 15.0),
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(proc.stderr.strip() or f"claude exited {proc.returncode}")
-    return proc.stdout.strip()
+    import time
 
-
-def _call_offline(prompt: str, stack: list[str], cfg: Config) -> str:
-    cues = retrieve_cues(prompt, stack=stack, max_cues=cfg.max_cues)
-    return ", ".join(cues) if cues else "NONE"
+    last_err: Exception | None = None
+    for attempt in range(2):
+        try:
+            proc = subprocess.run(
+                cmd,
+                input=user_input,
+                capture_output=True,
+                text=True,
+                cwd=tempfile.gettempdir(),
+                timeout=max(cfg.timeout_seconds, 75.0),
+                check=False,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                return proc.stdout.strip()
+            last_err = RuntimeError(proc.stderr.strip() or f"claude exited {proc.returncode}")
+        except subprocess.TimeoutExpired as exc:
+            last_err = exc
+        if attempt == 0:
+            time.sleep(2.0)
+    raise RuntimeError(f"claude-cli primer compilation failed after retry: {last_err}")
 
 
 BACKEND_DISPATCH = {
@@ -208,13 +289,24 @@ BACKEND_DISPATCH = {
     "anthropic": _call_anthropic,
     "gemini": _call_gemini,
     "claude-cli": _call_claude_cli,
-    "offline": _call_offline,
 }
 
 
-def generate_raw_cues(prompt: str, stack: list[str], cfg: Config) -> str:
-    """Invoke the configured backend and return raw model text."""
+def generate_raw_cues(
+    prompt: str,
+    stack: list[str],
+    cfg: Config,
+    archetype: str = "general_technical",
+    tier: str = "deep",
+    custom_instructions: str | None = None,
+) -> str:
+    """Invoke the configured dynamic LLM compiler backend."""
+    if cfg.backend == "agent":
+        raise RuntimeError(
+            "backend='agent' delegates dynamic primer synthesis directly to the host LLM via SKILL.md; "
+            "pass --backend ollama|claude-cli|openai-compat|anthropic|gemini for standalone CLI compilation."
+        )
     fn = BACKEND_DISPATCH.get(cfg.backend)
     if fn is None:
         raise ValueError(f"Unsupported backend: {cfg.backend}")
-    return fn(prompt, stack, cfg)
+    return fn(prompt, stack, cfg, archetype, tier, custom_instructions)

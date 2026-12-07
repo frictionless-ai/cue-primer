@@ -1,4 +1,4 @@
-"""CLI for inspecting cues, configuring local/cloud models, and verifying hook health."""
+"""CLI for dynamically compiling primers (default MOD-OFP or custom-instructed) and configuring models."""
 
 from __future__ import annotations
 
@@ -9,10 +9,12 @@ import shutil
 import subprocess
 import sys
 
+from .arg_parser import parse_skill_args
 from .backends import check_openai_compat, list_ollama_models
 from .config import (
     DEFAULT_MODELS,
     VALID_BACKENDS,
+    VALID_DEPTHS,
     Config,
     get_default_config_path,
     load_config,
@@ -34,31 +36,67 @@ def _prompt_choice(label: str, options: list[str], default_idx: int = 0) -> str:
 
 
 def cmd_prime(args: argparse.Namespace) -> int:
+    raw_input = args.prompt if args.prompt is not None else sys.stdin.read()
+    inv = parse_skill_args(raw_input)
+
     cfg = load_config(cwd=args.cwd)
+    if inv.backend:
+        cfg.backend = inv.backend
     if args.backend:
         cfg.backend = args.backend
+    if inv.model:
+        cfg.model = inv.model
     if args.model:
         cfg.model = args.model
+    if inv.depth:
+        cfg.depth = inv.depth
+    if args.depth:
+        cfg.depth = args.depth
     if args.no_cache:
         cfg.cache_enabled = False
-    res = prime_prompt(args.prompt, cwd=args.cwd, config=cfg)
+
+    custom_instructions = args.how or inv.custom_instructions
+    target_prompt = inv.prompt
+
+    res = prime_prompt(
+        target_prompt,
+        cwd=args.cwd,
+        config=cfg,
+        custom_instructions=custom_instructions,
+    )
     if args.json:
         print(
             json.dumps(
                 {
+                    "mode": res.mode,
+                    "custom_instructions": res.custom_instructions,
+                    "target_prompt": target_prompt,
+                    "primer_only": bool(args.primer_only or inv.primer_only),
+                    "quiet": bool(inv.quiet),
                     "cues": res.cues,
                     "injected_text": res.injected_text,
+                    "primed_prompt": f"{res.injected_text}\n\n{target_prompt}" if res.injected_text else target_prompt,
                     "skipped": res.skipped,
                     "skip_reason": res.skip_reason,
                     "source": res.source,
                     "latency_ms": round(res.latency_ms, 2),
                     "approx_tokens": res.approx_tokens,
+                    "archetype": res.archetype,
+                    "tier": res.tier,
+                    "spec": res.spec,
                 },
                 indent=2,
             )
         )
+    elif args.emit_primed_prompt:
+        print(f"{res.injected_text}\n\n{target_prompt}" if res.injected_text else target_prompt)
     else:
-        print(f"source: {res.source} | skipped: {res.skipped} ({res.skip_reason or '-'}) | {res.latency_ms:.1f}ms | ~{res.approx_tokens} tok")
+        print(
+            f"mode: {res.mode} | source: {res.source} | archetype: {res.archetype} ({res.tier}) | "
+            f"{res.latency_ms:.1f}ms | ~{res.approx_tokens} tok"
+        )
+        if res.custom_instructions:
+            print(f"custom_instructions: {res.custom_instructions}")
         if res.injected_text:
             print(res.injected_text)
     return 0
@@ -81,15 +119,17 @@ def run_configure_wizard(args: argparse.Namespace) -> Config:
             cfg.base_url = "http://localhost:8080/v1"
         if getattr(args, "api_key_env", None) is not None:
             cfg.api_key_env = args.api_key_env
-        if getattr(args, "fallback", None):
-            cfg.fallback = args.fallback
         if getattr(args, "max_tokens", None):
             cfg.max_tokens = args.max_tokens
+        if getattr(args, "depth", None) in VALID_DEPTHS:
+            cfg.depth = args.depth
+        if getattr(args, "default_instructions", None) is not None:
+            cfg.default_instructions = args.default_instructions
         save_config(cfg)
         return cfg
 
-    print("cue-primer configuration wizard")
-    print("=" * 40)
+    print("cue-primer skill compiler configuration")
+    print("=" * 42)
     ollama_models = list_ollama_models(cfg.base_url if "11434" in cfg.base_url else "http://localhost:11434")
     has_llama_compat = check_openai_compat("http://localhost:8080/v1")
     detected = []
@@ -97,6 +137,8 @@ def run_configure_wizard(args: argparse.Namespace) -> Config:
         detected.append(f"Ollama detected ({len(ollama_models)} models installed)")
     if has_llama_compat:
         detected.append("OpenAI-compatible server detected on :8080")
+    if shutil.which("claude"):
+        detected.append("Claude CLI detected")
     for env_key in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
         if os.environ.get(env_key):
             detected.append(f"{env_key} present")
@@ -106,7 +148,7 @@ def run_configure_wizard(args: argparse.Namespace) -> Config:
             print(f"  - {item}")
     print()
 
-    print("Choose inference backend:")
+    print("Choose dynamic primer compiler backend:")
     backend = _prompt_choice("Backend", list(VALID_BACKENDS), default_idx=0)
     cfg.backend = backend if backend in VALID_BACKENDS else "ollama"
 
@@ -152,17 +194,21 @@ def run_configure_wizard(args: argparse.Namespace) -> Config:
         cfg.model = input(f"Claude CLI model [{DEFAULT_MODELS['claude-cli']}]: ").strip() or DEFAULT_MODELS["claude-cli"]
         cfg.api_key_env = ""
 
-    elif cfg.backend == "offline":
-        cfg.model = DEFAULT_MODELS["offline"]
+    elif cfg.backend == "agent":
+        cfg.model = "host-agent"
         cfg.api_key_env = ""
 
-    fb = input(f"Fallback on backend error/timeout (offline|none) [{cfg.fallback}]: ").strip().lower()
-    if fb in {"offline", "none"}:
-        cfg.fallback = fb
+    dp = input(f"Operational depth (auto|compact|standard|deep) [{cfg.depth}]: ").strip().lower()
+    if dp in VALID_DEPTHS:
+        cfg.depth = dp
 
-    mt = input(f"Max cue token budget [{cfg.max_tokens}]: ").strip()
-    if mt.isdigit() and 8 <= int(mt) <= 80:
+    mt = input(f"Max primer token budget [{cfg.max_tokens}]: ").strip()
+    if mt.isdigit() and 80 <= int(mt) <= 650:
         cfg.max_tokens = int(mt)
+
+    di = input("Optional default custom primer instructions (blank for MOD-OFP default) []: ").strip()
+    if di:
+        cfg.default_instructions = di
 
     out_path = save_config(cfg)
     print(f"Saved configuration to {out_path}")
@@ -179,56 +225,65 @@ def cmd_configure(args: argparse.Namespace) -> int:
 def cmd_doctor(args: argparse.Namespace) -> int:
     cfg = load_config()
     cfg_path = get_default_config_path()
-    print("cue-primer doctor")
-    print("=" * 40)
+    print("cue-primer skill doctor")
+    print("=" * 42)
     print(f"Config path : {cfg_path} ({'exists' if cfg_path.exists() else 'defaults'})")
-    print(f"Backend     : {cfg.backend} (model={cfg.model}, fallback={cfg.fallback})")
+    print(f"Backend     : {cfg.backend} (model={cfg.model}, depth={cfg.depth}, max_tokens={cfg.max_tokens})")
     if cfg.backend == "ollama":
         models = list_ollama_models(cfg.base_url)
         print(f"Ollama URL  : {cfg.base_url} (installed models: {', '.join(models) or 'none/unreachable'})")
     elif cfg.backend == "openai-compat":
         ok = check_openai_compat(cfg.base_url)
         print(f"Endpoint    : {cfg.base_url} ({'reachable' if ok else 'unreachable'})")
+    elif cfg.backend == "agent":
+        print("Mode        : Host agent synthesizes dynamic primer inline via SKILL.md (zero external daemon required)")
+        return 0
 
-    smoke_prompts = [
-        ("lazy_auth", "make password login"),
-        ("lazy_webhook", "add payment webhook"),
-        ("lazy_org", "who owns what on the launch"),
-        ("lazy_sql", "fix slow postgres query"),
-        ("negative_ctrl", "what is 17 * 24?"),
-    ]
-    print("\nSmoke check:")
+    print("\nDynamic compilation smoke check (default vs custom primer instructions):")
     cfg.cache_enabled = False
-    for label, p in smoke_prompts:
-        res = prime_prompt(p, config=cfg)
-        print(f"  [{label:13s}] src={res.source:16s} {res.latency_ms:6.1f}ms tok={res.approx_tokens:2d} cues={res.cues}")
+    r_def = prime_prompt("make password login", config=cfg)
+    print(f"  [default] mode={r_def.mode} src={r_def.source} {r_def.latency_ms:.0f}ms tok={r_def.approx_tokens} cues={r_def.cues[:6]}")
+    r_cus = prime_prompt(
+        "make password login",
+        config=cfg,
+        custom_instructions="Write a 2-part red-team security primer: (1) Timing/enumeration attack vectors, (2) 10 exact cryptographic & session primitives.",
+    )
+    print(f"  [custom ] mode={r_cus.mode} src={r_cus.source} {r_cus.latency_ms:.0f}ms tok={r_cus.approx_tokens}")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="cue-primer", description="Zero-persona domain cue-priming tool")
+    parser = argparse.ArgumentParser(
+        prog="cue-primer",
+        description="Dynamic operational methodology & MLP feature-activation primer skill CLI",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_prime = sub.add_parser("prime", help="Extract domain cues for a prompt")
-    p_prime.add_argument("prompt", help="Prompt text to inspect")
+    p_prime = sub.add_parser("prime", help="Dynamically compile an operational primer for a prompt")
+    p_prime.add_argument("prompt", nargs="?", default=None, help="Prompt or raw `/cue-primer` skill arguments (reads stdin if omitted)")
+    p_prime.add_argument("--how", "--primer", "--instructions", "-i", dest="how", default=None, help="Optional custom instructions determining how to write the primer")
     p_prime.add_argument("--cwd", default=None, help="Workspace path for stack detection")
     p_prime.add_argument("--backend", choices=VALID_BACKENDS, default=None)
     p_prime.add_argument("--model", default=None)
+    p_prime.add_argument("--depth", choices=VALID_DEPTHS, default=None)
+    p_prime.add_argument("--primer-only", action="store_true")
+    p_prime.add_argument("--emit-primed-prompt", action="store_true", help="Output `<operational_primer>\\n\\n<prompt>`")
     p_prime.add_argument("--no-cache", action="store_true")
     p_prime.add_argument("--json", action="store_true")
     p_prime.set_defaults(func=cmd_prime)
 
-    p_cfg = sub.add_parser("configure", help="Configure inference backend and model")
+    p_cfg = sub.add_parser("configure", help="Configure dynamic compiler backend and model")
     p_cfg.add_argument("--non-interactive", action="store_true")
     p_cfg.add_argument("--backend", choices=VALID_BACKENDS, default=None)
     p_cfg.add_argument("--model", default=None)
     p_cfg.add_argument("--base-url", default=None)
     p_cfg.add_argument("--api-key-env", default=None)
-    p_cfg.add_argument("--fallback", choices=("offline", "none"), default=None)
+    p_cfg.add_argument("--depth", choices=VALID_DEPTHS, default=None)
     p_cfg.add_argument("--max-tokens", type=int, default=None)
+    p_cfg.add_argument("--default-instructions", default=None)
     p_cfg.set_defaults(func=cmd_configure)
 
-    p_doc = sub.add_parser("doctor", help="Verify backend connectivity and run smoke prompts")
+    p_doc = sub.add_parser("doctor", help="Verify backend connectivity and test default + custom dynamic primers")
     p_doc.set_defaults(func=cmd_doctor)
 
     return parser

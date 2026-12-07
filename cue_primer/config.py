@@ -1,4 +1,4 @@
-"""Configuration loader/saver for cue-primer."""
+"""Configuration loader/saver for cue-primer v2 (Dynamic Opt-In Skill)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import json
 import os
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
+
 
 def get_default_config_path() -> Path:
     return Path(
@@ -18,43 +19,45 @@ DEFAULT_CONFIG_PATH = get_default_config_path()
 VALID_BACKENDS = (
     "ollama",
     "openai-compat",
+    "claude-cli",
     "anthropic",
     "gemini",
-    "claude-cli",
-    "offline",
+    "agent",
 )
+
+VALID_DEPTHS = ("auto", "compact", "standard", "deep")
 
 DEFAULT_MODELS = {
     "ollama": "qwen2.5:1.5b",
     "openai-compat": "local-model",
+    "claude-cli": "haiku",
     "anthropic": "claude-haiku-4-5",
     "gemini": "gemini-2.5-flash-lite",
-    "claude-cli": "haiku",
-    "offline": "lexicon-v1",
+    "agent": "host-agent",
 }
 
 
 @dataclass
 class Config:
-    enabled: bool = True
     backend: str = "ollama"
     model: str = "qwen2.5:1.5b"
     base_url: str = "http://localhost:11434"
     api_key_env: str = ""
-    fallback: str = "offline"
-    timeout_seconds: float = 6.0
-    max_cues: int = 8
-    max_tokens: int = 28
+    timeout_seconds: float = 25.0
+    max_cues: int = 18
+    max_tokens: int = 460
+    depth: str = "auto"
+    default_instructions: str = ""
     detect_workspace_stack: bool = True
     cache_enabled: bool = True
-    skip_dense_prompts: bool = True
-    hybrid_lexicon: bool = False
     debug_log: bool = False
 
     @classmethod
     def from_dict(cls, raw: dict) -> Config:
         valid_keys = {f.name for f in fields(cls)}
         filtered = {k: v for k, v in raw.items() if k in valid_keys}
+        if filtered.get("backend") not in VALID_BACKENDS and "backend" in filtered:
+            filtered["backend"] = "ollama"
         return cls(**filtered)
 
     def to_dict(self) -> dict:
@@ -62,20 +65,16 @@ class Config:
 
 
 def _apply_env_overrides(cfg: Config) -> Config:
-    enabled_env = os.environ.get("CUE_PRIMER_ENABLED")
-    if enabled_env is not None:
-        cfg.enabled = enabled_env.strip().lower() not in {"0", "false", "no", "off"}
-    if os.environ.get("CUE_PRIMER_BACKEND"):
+    if os.environ.get("CUE_PRIMER_BACKEND") in VALID_BACKENDS:
         cfg.backend = os.environ["CUE_PRIMER_BACKEND"].strip()
     if os.environ.get("CUE_PRIMER_MODEL"):
         cfg.model = os.environ["CUE_PRIMER_MODEL"].strip()
     if os.environ.get("CUE_PRIMER_BASE_URL"):
         cfg.base_url = os.environ["CUE_PRIMER_BASE_URL"].strip()
-    if os.environ.get("CUE_PRIMER_FALLBACK"):
-        cfg.fallback = os.environ["CUE_PRIMER_FALLBACK"].strip()
-    hybrid_env = os.environ.get("CUE_PRIMER_HYBRID")
-    if hybrid_env is not None:
-        cfg.hybrid_lexicon = hybrid_env.strip().lower() not in {"0", "false", "no", "off"}
+    if os.environ.get("CUE_PRIMER_DEPTH") in VALID_DEPTHS:
+        cfg.depth = os.environ["CUE_PRIMER_DEPTH"].strip()
+    if os.environ.get("CUE_PRIMER_INSTRUCTIONS"):
+        cfg.default_instructions = os.environ["CUE_PRIMER_INSTRUCTIONS"].strip()
     return cfg
 
 

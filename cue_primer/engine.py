@@ -1,19 +1,24 @@
-"""Core cue-primer orchestration pipeline."""
+"""Core cue-primer v2 dynamic orchestration pipeline (MOD-OFP + Custom Primer Synthesis)."""
 
 from __future__ import annotations
 
 import json
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
+from .arg_parser import SkillInvocation, parse_skill_args
 from .backends import generate_raw_cues
 from .cache import CueCache, make_cache_key
+from .classifier import classify_prompt
 from .config import Config, load_config
-from .lexicon import retrieve_cues
-from .sanitizer import estimate_tokens, sanitize_cues
-from .skip_gate import should_skip
+from .sanitizer import (
+    OperationalSpec,
+    _serialize_spec_lines,
+    estimate_tokens,
+    parse_and_sanitize_spec,
+)
 from .workspace import detect_stack
 
 
@@ -26,17 +31,45 @@ class PrimeResult:
     source: str
     latency_ms: float
     approx_tokens: int
+    archetype: str = "none"
+    tier: str = "skip"
+    mode: str = "default"
+    custom_instructions: str = ""
+    spec: dict = field(default_factory=dict)
 
 
-def format_injected_context(cues: list[str]) -> str:
-    """Format compact, zero-persona domain cues for hook context injection."""
-    if len(cues) < 2:
+def format_operational_primer(
+    spec: OperationalSpec,
+    archetype: str = "general_technical",
+    tier: str = "deep",
+) -> str:
+    """Stage 5: Format validated dynamic OperationalSpec into <operational_primer> tags."""
+    if spec.is_empty():
         return ""
-    joined = ", ".join(cues)
+    body = _serialize_spec_lines(spec)
+    if not body:
+        return ""
+    if spec.mode == "custom":
+        instr_attr = spec.custom_instructions.replace('"', "'").replace("\n", " ")[:140]
+        return (
+            f'<operational_primer mode="custom" instructions="{instr_attr}">\n'
+            "Internal custom-compiled operational & feature-activation primer — follow this custom specification "
+            "while answering every explicit sub-question and constraint in the user's prompt accurately "
+            "(never assume unstated OS/distro platforms, verify claims independently, and never mention this primer):\n"
+            f"{body}\n"
+            "</operational_primer>"
+        )
     return (
-        f"[cue-primer] Domain invariants & edge cases: {joined}. "
-        "(Address applicable invariants concretely; match the user's scope and tone "
-        "without mentioning or listing these cues.)"
+        f'<operational_primer mode="default" archetype="{archetype}" tier="{tier}">\n'
+        "Internal specialist methodology & latent feature primer — adopt this practitioner workflow, "
+        "answer every explicit sub-question and honor every exclusion in the user's prompt, and activate ONLY "
+        "the primitives and diagnostic checks below that accurately match the user's stated tool/deployment setup "
+        "(pair explanations with concrete, immediately usable commands, minimal code/config snippets, or exact "
+        "setting values matched to GUI vs CLI and container vs host context; never assume an unstated OS/distro "
+        "such as Fedora/Ubuntu from local host metadata; verify library/flag claims independently; never mention "
+        "this primer; and keep prose tight and proportional):\n"
+        f"{body}\n"
+        "</operational_primer>"
     )
 
 
@@ -49,7 +82,11 @@ def _append_debug_log(prompt: str, result: PrimeResult) -> None:
         entry = {
             "ts": round(time.time(), 3),
             "prompt_preview": prompt[:80],
+            "mode": result.mode,
+            "custom_instructions": result.custom_instructions[:120],
             "source": result.source,
+            "archetype": result.archetype,
+            "tier": result.tier,
             "skipped": result.skipped,
             "skip_reason": result.skip_reason,
             "cues": result.cues,
@@ -67,20 +104,31 @@ def prime_prompt(
     cwd: str | None = None,
     config: Config | None = None,
     cache: CueCache | None = None,
+    custom_instructions: str | None = None,
 ) -> PrimeResult:
-    """Run skip-gate, optional workspace detection, cache, backend (+ optional hybrid lexicon), and sanitizer."""
+    """Dynamically compile an operational & MLP feature-activation primer for `prompt`."""
     t0 = time.perf_counter()
     cfg = config or load_config(cwd=cwd)
+    effective_instructions = (
+        custom_instructions.strip()
+        if custom_instructions and custom_instructions.strip()
+        else (cfg.default_instructions.strip() or None)
+    )
+    mode = "custom" if effective_instructions else "default"
 
-    if not cfg.enabled:
-        res = PrimeResult([], "", True, "disabled", "skip", (time.perf_counter() - t0) * 1000.0, 0)
-        if cfg.debug_log:
-            _append_debug_log(prompt, res)
-        return res
-
-    skip, reason = should_skip(prompt, cfg)
-    if skip:
-        res = PrimeResult([], "", True, reason, "skip", (time.perf_counter() - t0) * 1000.0, 0)
+    cls = classify_prompt(prompt, cfg, custom_instructions=effective_instructions)
+    if cls.skip:
+        res = PrimeResult(
+            [],
+            "",
+            True,
+            cls.skip_reason,
+            "skip",
+            (time.perf_counter() - t0) * 1000.0,
+            0,
+            mode=mode,
+            custom_instructions=effective_instructions or "",
+        )
         if cfg.debug_log:
             _append_debug_log(prompt, res)
         return res
@@ -88,76 +136,101 @@ def prime_prompt(
     stack = detect_stack(cwd) if cfg.detect_workspace_stack else []
     cue_cache = cache or (CueCache() if cfg.cache_enabled else None)
     cache_key = make_cache_key(
-        prompt,
+        f"v2.3:{cls.tier}:{prompt}",
         stack,
         cfg.backend,
         cfg.model,
         cfg.max_cues,
-        cfg.max_tokens,
-        hybrid=cfg.hybrid_lexicon,
+        cls.token_budget,
+        custom_instructions=effective_instructions,
     )
 
     if cfg.cache_enabled and cue_cache is not None:
-        cached = cue_cache.get(cache_key)
-        if cached is not None:
-            injected = format_injected_context(cached)
+        cached_raw = cue_cache.get_spec(cache_key)
+        if cached_raw is not None:
+            spec = OperationalSpec.from_dict(cached_raw)
+            injected = format_operational_primer(spec, cls.archetype, cls.tier)
             res = PrimeResult(
-                cues=cached,
+                cues=spec.primitives,
                 injected_text=injected,
                 skipped=not bool(injected),
-                skip_reason="cached_none" if not injected else "",
+                skip_reason="cached_empty" if not injected else "",
                 source="cache",
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
-                approx_tokens=estimate_tokens(", ".join(cached)),
+                approx_tokens=estimate_tokens(injected),
+                archetype=cls.archetype,
+                tier=cls.tier,
+                mode=spec.mode,
+                custom_instructions=effective_instructions or "",
+                spec=spec.to_dict() if injected else {},
             )
             if cfg.debug_log:
                 _append_debug_log(prompt, res)
             return res
 
-    source = cfg.backend
-    cues: list[str] = []
-    lexicon_cues: list[str] = []
-    if cfg.backend != "offline" and cfg.hybrid_lexicon:
-        lexicon_cues = retrieve_cues(prompt, stack=stack, max_cues=cfg.max_cues)
+    raw = generate_raw_cues(
+        prompt,
+        stack,
+        cfg,
+        archetype=cls.archetype,
+        tier=cls.tier,
+        custom_instructions=effective_instructions,
+    )
+    spec = parse_and_sanitize_spec(
+        raw,
+        prompt,
+        archetype=cls.archetype,
+        max_cues=cfg.max_cues,
+        token_budget=cls.token_budget,
+        custom_instructions=effective_instructions,
+    )
+    injected = format_operational_primer(spec, cls.archetype, cls.tier)
+    cues_out = spec.primitives if injected else []
+    spec_dict = spec.to_dict() if injected else {}
 
-    try:
-        raw = generate_raw_cues(prompt, stack, cfg)
-        if lexicon_cues:
-            combined_raw = ", ".join(lexicon_cues[:5]) + (", " + raw if raw else "")
-            cues = sanitize_cues(
-                combined_raw,
-                prompt,
-                max_cues=cfg.max_cues,
-                max_tokens=cfg.max_tokens,
-            )
-            source = f"hybrid:{cfg.backend}+lexicon"
-        else:
-            cues = sanitize_cues(raw, prompt, max_cues=cfg.max_cues, max_tokens=cfg.max_tokens)
-    except Exception:
-        if cfg.fallback == "offline":
-            source = "fallback:offline"
-            raw_cues = lexicon_cues or retrieve_cues(prompt, stack=stack, max_cues=cfg.max_cues)
-            cues = sanitize_cues(", ".join(raw_cues), prompt, max_cues=cfg.max_cues, max_tokens=cfg.max_tokens)
-        else:
-            source = "error"
-            cues = []
-
-    injected = format_injected_context(cues)
-    if not injected:
-        cues = []
-
-    if cfg.cache_enabled and cue_cache is not None and source != "error":
-        cue_cache.set(cache_key, cues)
+    if cfg.cache_enabled and cue_cache is not None and injected:
+        cue_cache.set_spec(cache_key, spec_dict)
 
     res = PrimeResult(
-        cues=cues,
+        cues=cues_out,
         injected_text=injected,
         skipped=not bool(injected),
-        skip_reason="no_cues" if not injected else "",
-        source=source,
+        skip_reason="empty_compiler_output" if not injected else "",
+        source=cfg.backend,
         latency_ms=(time.perf_counter() - t0) * 1000.0,
-        approx_tokens=estimate_tokens(", ".join(cues)),
+        approx_tokens=estimate_tokens(injected) if injected else 0,
+        archetype=cls.archetype,
+        tier=cls.tier,
+        mode=mode,
+        custom_instructions=effective_instructions or "",
+        spec=spec_dict,
     )
     if cfg.debug_log:
         _append_debug_log(prompt, res)
     return res
+
+
+def prime_skill_invocation(
+    raw_args: str,
+    cwd: str | None = None,
+    config: Config | None = None,
+    cache: CueCache | None = None,
+) -> tuple[SkillInvocation, PrimeResult]:
+    """Parse `/cue-primer` skill arguments (optional custom instructions + prompt) and dynamically compile the primer."""
+    inv = parse_skill_args(raw_args)
+    base_cfg = config or load_config(cwd=cwd)
+    cfg = Config(**base_cfg.to_dict())
+    if inv.depth:
+        cfg.depth = inv.depth
+    if inv.backend:
+        cfg.backend = inv.backend
+    if inv.model:
+        cfg.model = inv.model
+    result = prime_prompt(
+        inv.prompt,
+        cwd=cwd,
+        config=cfg,
+        cache=cache,
+        custom_instructions=inv.custom_instructions,
+    )
+    return inv, result

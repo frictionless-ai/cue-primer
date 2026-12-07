@@ -93,13 +93,14 @@ def build_condition_prompt(
     raw_prompt: str,
     condition: str,
     cfg: Config | None = None,
+    custom_instructions: str | None = None,
 ) -> tuple[str, PrimeResult | None]:
     if condition == "baseline_off":
         return raw_prompt, None
     if condition == "expert_persona":
         return f"{EXPERT_PERSONA_PREFIX}{raw_prompt}", None
     if condition == "cue_primer_on":
-        res = prime_prompt(raw_prompt, config=cfg)
+        res = prime_prompt(raw_prompt, config=cfg, custom_instructions=custom_instructions)
         if res.injected_text:
             return f"{res.injected_text}\n\n{raw_prompt}", res
         return raw_prompt, res
@@ -130,19 +131,27 @@ def run_single_condition(
     condition: str,
     target_model: str = "haiku",
     cue_cfg: Config | None = None,
+    custom_instructions: str | None = None,
 ) -> ConditionRun:
-    prompt_sent, cue_res = build_condition_prompt(raw_prompt, condition, cfg=cue_cfg)
+    prompt_sent, cue_res = build_condition_prompt(
+        raw_prompt, condition, cfg=cue_cfg, custom_instructions=custom_instructions
+    )
     resp_text, model_ms = call_target_llm(prompt_sent, model=target_model)
     hits, total, rate, matched, missed, theater = score_deterministic(resp_text, invariants)
     cue_meta = None
     if cue_res is not None:
         cue_meta = {
+            "mode": cue_res.mode,
+            "custom_instructions": cue_res.custom_instructions,
             "cues": cue_res.cues,
             "skipped": cue_res.skipped,
             "skip_reason": cue_res.skip_reason,
             "source": cue_res.source,
             "latency_ms": round(cue_res.latency_ms, 2),
             "approx_tokens": cue_res.approx_tokens,
+            "archetype": cue_res.archetype,
+            "tier": cue_res.tier,
+            "density_score": cue_res.spec.get("density_score", 0.0) if cue_res.spec else 0.0,
         }
     return ConditionRun(
         condition=condition,

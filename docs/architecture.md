@@ -1,41 +1,68 @@
-# Architecture
+# Architecture: Dynamic `/cue-primer` Skill & `MOD-OFP` Pipeline
+
+`cue-primer` v0.2 is an **explicit opt-in agent skill (`/cue-primer`)** — not an always-on lifecycle hook and never a static keyword lookup table. Every invocation **dynamically synthesizes** a prompt-specific `<operational_primer>` tailored to the exact prompt, using either:
+
+1. **Default `MOD-OFP` Implementation** (*Multi-Axis Operational Decomposition & Orthogonal Feature Priming*) when invoked as `/cue-primer <prompt>`, or
+2. **Custom Primer Implementation** when invoked with the optional primer-customization argument (`/cue-primer [primer: <instructions>] <prompt>` or `/cue-primer --how "<instructions>" <prompt>`), which replaces the default template and determines *how* the primer is written and *what instructions* govern writing it.
 
 ```text
-User Prompt (stdin JSON from Claude / Gemini / Antigravity / Codex / Cursor)
+Explicit Skill Invocation: /cue-primer [optional: [primer: <instructions>] | --how "<instructions>"] <prompt>
    │
    ▼
-[1] skip_gate.should_skip()
-   ├─ Empty, `!raw` / `[no-cues]`, `/slash`, acks ("thanks", "lgtm"),
-   │  mechanical CLI ("git status"), trivial math/conversions,
-   │  creative micro-prompts, or already-dense technical specs
-   └─► Return {} immediately (~0.1 ms, zero interference)
+[Stage 1] Argument & Target-Prompt Resolution (arg_parser.py + skills/cue-primer/SKILL.md)
+   ├─ Extracts optional custom primer-writing instructions (`[primer: ...]`, `primer:"..."`, `--how "..."`)
+   │  and flags (`--primer-only`, `--quiet`, `--depth`, `--backend`, `--model`) without corrupting
+   │  multiline code blocks, bullet lists (`- 32GB RAM...`), or logs (`acme :: error`).
+   └─ If `<prompt>` is omitted (e.g. bare `/cue-primer` or `/cue-primer --how "..."`), resolves the
+      target prompt from the active unresolved task in conversation context.
    │
    ▼
-[2] workspace.detect_stack(cwd)          (<2 ms, top-level manifest scan)
+[Stage 2] Dynamic Complexity, Archetype & Budget Allocation (classifier.py + workspace.py)
+   ├─ Scores structural complexity (word count, code/log blocks, sub-question density, bullet constraints).
+   ├─ Detects operational practitioner archetype (in default mode):
+   │    • `diagnostics_systems`        • `hardware_perf_optimization`
+   │    • `code_security_audit`        • `ecosystem_tooling_eval`
+   │    • `architecture_design`        • `strategy_commercial`
+   │    • `general_technical`
+   ├─ Scans top-level workspace manifests (<2 ms) when enabled (`pyproject.toml`, `Cargo.toml`, etc.).
+   └─ Allocates adaptive primer token budget (`330–460` tokens default; `520+` for custom primers).
    │
    ▼
-[3] cache.CueCache.get()                 (bounded 512-entry atomic JSON cache)
-   │
-   ▼ (cache miss)
-[4] backends.generate_raw_cues()
-   ├─ Default: local Ollama (`qwen2.5:1.5b` or `0.5b`, proxy-bypassed on loopback)
-   ├─ Also supports: `openai-compat` (llama-server/LM Studio/vLLM), `anthropic`, `gemini`, `claude-cli`, `offline`
-   └─ On error/timeout ──► fallback to `lexicon.retrieve_cues()` (50+ curated domains)
+[Stage 3] 100% Dynamic Primer Synthesis (prompt_template.py + backends.py / SKILL.md)
+   ├─ Supports both isolated model backends (`ollama` local `qwen2.5:1.5b` default, `openai-compat`,
+   │  `claude-cli`, `anthropic`, `gemini`) AND zero-daemon `agent` mode (host LLM via `SKILL.md`).
+   ├─ Mode A — Custom Primer (`custom_instructions` supplied):
+   │    • Replaces the default 4-axis template with the user's custom primer-writing instructions,
+   │      dynamically instantiating the requested sections, depth, and triggers for `<prompt>`.
+   └─ Mode B — Default `MOD-OFP` (`custom_instructions` omitted):
+        1. `EXPERT_METHODOLOGY`     — How a real specialist sequences causal analysis, resource math,
+                                      and concrete commands/code matched to GUI vs CLI & container vs host.
+        2. `MLP_PRIMITIVES`         — 15–22 canonical low-level technical noun-phrase triggers across
+                                      orthogonal subspaces (protocols, syscalls, flags, bandwidth/quorum laws).
+        3. `INVARIANTS_AND_TRAPS`   — 4–5 contrastive diagnostic checks and subtle failure traps where
+                                      naive LLM answers conflate tools or break persistence.
+        4. `VERIFICATION_AND_SCOPE` — Explicit audit of every user sub-question, required count, negative
+                                      exclusion ("do NOT mention X", "without fluff"), and epistemic boundary.
    │
    ▼
-[5] sanitizer.sanitize_cues()
-   ├─ Strips `<think>`, markdown, labels
-   ├─ Enforces persona/fluff banlist ("you are", "expert", "best practices", ...)
-   ├─ Deduplicates tokens already present in user prompt
-   └─ Enforces hard budget: <= max_cues (8) and <= max_tokens (28)
+[Stage 4] Sanitization, Jaccard De-Duplication & Density Scoring (sanitizer.py)
+   ├─ Default mode: strips `<think>` blocks and theatrical persona phrases via word-boundary regex
+   │  (while preserving technical terms like `Mixture of Experts` or `IAM principal`), deduplicates
+   │  clauses across axes via pairwise token-set Jaccard similarity (>= 0.65), and protects the
+   │  Prompt Contract (`VERIFICATION_AND_SCOPE`) during budget trimming.
+   ├─ Custom mode: strips `<think>` blocks and outer fences while preserving the exact headings,
+   │  structure, and directives dictated by the user's custom primer instructions.
+   └─ Computes lexical uniqueness density (`unique_content_words / total_content_words`).
    │
    ▼
-[6] format_injected_context() ──► Host-specific stdout JSON (always exits 0, fail-open)
+[Stage 5] Selective Epistemic `<operational_primer>` Execution (engine.py + SKILL.md)
+   └─ Emits `<operational_primer mode="default|custom" ...>...</operational_primer>` (either standalone
+      when `--primer-only` is set, or applied immediately in the same turn to answer `<prompt>`).
 ```
 
 ## Design Guarantees
 
-1. **Zero external runtime dependencies**: Pure Python 3 standard library (`urllib`, `json`, `re`, `pathlib`).
-2. **Fail-open**: Any exception, timeout, or unreachable backend either falls back to the offline lexicon or returns `{}` with exit code `0` so the user's coding agent is never blocked.
-3. **Loopback proxy-bypass**: Local HTTP calls (`localhost`, `127.0.0.1`, `::1`) explicitly bypass `HTTP_PROXY`/`HTTPS_PROXY` environment variables.
-4. **Antigravity multi-step deduplication**: Because Antigravity fires `PreInvocation` before each model step in a tool loop, `cue-primer` tracks the last prompt hash per `conversationId` and injects cues only on the first invocation for each new user message.
+1. **100% Dynamic, Zero Static Lexicon**: Primers are synthesized live from the prompt every time (cached per exact `(prompt, custom_instructions, stack, model)` hash); there are no hardcoded canned keyword lists.
+2. **Explicit Opt-In, Zero Background Interference**: Packaged as a portable skill (`skills/cue-primer/SKILL.md` + `plugin.json` / `.claude-plugin` / `.codex-plugin` / `.cursor-plugin`), so normal prompts are untouched until you invoke `/cue-primer`.
+3. **Full User Control Over Primer Authoring**: Passing `[primer: <instructions>]` or `--how "<instructions>"` overrides the default `MOD-OFP` template so you control how the primer itself is structured and written.
+4. **Epistemic Non-Pollution**: Enforces platform neutrality (never assuming an unstated OS/distro from local runtime metadata) and contrastive boundary checks rather than shaky micro-assertions.

@@ -1,0 +1,18 @@
+{
+  "name": "cue-primer",
+  "version": "0.2.0",
+  "description": "Dynamic opt-in skill (/cue-primer) that compiles zero-persona operational methodology & downstream MLP feature-activation primers tailored to your prompt, with an optional argument to customize how the primer is written.",
+  "author": {
+    "name": "frictionless-ai"
+  },
+  "homepage": "https://github.com/frictionless-ai/cue-primer",
+  "repository": "https://github.com/frictionless-ai/cue-primer",
+  "license": "MIT",
+  "keywords": [
+    "prompt-engineering",
+    "skills",
+    "mlp-activators",
+    "operational-primer"
+  ],
+  "skills": "./skills/"
+}

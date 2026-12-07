@@ -1,14 +1,14 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "cue-primer",
-  "description": "Zero-persona, token-budgeted domain cue-priming hook for coding agents",
+  "description": "Dynamic opt-in skill (/cue-primer) for zero-persona operational methodology & MLP feature priming",
   "owner": {
     "name": "frictionless-ai"
   },
   "plugins": [
     {
       "name": "cue-primer",
-      "description": "Zero-persona, token-budgeted domain cue-priming hook for coding agents. Activates downstream domain invariants without persona fluff.",
+      "description": "Dynamic opt-in skill (/cue-primer) that compiles prompt-specific operational methodology & downstream MLP feature-activation primers, with an optional argument to customize how the primer is written.",
       "author": {
         "name": "frictionless-ai"
       },
@@ -16,8 +16,9 @@
       "category": "development",
       "tags": [
         "prompt-engineering",
-        "hooks",
-        "domain-cues",
+        "skills",
+        "mlp-activators",
+        "operational-primer",
         "ollama",
         "local-llm"
       ]
