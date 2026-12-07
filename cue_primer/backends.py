@@ -73,12 +73,12 @@ def check_openai_compat(base_url: str = "http://localhost:8080/v1") -> bool:
 
 
 def _gen_budget(cfg: Config, custom_instructions: str | None = None) -> int:
-    base = int(getattr(cfg, "max_tokens", 460))
+    base = int(getattr(cfg, "max_tokens", 640))
     if custom_instructions:
-        base = max(base, 520)
+        base = max(base, 560)
     if cfg.backend == "ollama":
-        return min(max(base, 140), 480)
-    return min(max(base + 80, 140), 620)
+        return min(max(base + 120, 200), 800)
+    return min(max(base + 200, 200), 900)
 
 
 def _call_ollama(

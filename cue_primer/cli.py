@@ -75,7 +75,8 @@ def cmd_prime(args: argparse.Namespace) -> int:
                     "quiet": bool(inv.quiet),
                     "cues": res.cues,
                     "injected_text": res.injected_text,
-                    "primed_prompt": f"{res.injected_text}\n\n{target_prompt}" if res.injected_text else target_prompt,
+                    "recap_text": res.recap_text,
+                    "primed_prompt": (f"{res.injected_text}\n\n{target_prompt}" + (f"\n\n{res.recap_text}" if res.recap_text else "")) if res.injected_text else target_prompt,
                     "skipped": res.skipped,
                     "skip_reason": res.skip_reason,
                     "source": res.source,
@@ -89,7 +90,7 @@ def cmd_prime(args: argparse.Namespace) -> int:
             )
         )
     elif args.emit_primed_prompt:
-        print(f"{res.injected_text}\n\n{target_prompt}" if res.injected_text else target_prompt)
+        print((f"{res.injected_text}\n\n{target_prompt}" + (f"\n\n{res.recap_text}" if res.recap_text else "")) if res.injected_text else target_prompt)
     else:
         print(
             f"mode: {res.mode} | source: {res.source} | archetype: {res.archetype} ({res.tier}) | "

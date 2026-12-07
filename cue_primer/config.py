@@ -44,8 +44,8 @@ class Config:
     base_url: str = "http://localhost:11434"
     api_key_env: str = ""
     timeout_seconds: float = 25.0
-    max_cues: int = 18
-    max_tokens: int = 460
+    max_cues: int = 22
+    max_tokens: int = 600
     depth: str = "auto"
     default_instructions: str = ""
     detect_workspace_stack: bool = True

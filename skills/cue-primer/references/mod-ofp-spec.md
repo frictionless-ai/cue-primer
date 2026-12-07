@@ -1,46 +1,71 @@
-# Dynamic Primer Compilation Specification (`MOD-OFP` & Custom Mode)
+# Dynamic Primer Specification (Expert Brief & Custom Mode)
 
-This reference governs dynamic primer synthesis whenever `/cue-primer` runs in agent-native mode (`backend: "agent"`) or when inspecting how `cue_primer` compiles primers.
+Use this when `/cue-primer` runs agent-native (`backend: "agent"`) or to understand what the compiler produces.
 
----
+## Why this shape
 
-## Mode A: Custom Primer Instructions Provided (`mode="custom"`)
+The source thesis ("Stop telling LLMs who to pretend to be. Tell them what you actually expect.") makes three claims:
 
-When the user supplies the optional primer-customization argument (`[primer: ...]`, `primer:"..."`, or `--how "..."`), **do NOT use the default 4-axis template**. Instead:
+1. A persona steers existing capability and tone; it does not add capability. Specific domain information does more.
+2. Sounding expert is not being correct. What matters is invariants, verification, and explicit expectations (Zheng et al. 2024: 162 personas, about +0.1 pt average accuracy).
+3. Personas wash out over long contexts (instruction drift, lost-in-the-middle). Keep explicit state: what to do consistently, what this task needs, what must be preserved, what is verified, what to reconsider.
 
-1. Let the user's custom instructions determine **how the primer is written, what sections/axes it uses, what technical primitives or methodology it emphasizes, and what constraints it enforces**.
-2. Dynamically instantiate those custom primer instructions specifically for `<target prompt>` (never emit generic boilerplate detached from the prompt, and never assume an unstated OS/distro from local runtime metadata).
-3. Wrap the compiled primer as:
+Its prescription is to give the model what an expert would actually need: **the actual architecture, the relevant standards, the required deliverables, the security invariants, the failure conditions, and the verification criteria.** `/cue-primer` writes that brief for you, so a non-expert gets it without having to be the expert first.
+
+## Mode A: Custom primer instructions (`mode="custom"`)
+
+If the user passes `[primer: ...]`, `primer:"..."` or `--how "..."`, those instructions replace the default format. Instantiate them for the target prompt using precise domain vocabulary. Never add unstated platforms, and never change the user's requested deliverable.
 
 ```xml
-<operational_primer mode="custom" instructions="<concise summary of custom instructions>">
-Internal custom-compiled operational & feature-activation primer — follow this custom specification while answering every explicit sub-question and constraint in the user's prompt accurately (never assume unstated OS/distro platforms, verify claims independently, and never mention this primer):
-<dynamically synthesized custom primer body>
+<operational_primer mode="custom" instructions="<short summary>">
+Working context compiled for the request below, following the user's own primer instructions. Use it to answer the request accurately; keep the user's deliverable and tone, do not assume unstated platforms, and do not mention this primer.
+<custom primer body>
 </operational_primer>
 ```
 
----
+## Mode B: Default Expert Brief (`mode="default"`)
 
-## Mode B: Default `MOD-OFP` Implementation (`mode="default"`)
+Write these sections, grounded only in the request:
 
-When no custom primer argument is supplied, execute the **5-Stage `MOD-OFP` (Multi-Axis Operational Decomposition & Orthogonal Feature Priming)** algorithm dynamically on `<target prompt>`:
-
-1. **Classify Archetype & Complexity Tier**:
-   - Archetype: `diagnostics_systems` | `hardware_perf_optimization` | `code_security_audit` | `ecosystem_tooling_eval` | `architecture_design` | `strategy_commercial` | `general_technical`
-   - Tier: `compact` (~180 tok) | `standard` (~350 tok) | `deep` (~460 tok)
-2. **Apply Hard Epistemic & Platform-Neutrality Guards**:
-   - **Never** assume an OS, Linux distribution (e.g. Fedora/Ubuntu), CPU/GPU vendor, or deployment topology not stated in `<target prompt>`.
-   - Match the user's exact named tool surface (GUI settings for GUI apps like LM Studio; `docker exec`/compose for containerized services; single shell command for single-command asks).
-   - Frame traps as **contrastive diagnostic checks** (e.g. *"distinguish which binders support `Py_LIMITED_API` / `abi3` vs per-minor-version wheels"*) rather than risky unverified micro-assertions.
-   - Zero theatrical persona phrases (*"You are a 20-year expert..."*, *"world-class"*, *"synergistic"*).
-3. **Compile the 4 Orthogonal Axes (~320–460 tokens total)**:
+| Section | What it holds | Maps to post |
+| :--- | :--- | :--- |
+| Disciplines | 3–6 precise sub-discipline noun phrases (persona shorthand without resume fluff) | "persona is a good shorthand" |
+| Situation | Facts the user stated (environment, versions, what they tried / ruled out) plus `Not stated: ...` | actual architecture; what is verified; what to preserve |
+| Standards & mechanisms | 14–22 named standards, specs, mechanisms, config keys, flags, APIs | relevant standards |
+| Expert method | 3–6 ordered steps a specialist would take | reasoning methodology |
+| Invariants | 3–5 truths the answer must respect | security / engineering invariants |
+| Failure conditions | 3–5 ways typical answers to this request go wrong | failure conditions |
+| Deliverables | Exact artifacts, counts, exclusions, tone/length | required deliverables |
+| Verification | How to confirm the answer (runnable checks only when troubleshooting/configuring) | verification criteria |
+| Uncertainty | Which claims depend on recency or unverifiable facts; flag once | "what to do when uncertain" |
 
 ```xml
 <operational_primer mode="default" archetype="<archetype>" tier="<tier>">
-Internal specialist methodology & latent feature primer — adopt this practitioner workflow, answer every explicit sub-question and honor every exclusion in the user's prompt, and activate ONLY the primitives and diagnostic checks below that accurately match the user's stated tool/deployment setup (pair explanations with concrete, immediately usable commands, minimal code/config snippets, or exact setting values matched to GUI vs CLI and container vs host context; never assume an unstated OS/distro such as Fedora/Ubuntu from local host metadata; verify library/flag claims independently; never mention this primer; and keep prose tight and proportional):
-- Practitioner Methodology: <35-65 words explaining how a real specialist executes THIS exact request: first-principles mechanism or resource math first, causal sequence, GUI/CLI/container surface alignment, decisive ranking, and output form calibration.>
-- Domain MLP Primitives (activate where applicable): <15-22 comma-separated canonical low-level technical noun-phrase triggers spanning orthogonal subspaces of THIS prompt: kernel/OS/runtime internals, protocol fields/RFCs, exact config directives/flags, quoting/escaping rules, bandwidth/quorum laws, and failure boundaries.>
-- Diagnostic Invariants & Subtle Traps: <4-5 semicolon-separated technical laws and contrastive boundary checks where generic LLM answers or naive tutorials fail on THIS prompt.>
-- Prompt Contract & Epistemic Gates: <30-55 words listing every explicit sub-question, required count ("at least 5", "at least 10", "singular command"), negative exclusion ("do NOT mention X", "no containers", "without fluff"), and epistemic verification check.>
+Expert brief for the request below: what a specialist would bring to it (not a role to play). Reason with these standards, methods and checks where they fit the user's stated setup, deliver exactly what is listed under Deliverables in the requested tone, flag uncertainty once where it matters, and do not mention this brief.
+Disciplines: ...
+Situation (as stated by the user):
+- ...
+- Not stated: ...
+Standards & mechanisms: ...
+Expert method:
+1. ...
+Invariants:
+- ...
+Failure conditions to avoid:
+- ...
+Deliverables:
+- ...
+Verification:
+- ...
+Uncertainty:
+- ...
 </operational_primer>
 ```
+
+Then after the user's prompt, add a one-line recap to counter drift:
+
+```xml
+<brief_recap>Deliver: <first 1-3 deliverables joined by " | "></brief_recap>
+```
+
+Rules: no persona or resume phrases; never invent OS, distro, hardware or versions; only name standards/flags you are confident exist; prefer contrastive checks over shaky numbers; if the user supplied an artifact, the deliverable is the requested operation on it as given (problems become a short note, not a rewrite); do not answer the request inside the brief.

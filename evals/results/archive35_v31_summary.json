@@ -1,0 +1,46 @@
+{
+  "backend": "claude-cli",
+  "model": "haiku",
+  "total_cases": 35,
+  "mean_prompt_words": 149.7,
+  "conditions": {
+    "cue_primer_on": {
+      "wins": 8,
+      "win_rate_pct": 22.9,
+      "mean_words": 429,
+      "length_ratio_vs_baseline": 0.76,
+      "mean_novel_terms": 20.4,
+      "judge": {
+        "invariant_rigor": 3.26,
+        "actionability": 3.11,
+        "scope_fidelity": 3.8
+      }
+    },
+    "expert_persona": {
+      "wins": 14,
+      "win_rate_pct": 40.0,
+      "mean_words": 665.9,
+      "length_ratio_vs_baseline": 1.2,
+      "mean_novel_terms": 30.4,
+      "judge": {
+        "invariant_rigor": 3.66,
+        "actionability": 3.86,
+        "scope_fidelity": 3.11
+      }
+    },
+    "baseline_off": {
+      "wins": 13,
+      "win_rate_pct": 37.1,
+      "mean_words": 569.5,
+      "length_ratio_vs_baseline": 1.0,
+      "mean_novel_terms": 25.5,
+      "judge": {
+        "invariant_rigor": 3.23,
+        "actionability": 3.8,
+        "scope_fidelity": 3.57
+      }
+    }
+  },
+  "ties": 0,
+  "mean_brief_uptake": 0.633
+}

@@ -181,7 +181,10 @@
     <div class="controls">
       <label style="color:var(--muted);font-size:12px;">Dataset:</label>
       <select id="datasetSelect">
-        <option value="results/archive35_eval.json">Archive-35 (/cue-primer Dynamic Skill — ChatGPT / Perplexity / Grok)</option>
+        <option value="results/archive35_eval.json">Archive-35 v3.2 — Expert Brief + v2 wrapper (current)</option>
+        <option value="results/archive35_v31_eval.json">Archive-35 v3.1 — "proportional" brief (too terse, regressed)</option>
+        <option value="results/archive35_v3a_eval.json">Archive-35 v3.0 — Full 9-section brief (over-long, regressed)</option>
+        <option value="results/archive35_v2_eval.json">Archive-35 v2 — 4-axis MOD-OFP (previous)</option>
         <option value="results/custom_skill_eval.json">Custom-Instructed /cue-primer ([primer: &lt;instructions&gt;] Argument)</option>
         <option value="results/exhaustive35_eval.json">Exhaustive-35 (7 High-Stakes Domains)</option>
         <option value="results/realworld_eval.json">Real-World-16 (Pasted Buggy Code &amp; Ops)</option>
@@ -349,8 +352,12 @@ function formatPromptSent(condKey, promptSent, rawPrompt) {
     const closeIdx = promptSent.indexOf(closeTag);
     if (promptSent.startsWith("<operational_primer") && closeIdx !== -1) {
       const prefix = promptSent.slice(0, closeIdx + "</operational_primer>".length);
-      const rest = promptSent.slice(closeIdx + closeTag.length);
-      return `<span class="prefix-on">${escapeHtml(prefix)}</span>${escapeHtml(rest)}`;
+      let rest = promptSent.slice(closeIdx + closeTag.length);
+      let recap = "";
+      const rIdx = rest.lastIndexOf("<brief_recap>");
+      if (rIdx !== -1) { recap = rest.slice(rIdx); rest = rest.slice(0, rIdx); }
+      return `<span class="prefix-on">${escapeHtml(prefix)}</span>${escapeHtml(rest)}` +
+        (recap ? `<span class="prefix-on" style="margin-top:8px">${escapeHtml(recap)}</span>` : "");
     }
     if (promptSent.startsWith("[cue-primer]")) {
       const splitIdx = promptSent.indexOf("\n\n");
@@ -377,6 +384,8 @@ function renderStats() {
   const counts = { cue_primer_on: 0, expert_persona: 0, baseline_off: 0, tie: 0 };
   const words = { cue_primer_on: 0, expert_persona: 0, baseline_off: 0 };
   const rigor = { cue_primer_on: 0, expert_persona: 0, baseline_off: 0 };
+  const terms = { cue_primer_on: 0, expert_persona: 0, baseline_off: 0 };
+  let termsSeen = 0;
   let judged = 0;
 
   for (const r of dataset) {
@@ -385,17 +394,21 @@ function renderStats() {
     for (const k of ["cue_primer_on", "expert_persona", "baseline_off"]) {
       words[k] += r.runs[k].word_count || 0;
       if (r.judge?.scores?.[k]) rigor[k] += r.judge.scores[k].invariant_rigor || 0;
+      if (typeof r.runs[k].novel_terms === "number") terms[k] += r.runs[k].novel_terms;
     }
     if (r.judge?.scores) judged++;
+    if (typeof r.runs.cue_primer_on.novel_terms === "number") termsSeen++;
   }
+  const avgT = (x) => (termsSeen ? (x / termsSeen).toFixed(1) : "-");
+  const tt = (k) => termsSeen ? ` · ${avgT(terms[k])} new tech terms` : "";
   const avg = (x) => (judged ? (x / judged).toFixed(2) : "-");
   const avgW = (x) => (total ? Math.round(x / total) : 0);
 
   document.getElementById("statsStrip").innerHTML = `
     <span class="stat-pill"><strong>${total} prompts</strong></span>
-    <span class="stat-pill"><span class="dot on"></span> <strong>cue-primer ON:</strong> ${counts.cue_primer_on} wins · rigor ${avg(rigor.cue_primer_on)}/5 · avg ${avgW(words.cue_primer_on)}w</span>
-    <span class="stat-pill"><span class="dot pe"></span> <strong>Expert Persona:</strong> ${counts.expert_persona} wins · rigor ${avg(rigor.expert_persona)}/5 · avg ${avgW(words.expert_persona)}w</span>
-    <span class="stat-pill"><span class="dot off"></span> <strong>Baseline OFF:</strong> ${counts.baseline_off} wins · rigor ${avg(rigor.baseline_off)}/5 · avg ${avgW(words.baseline_off)}w</span>
+    <span class="stat-pill"><span class="dot on"></span> <strong>cue-primer ON:</strong> ${counts.cue_primer_on} wins · rigor ${avg(rigor.cue_primer_on)}/5 · avg ${avgW(words.cue_primer_on)}w${tt("cue_primer_on")}</span>
+    <span class="stat-pill"><span class="dot pe"></span> <strong>Expert Persona:</strong> ${counts.expert_persona} wins · rigor ${avg(rigor.expert_persona)}/5 · avg ${avgW(words.expert_persona)}w${tt("expert_persona")}</span>
+    <span class="stat-pill"><span class="dot off"></span> <strong>Baseline OFF:</strong> ${counts.baseline_off} wins · rigor ${avg(rigor.baseline_off)}/5 · avg ${avgW(words.baseline_off)}w${tt("baseline_off")}</span>
     ${counts.tie ? `<span class="stat-pill">Ties: ${counts.tie}</span>` : ""}
   `;
 }
@@ -480,7 +493,9 @@ function renderCurrent() {
     const scoreText = sc
       ? `Rigor <strong>${sc.invariant_rigor}/5</strong> · Action <strong>${sc.actionability}/5</strong> · Scope <strong>${sc.scope_fidelity}/5</strong>`
       : "";
-    const invText = rc.invariant_total ? ` · Invariants <strong>${rc.invariant_hits}/${rc.invariant_total}</strong>` : "";
+    const invText = (rc.invariant_total ? ` · Invariants <strong>${rc.invariant_hits}/${rc.invariant_total}</strong>` : "") +
+      (typeof rc.novel_terms === "number" ? ` · New tech terms <strong>${rc.novel_terms}</strong>` : "") +
+      (typeof rc.brief_uptake === "number" ? ` · Brief uptake <strong>${Math.round(rc.brief_uptake * 100)}%</strong>` : "");
     return `
       <section class="col ${cm.cls} ${isWin ? "is-winner" : ""}">
         <div class="col-header">

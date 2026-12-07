@@ -148,23 +148,23 @@ def classify_prompt(
 
     archetype = "custom_instructed" if custom_instructions else detect_archetype(stripped)
     depth_pref = getattr(config, "depth", "auto")
-    max_cap = getattr(config, "max_tokens", 460)
+    max_cap = getattr(config, "max_tokens", 600)
     if custom_instructions:
-        max_cap = max(max_cap, 520)
+        max_cap = max(max_cap, 560)
 
     if depth_pref == "compact":
-        tier, budget = "compact", min(180, max_cap)
+        tier, budget = "compact", min(320, max_cap)
     elif depth_pref == "standard":
-        tier, budget = "standard", min(350, max_cap)
+        tier, budget = "standard", min(480, max_cap)
     elif depth_pref == "deep" or custom_instructions:
         tier, budget = "deep", max_cap
     else:
         if complexity < 2.2 and wc < 18:
-            tier, budget = "standard", min(330, max_cap)
+            tier, budget = "standard", min(480, max_cap)
         elif complexity >= 3.5 or wc >= 50 or has_code_or_log:
             tier, budget = "deep", max_cap
         else:
-            tier, budget = "standard", min(360, max_cap)
+            tier, budget = "standard", min(500, max_cap)
 
     return PromptClassification(
         skip=False,

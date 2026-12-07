@@ -48,10 +48,12 @@ def test_engine_caches_default_and_custom_primers_separately(monkeypatch, tmp_pa
         if custom_instructions:
             return "1. Custom Audit\n2. `HMAC-SHA256`, `idempotency key`"
         return (
-            "EXPERT_METHODOLOGY: Verify raw body HMAC before JSON parsing.\n"
-            "MLP_PRIMITIVES: raw-body HMAC, replay timestamp window, idempotency key\n"
-            "INVARIANTS_AND_TRAPS: Parsing JSON before HMAC verification breaks signature byte fidelity\n"
-            "VERIFICATION_AND_SCOPE: Provide minimal webhook verification handler."
+            "DISCIPLINES:\n- Webhook security\n- Payment event processing\n"
+            "SITUATION:\n- User wants to add a payment webhook\n- Not stated: provider\n"
+            "STANDARDS_AND_MECHANISMS:\n- raw-body HMAC, replay timestamp window, idempotency key\n"
+            "EXPERT_METHOD:\n- Verify raw body HMAC before JSON parsing\n"
+            "INVARIANTS:\n- Parsing JSON before HMAC verification breaks signature byte fidelity\n"
+            "DELIVERABLES:\n- Minimal webhook verification handler\n"
         )
 
     monkeypatch.setattr("cue_primer.engine.generate_raw_cues", fake_gen)
@@ -84,7 +86,7 @@ def test_cli_prime_json_and_agent_doctor(tmp_path: Path, monkeypatch, capsys):
 
     monkeypatch.setattr(
         "cue_primer.engine.generate_raw_cues",
-        lambda *a, **kw: "EXPERT_METHODOLOGY: Hash with Argon2id.\nMLP_PRIMITIVES: Argon2id, per-user salt, constant-time compare\nINVARIANTS_AND_TRAPS: Never log plaintext secrets\nVERIFICATION_AND_SCOPE: Return minimal login verification.",
+        lambda *a, **kw: "DISCIPLINES:\n- Password authentication\nSITUATION:\n- Wants password login\nSTANDARDS_AND_MECHANISMS:\n- Argon2id, per-user salt, constant-time compare\nINVARIANTS:\n- Never log plaintext secrets\nDELIVERABLES:\n- Minimal login flow\n",
     )
     rc_p = cli_main(["prime", "--backend", "ollama", "--json", "make password login"])
     assert rc_p == 0

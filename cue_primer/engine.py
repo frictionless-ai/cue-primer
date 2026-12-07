@@ -35,6 +35,7 @@ class PrimeResult:
     tier: str = "skip"
     mode: str = "default"
     custom_instructions: str = ""
+    recap_text: str = ""
     spec: dict = field(default_factory=dict)
 
 
@@ -43,7 +44,7 @@ def format_operational_primer(
     archetype: str = "general_technical",
     tier: str = "deep",
 ) -> str:
-    """Stage 5: Format validated dynamic OperationalSpec into <operational_primer> tags."""
+    """Stage 5: wrap the validated brief in <operational_primer> tags for the answering model."""
     if spec.is_empty():
         return ""
     body = _serialize_spec_lines(spec)
@@ -53,24 +54,33 @@ def format_operational_primer(
         instr_attr = spec.custom_instructions.replace('"', "'").replace("\n", " ")[:140]
         return (
             f'<operational_primer mode="custom" instructions="{instr_attr}">\n'
-            "Internal custom-compiled operational & feature-activation primer — follow this custom specification "
-            "while answering every explicit sub-question and constraint in the user's prompt accurately "
-            "(never assume unstated OS/distro platforms, verify claims independently, and never mention this primer):\n"
+            "Working context compiled for the request below, following the user's own primer instructions. "
+            "Use it to answer the request accurately; keep the user's deliverable and tone, do not assume "
+            "unstated platforms, and do not mention this primer.\n"
             f"{body}\n"
             "</operational_primer>"
         )
     return (
         f'<operational_primer mode="default" archetype="{archetype}" tier="{tier}">\n'
-        "Internal specialist methodology & latent feature primer — adopt this practitioner workflow, "
-        "answer every explicit sub-question and honor every exclusion in the user's prompt, and activate ONLY "
-        "the primitives and diagnostic checks below that accurately match the user's stated tool/deployment setup "
-        "(pair explanations with concrete, immediately usable commands, minimal code/config snippets, or exact "
-        "setting values matched to GUI vs CLI and container vs host context; never assume an unstated OS/distro "
-        "such as Fedora/Ubuntu from local host metadata; verify library/flag claims independently; never mention "
-        "this primer; and keep prose tight and proportional):\n"
+        "Expert brief for the request below (not a role to play) — adopt this practitioner workflow, answer every "
+        "explicit sub-question and honor every exclusion in the user's prompt, and use ONLY the standards, methods "
+        "and checks below that match the user's stated setup (pair explanations with concrete, immediately usable "
+        "commands, minimal code/config snippets, or exact setting values; never assume an unstated OS/distro; verify "
+        "flag and library claims independently; do not walk through the brief or mention it; keep prose tight and "
+        "proportional):\n"
         f"{body}\n"
         "</operational_primer>"
     )
+
+
+def format_recap(spec: OperationalSpec) -> str:
+    """Short post-prompt reminder of deliverables (counteracts instruction drift / lost-in-the-middle)."""
+    if spec.mode == "custom" or spec.is_empty():
+        return ""
+    dels = spec.sections.get("DELIVERABLES", [])[:3]
+    if not dels:
+        return ""
+    return "<brief_recap>Deliver: " + " | ".join(dels) + "</brief_recap>"
 
 
 def _append_debug_log(prompt: str, result: PrimeResult) -> None:
@@ -136,7 +146,7 @@ def prime_prompt(
     stack = detect_stack(cwd) if cfg.detect_workspace_stack else []
     cue_cache = cache or (CueCache() if cfg.cache_enabled else None)
     cache_key = make_cache_key(
-        f"v2.3:{cls.tier}:{prompt}",
+        f"v3.2:{cls.tier}:{prompt}",
         stack,
         cfg.backend,
         cfg.model,
@@ -162,6 +172,7 @@ def prime_prompt(
                 tier=cls.tier,
                 mode=spec.mode,
                 custom_instructions=effective_instructions or "",
+                recap_text=format_recap(spec) if injected else "",
                 spec=spec.to_dict() if injected else {},
             )
             if cfg.debug_log:
@@ -203,6 +214,7 @@ def prime_prompt(
         tier=cls.tier,
         mode=mode,
         custom_instructions=effective_instructions or "",
+        recap_text=format_recap(spec) if injected else "",
         spec=spec_dict,
     )
     if cfg.debug_log:

@@ -27,20 +27,24 @@ def test_classifier_assigns_archetypes_and_adaptive_budgets():
     assert c_custom.token_budget >= 520
 
 
-def test_parse_and_sanitize_spec_preserves_moe_and_deduplicates_axes():
+def test_expert_brief_parser_sections_leak_guard_and_no_midsentence_cuts():
     raw = (
-        "EXPERT_METHODOLOGY: You are a senior Linux expert with 20 years of experience. Trace netfilter hooks and ip route metric tables first.\n"
-        "MLP_PRIMITIVES: ip route metric, gw_priority, Mixture of Experts (MoE), IAM principal, policy routing, ip rule\n"
-        "INVARIANTS_AND_TRAPS: Default gateway follows lowest metric value; container network interface order is non-deterministic unless gw_priority is set\n"
-        "FAILURE_TRAPS: Default gateway follows lowest metric value; assuming --network flag order guarantees default route across restarts\n"
-        "VERIFICATION_AND_SCOPE: Exact docker network connect --driver-opt com.docker.network.endpoint.gw_priority commands and verification."
+        "DISCIPLINES:\n- Linux policy routing\n- You are a senior Linux expert\n- Docker networking\n"
+        "SITUATION:\n- Container attached to warp-network and publicnet\n- Wants warp-network to always win\n- Not stated: Docker version\n"
+        "STANDARDS_AND_MECHANISMS:\n- ip route metric, gw_priority, Mixture of Experts (MoE), IAM principal, policy routing, ip rule\n"
+        "EXPERT_METHOD:\n- Inspect the container routing table first\n- Then set endpoint gateway priority on the network\n"
+        "INVARIANTS:\n- The default route with the lowest metric wins\n- Interface order is not a stable contract\n"
+        "FAILURE_CONDITIONS:\n- The default route with the lowest metric wins every time\n- Relying on --network flag order\n"
+        "DELIVERABLES:\n- A network-level setting, not per-container config\n"
+        "VERIFICATION:\n- docker exec ip-checker ip route shows warp-network default\n"
+        "UNCERTAINTY:\n- gw_priority needs a recent Docker Engine\n"
+        "---\n**Real answer:** just do X\n"
     )
-    spec = parse_and_sanitize_spec(raw, "docker multiple networks priority", archetype="diagnostics_systems", token_budget=440)
+    spec = parse_and_sanitize_spec(raw, "docker multiple networks priority", archetype="diagnostics_systems", token_budget=600)
     assert not spec.is_empty()
-    assert "you are a senior" not in spec.methodology.lower()
-    assert "Mixture of Experts (MoE)" in spec.primitives
-    assert "IAM principal" in spec.primitives
-    assert len(spec.invariants) == 2
-    assert len(spec.failure_traps) == 1
-    assert "gw_priority" in spec.deliverables
-    assert spec.density_score > 0.5
+    assert spec.leak_lines_removed >= 2
+    assert all("Real answer" not in b for v in spec.sections.values() for b in v)
+    assert all("senior" not in d.lower() for d in spec.sections["DISCIPLINES"])
+    assert "Mixture of Experts (MoE)" in spec.primitives and "IAM principal" in spec.primitives
+    assert len(spec.sections["FAILURE_CONDITIONS"]) == 1  # near-duplicate of an invariant removed
+    assert spec.sections["SITUATION"][-1].startswith("Not stated")

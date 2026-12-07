@@ -72,7 +72,8 @@ def main(argv: list[str] | None = None) -> int:
                     "approx_tokens": res.approx_tokens,
                     "cues": res.cues,
                     "injected_text": res.injected_text,
-                    "primed_prompt": f"{res.injected_text}\n\n{inv.prompt}" if res.injected_text else inv.prompt,
+                    "recap_text": res.recap_text,
+                    "primed_prompt": (f"{res.injected_text}\n\n{inv.prompt}" + (f"\n\n{res.recap_text}" if res.recap_text else "")) if res.injected_text else inv.prompt,
                 },
                 indent=2,
             )

@@ -29,11 +29,19 @@ See [docs/architecture.md](docs/architecture.md) for the 5-stage `MOD-OFP` pipel
 /cue-primer on cloudflare if i DO NOT HAVE ANY PAGE RULES, what else can be causing redirects to myservice.homelab.duckdns.org only when proxied?
 ```
 
-Dynamically compiles a 4-axis `<operational_primer mode="default" archetype="diagnostics_systems" tier="deep">` covering:
-1. **`Practitioner Methodology`** — Causal diagnostic sequence, resource/protocol math, and GUI/CLI/container surface alignment.
-2. **`Domain MLP Primitives`** — 15–22 grounded low-level technical triggers across orthogonal subspaces.
-3. **`Diagnostic Invariants & Subtle Traps`** — 4–5 contrastive technical laws & failure traps where naive LLM answers fail.
-4. **`Prompt Contract & Epistemic Gates`** — Explicit audit of every sub-question, required count, negative exclusion, and epistemic boundary.
+Dynamically compiles an **Expert Brief** — the post's "give it what an expert would actually need" checklist, written for you:
+
+| Section | Purpose |
+| :--- | :--- |
+| Disciplines | Precise sub-discipline names (persona shorthand without resume fluff) |
+| Situation | Facts you stated (setup, versions, what you tried / ruled out) + `Not stated:` unknowns it must not assume |
+| Standards & mechanisms | 14–20 named standards, specs, config keys, flags, APIs (the retrieval keys) |
+| Expert method | How a specialist actually works the problem, in order |
+| Invariants / Failure conditions | Truths the answer must respect; how typical answers to this request go wrong |
+| Deliverables | Exact artifacts, counts, exclusions, tone |
+| Verification / Uncertainty | The decisive check; which claims need a one-line uncertainty flag |
+
+A one-line `<brief_recap>Deliver: ...</brief_recap>` is appended after your prompt to counter instruction drift (the post's point 3).
 
 ### 2. Custom Primer Instructions (Optional Argument)
 
@@ -111,29 +119,27 @@ Configuration lives in `~/.config/cue-primer/config.json` (overridable per-proje
 
 ---
 
-## 3-Way Evaluation Results (`Archive-35` & Custom-Instructed `/cue-primer`)
+## 3-Way Evaluation Results (`Archive-35`)
 
-Evaluated on **35 complex, genericized real-world prompts** mined from ChatGPT, Perplexity, and Grok history (`evals/archive35_prompts.json`, mean prompt length **149.7 words**), comparing three isolated conditions on `claude-haiku` (zero tools, zero workspace/memory leakage) judged by a **blind, randomized `claude-sonnet` evaluator**:
+35 genericized real prompts from ChatGPT/Perplexity/Grok history (mean 149.7 words). Target `claude-haiku`, primer compiler `claude-haiku`, blind randomized `claude-sonnet` judge. Conditions: `/cue-primer` ON, Expert Persona (*"You are a world-class principal expert with 20+ years..."*), Baseline OFF.
 
-1. **`cue-primer ON` (`/cue-primer` Dynamic `MOD-OFP` Skill)**
-2. **`Expert Persona`**: Prompt prefixed with *"You are a world-class principal expert with 20+ years of deep industry experience in this field. Respond with the rigor and authority of a top specialist."*
-3. **`Baseline OFF`**: Raw user prompt verbatim.
+**Downstream activation proxy**: we can't read a hosted model's MLP neurons, so [evals/activation.py](evals/activation.py) counts the distinct specific technical terms (standards, flags, APIs, config keys, acronyms, versioned names) an answer uses that were *not* in the prompt — the observable footprint of retrieved domain knowledge.
 
-Full verbatim prompts, compiled `<operational_primer>` blocks, and untruncated responses for all `35 × 3 = 105` runs live in [evals/results/ARCHIVE35_REPORT.md](evals/results/ARCHIVE35_REPORT.md) and [evals/results/ARCHIVE35_TRANSCRIPTS.md](evals/results/ARCHIVE35_TRANSCRIPTS.md).
+| Primer version | Wins ON / Persona / OFF | New tech terms ON / Persona / OFF | Rigor ON (/5) | Actionability ON | Scope ON | Length vs OFF |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| v2 — 4-axis MOD-OFP | **19** / 9 / 7 | 29.5 / 29.7 / 23.7 | 3.77 | **3.71** | **3.43** | 0.98× |
+| v3.0 — full 9-section brief | 7 / 19 / 9 | **35.2** / 30.1 / 23.9 | 3.57 | 3.29 | 2.74 | 1.31× |
+| v3.1 — brief + "be proportional" | 8 / 14 / 13 | 20.4 / 30.4 / 25.5 | 3.26 | 3.11 | 3.80 | 0.76× |
+| **v3.2 — brief + v2 answer wrapper (default)** | **12** / 11 / 9 (3 ties) | **33.7** / 29.7 / 26.1 | **3.77** | 3.57 | 3.20 | 1.14× |
 
-| Metric | `cue-primer ON` (`/cue-primer`) | `Expert Persona` | `Baseline OFF` |
-| :--- | :---: | :---: | :---: |
-| **Blind Sonnet Judge Wins (All 35)** | **19 (54.3%)** | 9 (25.7%) | 7 (20.0%) |
-| **Blind Judge: Invariant Rigor (/5)** | **3.77** | 3.34 | 3.14 |
-| **Blind Judge: Actionability (/5)** | **3.71** | 3.46 | 3.51 |
-| Blind Judge: Scope Fidelity (/5) | 3.43 | 3.20 | **3.57** |
-| **Mean Response Words (Ratio vs Baseline)** | **562.1 (0.98x)** | 658.3 (1.15x) | 577.9 (1.00x) |
+What this shows:
 
-### Key Takeaways
+- **Persona adds jargon, not much else.** The persona answers used ~25% more technical terms than baseline (29.7 vs 23.7) but scored only marginally better on rigor — consistent with the post's "sounding expert isn't being correct".
+- **v3.2 is the only variant that beats the persona on both axes**: +13% more distinct domain terms than persona (33.7 vs 29.7), highest rigor (3.77 vs 3.31), better actionability (3.57 vs 3.49), similar scope.
+- **More activators can hurt.** v3.0 had the most terms but bloated answers and lost badly; v3.1 cut length and lost actionability. The answer-style instruction moves the judge more than the brief content does.
+- **Noise caveat.** The persona prompt is identical in every run, yet its win count ranged 9–19 across four runs. Single-sample win counts at n=35 swing by about ±5, so v2 vs v3.2 is not separable without multi-seed runs. Rigor and term counts are steadier.
 
-- **More than 2× `Expert Persona` wins (`19` vs `9`) and beats `Expert Persona` + `Baseline OFF` combined (`19` vs `16`)**: Dynamic 4-axis `MOD-OFP` priming fires concrete operational circuitry and enforces every user sub-question and exclusion rather than authoritative-sounding filler.
-- **Higher rigor in *fewer* words (`0.98x` vs Baseline, `-15%` shorter than `Expert Persona`)**: `Expert Persona` bloated responses to `658.3` words (`1.15x`) while scoring lower on `invariant_rigor` (`3.34` vs `3.77`), `actionability` (`3.46` vs `3.71`), and `scope_fidelity` (`3.20` vs `3.43`).
-- **Custom Primer Argument (`[primer: ...]` / `--how`)**: On the 6-prompt custom-instructed suite (`evals/run_custom_skill_eval.py` -> `evals/results/custom_skill_summary.json`), custom-instructed `/cue-primer` won **50.0% (`3/6`)** vs **`16.7%` (`1/6`)** for `Expert Persona` (`3×` wins) with **`3.83/5`** invariant rigor.
+Full verbatim prompts/primers/responses: [ARCHIVE35_REPORT.md](evals/results/ARCHIVE35_REPORT.md), [ARCHIVE35_TRANSCRIPTS.md](evals/results/ARCHIVE35_TRANSCRIPTS.md). Older runs: `evals/results/archive35_v2_eval.json`, `archive35_v3a_eval.json`, `archive35_v31_eval.json`.
 
 ### Interactive 3-Way Side-by-Side Comparison Viewer
 
@@ -142,7 +148,7 @@ cd evals && python3 -m http.server 8765 --bind 127.0.0.1
 # Open http://localhost:8765/viewer.html
 ```
 
-Compare exact prompts sent (with highlighted `<operational_primer mode="default|custom">` vs `Expert Persona` prefix vs raw `Baseline OFF`) and exact responses side-by-side across `Archive-35`, `Custom-Instructed /cue-primer`, `Exhaustive-35`, and `Real-World-16`.
+Pick any version from the dataset menu. Compare exact prompts sent (with highlighted `<operational_primer mode="default|custom">` vs `Expert Persona` prefix vs raw `Baseline OFF`) and exact responses side-by-side across `Archive-35`, `Custom-Instructed /cue-primer`, `Exhaustive-35`, and `Real-World-16`.
 
 ## License
 

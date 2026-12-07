@@ -102,7 +102,8 @@ def build_condition_prompt(
     if condition == "cue_primer_on":
         res = prime_prompt(raw_prompt, config=cfg, custom_instructions=custom_instructions)
         if res.injected_text:
-            return f"{res.injected_text}\n\n{raw_prompt}", res
+            recap = f"\n\n{res.recap_text}" if res.recap_text else ""
+            return f"{res.injected_text}\n\n{raw_prompt}{recap}", res
         return raw_prompt, res
     raise ValueError(f"Unknown condition: {condition}")
 

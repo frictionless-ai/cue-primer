@@ -16,6 +16,7 @@ if str(ROOT) not in sys.path:
 
 from cue_primer.config import Config, load_config  # noqa: E402
 from evals.harness import run_single_condition  # noqa: E402
+from evals.activation import brief_uptake, novel_term_count  # noqa: E402
 from evals.judge import judge_case_blind  # noqa: E402
 
 CONDITIONS = ("cue_primer_on", "expert_persona", "baseline_off")
@@ -42,6 +43,11 @@ def _eval_one(
             custom_instructions=eff_custom,
         )
     responses = {c: runs[c].response_text for c in CONDITIONS}
+    run_dicts = {c: asdict(runs[c]) for c in CONDITIONS}
+    for c in CONDITIONS:
+        run_dicts[c]["novel_terms"] = novel_term_count(runs[c].response_text, item["prompt"])
+    on_cues = (run_dicts["cue_primer_on"].get("cue_result") or {}).get("cues") or []
+    run_dicts["cue_primer_on"]["brief_uptake"] = round(brief_uptake(runs["cue_primer_on"].response_text, on_cues), 3)
     judge_res = judge_case_blind(item["id"], item["prompt"], responses, judge_model=judge_model)
     return {
         "id": item["id"],
@@ -49,7 +55,7 @@ def _eval_one(
         "prompt_words": item["words"],
         "custom_instructions": eff_custom or "",
         "prompt": item["prompt"],
-        "runs": {c: asdict(runs[c]) for c in CONDITIONS},
+        "runs": run_dicts,
         "judge": judge_res,
     }
 
@@ -62,6 +68,7 @@ def _build_summary(results: list[dict], cfg: Config) -> dict:
         "mean_prompt_words": round(statistics.mean(r["prompt_words"] for r in results), 1),
         "conditions": {},
         "ties": sum(1 for r in results if r["judge"]["winner"] == "tie"),
+        "mean_brief_uptake": round(statistics.mean(r["runs"]["cue_primer_on"].get("brief_uptake", 0) for r in results), 3),
     }
     for cond in CONDITIONS:
         j_all = [r["judge"]["scores"][cond] for r in results]
@@ -75,6 +82,7 @@ def _build_summary(results: list[dict], cfg: Config) -> dict:
             "win_rate_pct": round(100.0 * wins / max(1, len(results)), 1),
             "mean_words": round(statistics.mean(r["runs"][cond]["word_count"] for r in results), 1),
             "length_ratio_vs_baseline": round(statistics.mean(ratios), 2),
+            "mean_novel_terms": round(statistics.mean(r["runs"][cond].get("novel_terms", 0) for r in results), 1),
             "judge": {
                 "invariant_rigor": round(statistics.mean(s["invariant_rigor"] for s in j_all), 2),
                 "actionability": round(statistics.mean(s["actionability"] for s in j_all), 2),
@@ -101,6 +109,7 @@ def _render_report(results: list[dict], summary: dict) -> str:
         f"| Blind Judge: Invariant Rigor (/5) | **{cs['cue_primer_on']['judge']['invariant_rigor']}** | {cs['expert_persona']['judge']['invariant_rigor']} | {cs['baseline_off']['judge']['invariant_rigor']} |",
         f"| Blind Judge: Actionability (/5) | **{cs['cue_primer_on']['judge']['actionability']}** | {cs['expert_persona']['judge']['actionability']} | {cs['baseline_off']['judge']['actionability']} |",
         f"| Blind Judge: Scope Fidelity (/5) | **{cs['cue_primer_on']['judge']['scope_fidelity']}** | {cs['expert_persona']['judge']['scope_fidelity']} | {cs['baseline_off']['judge']['scope_fidelity']} |",
+        f"| Downstream activation proxy: distinct new technical terms per answer | **{cs['cue_primer_on'].get('mean_novel_terms', '-')}** | {cs['expert_persona'].get('mean_novel_terms', '-')} | {cs['baseline_off'].get('mean_novel_terms', '-')} |",
         f"| Mean Response Words (Ratio vs Baseline) | **{cs['cue_primer_on']['mean_words']} ({cs['cue_primer_on']['length_ratio_vs_baseline']}x)** | {cs['expert_persona']['mean_words']} ({cs['expert_persona']['length_ratio_vs_baseline']}x) | {cs['baseline_off']['mean_words']} (1.00x) |",
         "",
         f"*(Ties: {summary['ties']})*",
@@ -181,6 +190,9 @@ def main(argv: list[str] | None = None) -> int:
                 obj = json.loads(line)
                 results_map[obj["id"]] = obj
         print(f"Resumed {len(results_map)} completed prompts from {partial.name}", flush=True)
+    elif args.resume:
+        print("Nothing to resume (no partial checkpoint); previous run completed.", flush=True)
+        return 0
     elif partial.exists():
         partial.unlink()
 

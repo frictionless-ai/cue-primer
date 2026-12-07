@@ -51,7 +51,7 @@ def test_ollama_backend_retries_without_think_on_400(monkeypatch, tmp_path: Path
         seen_payloads.append(dict(payload))
         if "think" in payload:
             raise urllib.error.HTTPError(url, 400, "Bad Request", {}, io.BytesIO(b"unknown field think"))
-        return {"message": {"content": "Argon2id, per-user salt, constant-time verify"}}
+        return {"message": {"content": "STANDARDS_AND_MECHANISMS:\n- Argon2id, per-user salt, constant-time verify\nDISCIPLINES:\n- Auth\nSITUATION:\n- password login wanted\nDELIVERABLES:\n- login flow"}}
 
     monkeypatch.setattr("cue_primer.backends._post_json", fake_post)
     cfg = Config(backend="ollama", model="qwen2.5:1.5b", cache_enabled=False)

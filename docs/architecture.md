@@ -2,7 +2,7 @@
 
 `cue-primer` v0.2 is an **explicit opt-in agent skill (`/cue-primer`)** — not an always-on lifecycle hook and never a static keyword lookup table. Every invocation **dynamically synthesizes** a prompt-specific `<operational_primer>` tailored to the exact prompt, using either:
 
-1. **Default `MOD-OFP` Implementation** (*Multi-Axis Operational Decomposition & Orthogonal Feature Priming*) when invoked as `/cue-primer <prompt>`, or
+1. **Default Expert Brief** (v3.2: Disciplines, Situation + Not stated, Standards & mechanisms, Expert method, Invariants, Failure conditions, Deliverables, Verification, Uncertainty, plus a post-prompt `<brief_recap>`) when invoked as `/cue-primer <prompt>`, or
 2. **Custom Primer Implementation** when invoked with the optional primer-customization argument (`/cue-primer [primer: <instructions>] <prompt>` or `/cue-primer --how "<instructions>" <prompt>`), which replaces the default template and determines *how* the primer is written and *what instructions* govern writing it.
 
 ```text
@@ -66,3 +66,11 @@ Explicit Skill Invocation: /cue-primer [optional: [primer: <instructions>] | --h
 2. **Explicit Opt-In, Zero Background Interference**: Packaged as a portable skill (`skills/cue-primer/SKILL.md` + `plugin.json` / `.claude-plugin` / `.codex-plugin` / `.cursor-plugin`), so normal prompts are untouched until you invoke `/cue-primer`.
 3. **Full User Control Over Primer Authoring**: Passing `[primer: <instructions>]` or `--how "<instructions>"` overrides the default `MOD-OFP` template so you control how the primer itself is structured and written.
 4. **Epistemic Non-Pollution**: Enforces platform neutrality (never assuming an unstated OS/distro from local runtime metadata) and contrastive boundary checks rather than shaky micro-assertions.
+
+## v3 changes (Expert Brief)
+
+- Sections now map one-to-one to the source post's checklist (architecture → Situation, standards, deliverables, invariants, failure conditions, verification) plus its context-management point (what is stated / not stated) and an uncertainty policy.
+- Leak guard: anything after a `---`, markdown heading, or "answer:" marker inside the compiler output is discarded (v2 leaked a partial answer into 1/35 primers).
+- No mid-sentence truncation: the budget drops whole low-priority bullets; Situation and Deliverables are protected (v2 cut 13/35 primers mid-sentence).
+- Artifact rule: when the user supplies a file/config and asks for an operation on it, the deliverable is that operation on the artifact as given (v2 caused an unrequested rewrite on ARC01).
+- `<brief_recap>` after the prompt restates the deliverables to counter instruction drift.
