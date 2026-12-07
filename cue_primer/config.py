@@ -26,6 +26,7 @@ VALID_BACKENDS = (
 )
 
 VALID_DEPTHS = ("auto", "compact", "standard", "deep")
+VALID_FORMATS = ("brief", "mod-ofp")
 
 DEFAULT_MODELS = {
     "ollama": "qwen2.5:1.5b",
@@ -48,6 +49,7 @@ class Config:
     max_tokens: int = 600
     depth: str = "auto"
     default_instructions: str = ""
+    primer_format: str = "brief"  # "brief" (v3 Expert Brief) | "mod-ofp" (legacy v2 4-axis)
     detect_workspace_stack: bool = True
     cache_enabled: bool = True
     debug_log: bool = False
@@ -73,6 +75,8 @@ def _apply_env_overrides(cfg: Config) -> Config:
         cfg.base_url = os.environ["CUE_PRIMER_BASE_URL"].strip()
     if os.environ.get("CUE_PRIMER_DEPTH") in VALID_DEPTHS:
         cfg.depth = os.environ["CUE_PRIMER_DEPTH"].strip()
+    if os.environ.get("CUE_PRIMER_FORMAT") in VALID_FORMATS:
+        cfg.primer_format = os.environ["CUE_PRIMER_FORMAT"].strip()
     if os.environ.get("CUE_PRIMER_INSTRUCTIONS"):
         cfg.default_instructions = os.environ["CUE_PRIMER_INSTRUCTIONS"].strip()
     return cfg

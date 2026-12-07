@@ -132,6 +132,30 @@ Configuration lives in `~/.config/cue-primer/config.json` (overridable per-proje
 | v3.1 — brief + "be proportional" | 8 / 14 / 13 | 20.4 / 30.4 / 25.5 | 3.26 | 3.11 | 3.80 | 0.76× |
 | **v3.2 — brief + v2 answer wrapper (default)** | **12** / 11 / 9 (3 ties) | **33.7** / 29.7 / 26.1 | **3.77** | 3.57 | 3.20 | 1.14× |
 
+### Multi-seed check (3 runs per version)
+
+Single runs were too noisy to choose a version (the identical persona prompt won anywhere from 9 to 19 times), so v2 and v3.2 were each run 3× on all 35 prompts. Full table: [MULTISEED_REPORT.md](evals/results/MULTISEED_REPORT.md).
+
+| Run | v2 wins ON / Persona / OFF | v3.2 wins ON / Persona / OFF |
+| :--- | :---: | :---: |
+| 1 | 19 / 9 / 7 | 12 / 11 / 9 (3 ties) |
+| 2 | 9 / 13 / 13 | 12 / 16 / 7 |
+| 3 | 12 / 14 / 9 | 8 / 13 / 14 |
+
+Paired per-prompt differences (averaged over runs, 95% bootstrap CI):
+
+| v3.2 vs | Rigor | Actionability | Scope | Overall judge score | New tech terms |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Expert Persona | **+0.29** [+0.09, +0.49] | −0.07 (n.s.) | −0.10 (n.s.) | +0.04 (n.s.) | **+3.2** [+0.2, +6.0] |
+| Baseline OFF | **+0.64** [+0.47, +0.81] | — | **−0.56** [−0.82, −0.29] | — | — |
+| v2 primer | — | — | — | −0.03 (n.s.) | **+3.7** [+1.0, +6.4] |
+
+Conclusions:
+
+- **v2's 19-win run was luck**: over 3 runs v2 averaged 13.3 ± 5.1 wins and v3.2 10.7 ± 2.3; on overall judge score the two are indistinguishable.
+- **What reliably holds**: the brief makes answers more rigorous than the persona (+0.29, 24 of 35 prompts better) and pulls in more distinct domain terms than both the persona and v2. v3.2 is the only version that beats the persona on the activation proxy, so it stays the default (`primer_format="brief"`; v2 is available as `primer_format="mod-ofp"`).
+- **Cost**: answers run about 10% longer than baseline, and scope fidelity drops versus the raw prompt. Overall preference is a wash against the persona — the gain is in rigor and domain coverage, not judged likability.
+
 What this shows:
 
 - **Persona adds jargon, not much else.** The persona answers used ~25% more technical terms than baseline (29.7 vs 23.7) but scored only marginally better on rigor — consistent with the post's "sounding expert isn't being correct".

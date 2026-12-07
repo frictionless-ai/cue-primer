@@ -19,6 +19,7 @@ from .sanitizer import (
     estimate_tokens,
     parse_and_sanitize_spec,
 )
+from . import legacy_v2_sanitizer
 from .workspace import detect_stack
 
 
@@ -146,7 +147,7 @@ def prime_prompt(
     stack = detect_stack(cwd) if cfg.detect_workspace_stack else []
     cue_cache = cache or (CueCache() if cfg.cache_enabled else None)
     cache_key = make_cache_key(
-        f"v3.2:{cls.tier}:{prompt}",
+        f"v3.2:{cfg.primer_format}:{cls.tier}:{prompt}",
         stack,
         cfg.backend,
         cfg.model,
@@ -155,7 +156,8 @@ def prime_prompt(
         custom_instructions=effective_instructions,
     )
 
-    if cfg.cache_enabled and cue_cache is not None:
+    legacy_fmt = getattr(cfg, "primer_format", "brief") == "mod-ofp" and not effective_instructions
+    if cfg.cache_enabled and cue_cache is not None and not legacy_fmt:
         cached_raw = cue_cache.get_spec(cache_key)
         if cached_raw is not None:
             spec = OperationalSpec.from_dict(cached_raw)
@@ -187,19 +189,27 @@ def prime_prompt(
         tier=cls.tier,
         custom_instructions=effective_instructions,
     )
-    spec = parse_and_sanitize_spec(
-        raw,
-        prompt,
-        archetype=cls.archetype,
-        max_cues=cfg.max_cues,
-        token_budget=cls.token_budget,
-        custom_instructions=effective_instructions,
-    )
-    injected = format_operational_primer(spec, cls.archetype, cls.tier)
+    legacy = getattr(cfg, "primer_format", "brief") == "mod-ofp" and not effective_instructions
+    if legacy:
+        v2_budget = {"compact": 180, "standard": 360}.get(cls.tier, 460)
+        spec = legacy_v2_sanitizer.parse_and_sanitize_spec(
+            raw, prompt, archetype=cls.archetype, max_cues=18, token_budget=v2_budget
+        )
+        injected = legacy_v2_sanitizer.format_v2_primer(spec, cls.archetype, cls.tier)
+    else:
+        spec = parse_and_sanitize_spec(
+            raw,
+            prompt,
+            archetype=cls.archetype,
+            max_cues=cfg.max_cues,
+            token_budget=cls.token_budget,
+            custom_instructions=effective_instructions,
+        )
+        injected = format_operational_primer(spec, cls.archetype, cls.tier)
     cues_out = spec.primitives if injected else []
     spec_dict = spec.to_dict() if injected else {}
 
-    if cfg.cache_enabled and cue_cache is not None and injected:
+    if cfg.cache_enabled and cue_cache is not None and injected and not legacy_fmt:
         cue_cache.set_spec(cache_key, spec_dict)
 
     res = PrimeResult(
@@ -214,7 +224,7 @@ def prime_prompt(
         tier=cls.tier,
         mode=mode,
         custom_instructions=effective_instructions or "",
-        recap_text=format_recap(spec) if injected else "",
+        recap_text=(format_recap(spec) if injected and not legacy else ""),
         spec=spec_dict,
     )
     if cfg.debug_log:

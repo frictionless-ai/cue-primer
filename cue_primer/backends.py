@@ -11,11 +11,12 @@ import urllib.parse
 import urllib.request
 from typing import TYPE_CHECKING
 
-from .prompt_template import (
-    build_flat_prompt,
-    build_messages,
-    build_system_prompt_with_examples,
-)
+from . import legacy_v2_template, prompt_template
+
+
+def _tpl(cfg):
+    """Select the compiler template module for the configured primer format."""
+    return legacy_v2_template if getattr(cfg, "primer_format", "brief") == "mod-ofp" else prompt_template
 
 if TYPE_CHECKING:
     from .config import Config
@@ -90,7 +91,7 @@ def _call_ollama(
     custom_instructions: str | None = None,
 ) -> str:
     url = f"{cfg.base_url.rstrip('/')}/api/chat"
-    messages = build_messages(
+    messages = _tpl(cfg).build_messages(
         prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions
     )
     payload = {
@@ -129,7 +130,7 @@ def _call_openai_compat(
             headers["Authorization"] = f"Bearer {token}"
     payload = {
         "model": cfg.model,
-        "messages": build_messages(
+        "messages": _tpl(cfg).build_messages(
             prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions
         ),
         "temperature": 0.1,
@@ -154,7 +155,7 @@ def _call_anthropic(
     api_key = os.environ.get(env_name, "").strip()
     if not api_key:
         raise RuntimeError(f"Missing environment variable {env_name}")
-    messages = build_messages(
+    messages = _tpl(cfg).build_messages(
         prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions
     )
     system_text = messages[0]["content"]
@@ -197,7 +198,7 @@ def _call_gemini(
             {
                 "parts": [
                     {
-                        "text": build_flat_prompt(
+                        "text": _tpl(cfg).build_flat_prompt(
                             prompt,
                             stack,
                             archetype=archetype,
@@ -251,7 +252,7 @@ def _call_claude_cli(
         "--disable-slash-commands",
         "--exclude-dynamic-system-prompt-sections",
         "--system-prompt",
-        build_system_prompt_with_examples(custom_instructions),
+        _tpl(cfg).build_system_prompt_with_examples(custom_instructions),
         "--strict-mcp-config",
         "--mcp-config",
         '{"mcpServers":{}}',

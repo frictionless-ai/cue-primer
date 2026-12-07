@@ -169,6 +169,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--target-model", default="haiku")
     parser.add_argument("--judge-model", default="sonnet")
     parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--format", choices=("brief", "mod-ofp"), default="brief")
+    parser.add_argument("--tag", default="", help="Suffix for output files, e.g. v32_r2 -> archive35_v32_r2_eval.json")
     parser.add_argument("--how", default=None, help="Optional custom primer-writing instructions override")
     parser.add_argument("--resume", action="store_true", help="Resume from archive35.partial.jsonl if present")
     args = parser.parse_args(argv)
@@ -177,11 +179,13 @@ def main(argv: list[str] | None = None) -> int:
     cfg.backend = args.backend
     cfg.model = args.model
     cfg.cache_enabled = False
+    cfg.primer_format = args.format
+    sfx = f"_{args.tag}" if args.tag else ""
 
     prompts = json.loads((ROOT / "evals" / "archive35_prompts.json").read_text(encoding="utf-8"))
     out_dir = ROOT / "evals" / "results"
     out_dir.mkdir(parents=True, exist_ok=True)
-    partial = out_dir / "archive35.partial.jsonl"
+    partial = out_dir / f"archive35{sfx}.partial.jsonl"
 
     results_map: dict[str, dict] = {}
     if args.resume and partial.exists():
@@ -232,10 +236,10 @@ def main(argv: list[str] | None = None) -> int:
 
     ordered = [results_map[item["id"]] for item in prompts]
     summary = _build_summary(ordered, cfg)
-    (out_dir / "archive35_eval.json").write_text(json.dumps(ordered, indent=2) + "\n", encoding="utf-8")
-    (out_dir / "archive35_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    (out_dir / "ARCHIVE35_REPORT.md").write_text(_render_report(ordered, summary), encoding="utf-8")
-    (out_dir / "ARCHIVE35_TRANSCRIPTS.md").write_text(_render_transcripts(ordered), encoding="utf-8")
+    (out_dir / f"archive35{sfx}_eval.json").write_text(json.dumps(ordered, indent=2) + "\n", encoding="utf-8")
+    (out_dir / f"archive35{sfx}_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    (out_dir / f"ARCHIVE35{sfx.upper()}_REPORT.md").write_text(_render_report(ordered, summary), encoding="utf-8")
+    (out_dir / f"ARCHIVE35{sfx.upper()}_TRANSCRIPTS.md").write_text(_render_transcripts(ordered), encoding="utf-8")
     if partial.exists():
         partial.unlink()
 
