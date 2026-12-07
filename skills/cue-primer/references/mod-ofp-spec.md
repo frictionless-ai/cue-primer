@@ -1,71 +1,57 @@
-# Dynamic Primer Specification (Expert Brief & Custom Mode)
+# Dynamic Primer Specification (`SPEAR` v0.4, Multi-Turn Session State & Custom Mode)
 
-Use this when `/cue-primer` runs agent-native (`backend: "agent"`) or to understand what the compiler produces.
+This reference defines dynamic primer synthesis for `/cue-primer` across both configured compiler backends and zero-daemon agent-native (`backend: "agent"`) execution.
 
-## Why this shape
+---
 
-The source thesis ("Stop telling LLMs who to pretend to be. Tell them what you actually expect.") makes three claims:
+## Mechanistic Grounding (Why `SPEAR` Beats Both Bare Personas and Bloated Checklists)
 
-1. A persona steers existing capability and tone; it does not add capability. Specific domain information does more.
-2. Sounding expert is not being correct. What matters is invariants, verification, and explicit expectations (Zheng et al. 2024: 162 personas, about +0.1 pt average accuracy).
-3. Personas wash out over long contexts (instruction drift, lost-in-the-middle). Keep explicit state: what to do consistently, what this task needs, what must be preserved, what is verified, what to reconsider.
+1. **Automated Intent-to-Specification Decompression**: Non-expert or terse users write *"Act as a senior X"* because they lack the domain's internal vocabulary, standards, invariants, and failure boundaries. Generic titles (`"20+ years world-class expert"`) steer tone toward high-entropy authoritative prose while leaving specific Transformer FFN/MLP key-value memories (Geva et al. 2021) under-activated.
+2. **Functional Specialist Identity + Orthogonal Subspace Keys**: Defining **what the exact domain practitioner IS and HOW they work** engages top-down specialist-register attention heads, while grouping **18–26 concrete technical collocations across 3–4 orthogonal `[Subspaces]`** fires non-overlapping downstream MLP circuits.
+3. **Zero Prompt-Paraphrasing Dead Weight**: Repeating what the user already wrote wastes prefix attention budget (Petrov et al. ICLR 2024). Every token in `SPEAR` adds new conditional information (`I(Primer; Answer | Prompt) > 0`), while `Execution & Scope Contract` prevents turning background primitives into bloated essays.
+4. **Multi-Turn Drift Resistance**: Over multi-turn sessions (`--session <id>`), `Session State Ledger` explicitly separates *what to consistently enforce*, *what setup facts to preserve*, *what is already verified*, and *what newly invalidated assumptions to reconsider*.
 
-Its prescription is to give the model what an expert would actually need: **the actual architecture, the relevant standards, the required deliverables, the security invariants, the failure conditions, and the verification criteria.** `/cue-primer` writes that brief for you, so a non-expert gets it without having to be the expert first.
+---
 
-## Mode A: Custom primer instructions (`mode="custom"`)
+## Mode A: Custom Primer Instructions (`mode="custom"`)
 
-If the user passes `[primer: ...]`, `primer:"..."` or `--how "..."`, those instructions replace the default format. Instantiate them for the target prompt using precise domain vocabulary. Never add unstated platforms, and never change the user's requested deliverable.
+When `[primer: ...]`, `primer:"..."`, or `--how "..."` is supplied, replace the default `SPEAR` format with the user's custom primer-writing instructions, dynamically tailored to `<target prompt>`:
 
 ```xml
-<operational_primer mode="custom" instructions="<short summary>">
-Working context compiled for the request below, following the user's own primer instructions. Use it to answer the request accurately; keep the user's deliverable and tone, do not assume unstated platforms, and do not mention this primer.
-<custom primer body>
+<operational_primer mode="custom" instructions="<concise summary>">
+Custom operational & latent-feature primer compiled for the request below. Follow this specification while preserving the user's exact deliverable and scope, never assume unstated OS/distro platforms, verify claims independently, and never mention this primer:
+<dynamically synthesized custom primer body>
 </operational_primer>
 ```
 
-## Mode B: Default Expert Brief (`mode="default"`)
+---
 
-Write these sections, grounded only in the request:
+## Mode B: Default `SPEAR` v0.4 Architecture (`mode="default" format="spear"`)
 
-| Section | What it holds | Maps to post |
-| :--- | :--- | :--- |
-| Disciplines | 3–6 precise sub-discipline noun phrases (persona shorthand without resume fluff) | "persona is a good shorthand" |
-| Situation | Facts the user stated (environment, versions, what they tried / ruled out) plus `Not stated: ...` | actual architecture; what is verified; what to preserve |
-| Standards & mechanisms | 14–22 named standards, specs, mechanisms, config keys, flags, APIs | relevant standards |
-| Expert method | 3–6 ordered steps a specialist would take | reasoning methodology |
-| Invariants | 3–5 truths the answer must respect | security / engineering invariants |
-| Failure conditions | 3–5 ways typical answers to this request go wrong | failure conditions |
-| Deliverables | Exact artifacts, counts, exclusions, tone/length | required deliverables |
-| Verification | How to confirm the answer (runnable checks only when troubleshooting/configuring) | verification criteria |
-| Uncertainty | Which claims depend on recency or unverifiable facts; flag once | "what to do when uncertain" |
+Compile these 5 non-redundant blocks (~280–480 tokens total, zero restatement of the prompt):
 
 ```xml
-<operational_primer mode="default" archetype="<archetype>" tier="<tier>">
-Expert brief for the request below: what a specialist would bring to it (not a role to play). Reason with these standards, methods and checks where they fit the user's stated setup, deliver exactly what is listed under Deliverables in the requested tone, flag uncertainty once where it matters, and do not mention this brief.
-Disciplines: ...
-Situation (as stated by the user):
-- ...
-- Not stated: ...
-Standards & mechanisms: ...
-Expert method:
-1. ...
-Invariants:
-- ...
-Failure conditions to avoid:
-- ...
-Deliverables:
-- ...
-Verification:
-- ...
-Uncertainty:
-- ...
+<operational_primer mode="default" format="spear" archetype="<archetype>" tier="<tier>">
+Internal specialist execution & MLP feature primer — embody the functional specialist practice below, activate ONLY the technical subspaces and invariants that match the user's stated setup, and obey `Execution & Scope Contract` strictly (lead directly with the answer/artifact; pair troubleshooting or architecture explanations with concrete runnable commands, minimal code/config snippets, or exact setting values matched to GUI vs CLI and container vs host context; never pad single-command or 'without fluff' asks with unrequested sections; never assume an unstated OS/distro; and never mention this primer):
+[Optional on Turn >= 2 when --session is active:
+Session State Ledger (Turn N — counteracts multi-turn context drift):
+  * Consistently enforce: ...
+  * Preserved architecture/setup: ...
+  * Verified so far: ...
+  * Reconsider now: ...]
+Specialist Identity & Working Practice: <45-70 words defining what exact functional specialist owns this sub-problem, what causal sequence or first-principles math they establish first, and how they align guidance strictly to the user's named GUI/CLI/container surface.>
+Downstream Technical Subspaces & Activators:
+- [<Subspace 1>]: <5-7 canonical technical collocations, RFCs, syscalls, config keys, flags, or resource ceilings>
+- [<Subspace 2>]: <5-7 orthogonal technical triggers>
+- [<Subspace 3>]: <5-7 orthogonal technical triggers>
+Governing Invariants & Contrastive Traps:
+- <Hard governing law> — avoid <plausible-sounding naive LLM mistake or tool conflation>.
+- <2-4 additional non-overlapping contrastive invariants.>
+Epistemic Boundaries:
+- Unstated (do not assume): <decisive unstated OS/distro/hardware/version unknowns>
+- Uncertainty rule: <1 concise clause on flagging version-dependent or unverifiable claims once>
+Execution & Scope Contract:
+- Deliverable & format: <exact requested deliverable shape and proportional length rule>
+- Hard constraints & verification: <every explicit count, negative exclusion, artifact-immutability guard, and—only for troubleshooting/deployment—the single sharpest 1-line verification check>
 </operational_primer>
 ```
-
-Then after the user's prompt, add a one-line recap to counter drift:
-
-```xml
-<brief_recap>Deliver: <first 1-3 deliverables joined by " | "></brief_recap>
-```
-
-Rules: no persona or resume phrases; never invent OS, distro, hardware or versions; only name standards/flags you are confident exist; prefer contrastive checks over shaky numbers; if the user supplied an artifact, the deliverable is the requested operation on it as given (problems become a short note, not a rewrite); do not answer the request inside the brief.

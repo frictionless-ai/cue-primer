@@ -39,7 +39,7 @@ class ConditionRun:
     cue_result: dict | None = None
 
 
-def call_target_llm(prompt_text: str, model: str = "haiku", timeout: float = 90.0) -> tuple[str, float]:
+def call_target_llm(prompt_text: str, model: str = "haiku", timeout: float = 180.0) -> tuple[str, float]:
     """Call isolated Claude CLI without tools/plugins/MCP/hooks so only the test condition is evaluated."""
     import tempfile
 
@@ -66,7 +66,7 @@ def call_target_llm(prompt_text: str, model: str = "haiku", timeout: float = 90.
         "--no-session-persistence",
     ]
     last_err: Exception | None = None
-    for attempt in range(2):
+    for attempt in range(3):
         t0 = time.perf_counter()
         try:
             proc = subprocess.run(
@@ -84,8 +84,8 @@ def call_target_llm(prompt_text: str, model: str = "haiku", timeout: float = 90.
             last_err = RuntimeError(f"claude -p failed ({proc.returncode}): {proc.stderr.strip()}")
         except subprocess.TimeoutExpired as exc:
             last_err = exc
-        if attempt == 0:
-            time.sleep(2.0)
+        if attempt < 2:
+            time.sleep(2.5 * (attempt + 1))
     raise RuntimeError(f"claude -p failed after retry: {last_err}")
 
 
@@ -94,17 +94,19 @@ def build_condition_prompt(
     condition: str,
     cfg: Config | None = None,
     custom_instructions: str | None = None,
+    prebuilt_primer: PrimeResult | None = None,
 ) -> tuple[str, PrimeResult | None]:
     if condition == "baseline_off":
         return raw_prompt, None
     if condition == "expert_persona":
         return f"{EXPERT_PERSONA_PREFIX}{raw_prompt}", None
-    if condition == "cue_primer_on":
-        res = prime_prompt(raw_prompt, config=cfg, custom_instructions=custom_instructions)
+    if condition in {"cue_primer_on", "persona_plus_primer"}:
+        res = prebuilt_primer or prime_prompt(raw_prompt, config=cfg, custom_instructions=custom_instructions)
         if res.injected_text:
             recap = f"\n\n{res.recap_text}" if res.recap_text else ""
-            return f"{res.injected_text}\n\n{raw_prompt}{recap}", res
-        return raw_prompt, res
+            prefix = EXPERT_PERSONA_PREFIX if condition == "persona_plus_primer" else ""
+            return f"{prefix}{res.injected_text}\n\n{raw_prompt}{recap}", res
+        return (f"{EXPERT_PERSONA_PREFIX}{raw_prompt}" if condition == "persona_plus_primer" else raw_prompt), res
     raise ValueError(f"Unknown condition: {condition}")
 
 
@@ -133,9 +135,14 @@ def run_single_condition(
     target_model: str = "haiku",
     cue_cfg: Config | None = None,
     custom_instructions: str | None = None,
+    prebuilt_primer: PrimeResult | None = None,
 ) -> ConditionRun:
     prompt_sent, cue_res = build_condition_prompt(
-        raw_prompt, condition, cfg=cue_cfg, custom_instructions=custom_instructions
+        raw_prompt,
+        condition,
+        cfg=cue_cfg,
+        custom_instructions=custom_instructions,
+        prebuilt_primer=prebuilt_primer,
     )
     resp_text, model_ms = call_target_llm(prompt_sent, model=target_model)
     hits, total, rate, matched, missed, theater = score_deterministic(resp_text, invariants)

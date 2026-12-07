@@ -1,4 +1,4 @@
-"""Dynamic model inference backends for default MOD-OFP and custom-instructed primer compilation."""
+"""Dynamic model inference backends for SPEAR v0.4, custom-instructed, and legacy primer compilation."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -13,19 +14,30 @@ from typing import TYPE_CHECKING
 
 from . import legacy_v2_template, prompt_template
 
-
-def _tpl(cfg):
-    """Select the compiler template module for the configured primer format."""
-    return legacy_v2_template if getattr(cfg, "primer_format", "brief") == "mod-ofp" else prompt_template
-
 if TYPE_CHECKING:
     from .config import Config
 
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
+def _tpl(cfg):
+    return legacy_v2_template if getattr(cfg, "primer_format", "spear") == "mod-ofp" else prompt_template
+
+
+def _build_msgs(tpl, prompt, stack, archetype, tier, custom_instructions, session_context):
+    if tpl is legacy_v2_template:
+        return tpl.build_messages(prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions)
+    return tpl.build_messages(
+        prompt,
+        stack,
+        archetype=archetype,
+        tier=tier,
+        custom_instructions=custom_instructions,
+        session_context=session_context,
+    )
+
+
 def _urlopen_smart(req: urllib.request.Request, timeout: float):
-    """Bypass HTTP(S) proxy env vars for loopback hosts so local Ollama/llama.cpp always works."""
     host = (urllib.parse.urlparse(req.full_url).hostname or "").lower()
     if host in LOOPBACK_HOSTS:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -55,7 +67,6 @@ def _get_json(url: str, timeout: float = 1.5) -> dict:
 
 
 def list_ollama_models(base_url: str = "http://localhost:11434") -> list[str]:
-    """Return installed Ollama model tags, or [] if unreachable."""
     try:
         data = _get_json(f"{base_url.rstrip('/')}/api/tags", timeout=1.5)
         models = data.get("models", [])
@@ -65,7 +76,6 @@ def list_ollama_models(base_url: str = "http://localhost:11434") -> list[str]:
 
 
 def check_openai_compat(base_url: str = "http://localhost:8080/v1") -> bool:
-    """Return True if an OpenAI-compatible server answers /models."""
     try:
         _get_json(f"{base_url.rstrip('/')}/models", timeout=1.5)
         return True
@@ -74,12 +84,12 @@ def check_openai_compat(base_url: str = "http://localhost:8080/v1") -> bool:
 
 
 def _gen_budget(cfg: Config, custom_instructions: str | None = None) -> int:
-    base = int(getattr(cfg, "max_tokens", 640))
+    base = int(getattr(cfg, "max_tokens", 500))
     if custom_instructions:
         base = max(base, 560)
     if cfg.backend == "ollama":
-        return min(max(base + 120, 200), 800)
-    return min(max(base + 200, 200), 900)
+        return min(max(base + 120, 220), 720)
+    return min(max(base + 180, 220), 840)
 
 
 def _call_ollama(
@@ -89,11 +99,10 @@ def _call_ollama(
     archetype: str,
     tier: str,
     custom_instructions: str | None = None,
+    session_context: str | None = None,
 ) -> str:
     url = f"{cfg.base_url.rstrip('/')}/api/chat"
-    messages = _tpl(cfg).build_messages(
-        prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions
-    )
+    messages = _build_msgs(_tpl(cfg), prompt, stack, archetype, tier, custom_instructions, session_context)
     payload = {
         "model": cfg.model,
         "messages": messages,
@@ -120,6 +129,7 @@ def _call_openai_compat(
     archetype: str,
     tier: str,
     custom_instructions: str | None = None,
+    session_context: str | None = None,
 ) -> str:
     base = cfg.base_url.rstrip("/")
     url = f"{base}/chat/completions" if base.endswith("/v1") else f"{base}/v1/chat/completions"
@@ -130,9 +140,7 @@ def _call_openai_compat(
             headers["Authorization"] = f"Bearer {token}"
     payload = {
         "model": cfg.model,
-        "messages": _tpl(cfg).build_messages(
-            prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions
-        ),
+        "messages": _build_msgs(_tpl(cfg), prompt, stack, archetype, tier, custom_instructions, session_context),
         "temperature": 0.1,
         "max_tokens": _gen_budget(cfg, custom_instructions),
     }
@@ -150,27 +158,21 @@ def _call_anthropic(
     archetype: str,
     tier: str,
     custom_instructions: str | None = None,
+    session_context: str | None = None,
 ) -> str:
     env_name = cfg.api_key_env or "ANTHROPIC_API_KEY"
     api_key = os.environ.get(env_name, "").strip()
     if not api_key:
         raise RuntimeError(f"Missing environment variable {env_name}")
-    messages = _tpl(cfg).build_messages(
-        prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions
-    )
-    system_text = messages[0]["content"]
-    chat_msgs = messages[1:]
+    messages = _build_msgs(_tpl(cfg), prompt, stack, archetype, tier, custom_instructions, session_context)
     payload = {
         "model": cfg.model,
-        "system": system_text,
-        "messages": chat_msgs,
+        "system": messages[0]["content"],
+        "messages": messages[1:],
         "max_tokens": _gen_budget(cfg, custom_instructions),
         "temperature": 0.1,
     }
-    headers = {
-        "x-api-key": api_key,
-        "anthropic-version": "2023-06-01",
-    }
+    headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
     base = cfg.base_url.rstrip("/") if cfg.base_url and "anthropic.com" in cfg.base_url else "https://api.anthropic.com"
     data = _post_json(f"{base}/v1/messages", payload, headers=headers, timeout=cfg.timeout_seconds)
     blocks = data.get("content") or []
@@ -185,30 +187,29 @@ def _call_gemini(
     archetype: str,
     tier: str,
     custom_instructions: str | None = None,
+    session_context: str | None = None,
 ) -> str:
     env_name = cfg.api_key_env or "GEMINI_API_KEY"
     api_key = os.environ.get(env_name, "").strip() or os.environ.get("GOOGLE_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError(f"Missing environment variable {env_name}")
     model = cfg.model or "gemini-2.5-flash-lite"
-    base = "https://generativelanguage.googleapis.com"
-    url = f"{base}/v1beta/models/{urllib.parse.quote(model)}:generateContent?key={urllib.parse.quote(api_key)}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model)}:generateContent?key={urllib.parse.quote(api_key)}"
+    tpl = _tpl(cfg)
+    flat = (
+        tpl.build_flat_prompt(prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions)
+        if tpl is legacy_v2_template
+        else tpl.build_flat_prompt(
+            prompt,
+            stack,
+            archetype=archetype,
+            tier=tier,
+            custom_instructions=custom_instructions,
+            session_context=session_context,
+        )
+    )
     payload = {
-        "contents": [
-            {
-                "parts": [
-                    {
-                        "text": _tpl(cfg).build_flat_prompt(
-                            prompt,
-                            stack,
-                            archetype=archetype,
-                            tier=tier,
-                            custom_instructions=custom_instructions,
-                        )
-                    }
-                ]
-            }
-        ],
+        "contents": [{"parts": [{"text": flat}]}],
         "generationConfig": {"temperature": 0.1, "maxOutputTokens": _gen_budget(cfg, custom_instructions)},
     }
     data = _post_json(url, payload, timeout=cfg.timeout_seconds)
@@ -226,15 +227,17 @@ def _call_claude_cli(
     archetype: str,
     tier: str,
     custom_instructions: str | None = None,
+    session_context: str | None = None,
 ) -> str:
-    if custom_instructions and custom_instructions.strip():
-        header = "Mode: custom_primer"
-        if stack:
-            header += f" | Workspace stack: {', '.join(stack)}"
-        user_input = (
-            f"{header}\n"
-            f"Custom Primer Instructions: {custom_instructions.strip()}\n"
-            f"Target Request to Prime:\n{prompt.strip()}"
+    tpl = _tpl(cfg)
+    if hasattr(tpl, "build_user_content"):
+        user_input = tpl.build_user_content(
+            prompt,
+            stack=stack,
+            archetype=archetype,
+            tier=tier,
+            custom_instructions=custom_instructions,
+            session_context=session_context,
         )
     else:
         header = f"Archetype: {archetype} | Tier: {tier}"
@@ -252,7 +255,7 @@ def _call_claude_cli(
         "--disable-slash-commands",
         "--exclude-dynamic-system-prompt-sections",
         "--system-prompt",
-        _tpl(cfg).build_system_prompt_with_examples(custom_instructions),
+        tpl.build_system_prompt_with_examples(custom_instructions),
         "--strict-mcp-config",
         "--mcp-config",
         '{"mcpServers":{}}',
@@ -260,8 +263,6 @@ def _call_claude_cli(
         "",
         "--no-session-persistence",
     ]
-    import time
-
     last_err: Exception | None = None
     for attempt in range(2):
         try:
@@ -300,8 +301,8 @@ def generate_raw_cues(
     archetype: str = "general_technical",
     tier: str = "deep",
     custom_instructions: str | None = None,
+    session_context: str | None = None,
 ) -> str:
-    """Invoke the configured dynamic LLM compiler backend."""
     if cfg.backend == "agent":
         raise RuntimeError(
             "backend='agent' delegates dynamic primer synthesis directly to the host LLM via SKILL.md; "
@@ -310,4 +311,4 @@ def generate_raw_cues(
     fn = BACKEND_DISPATCH.get(cfg.backend)
     if fn is None:
         raise ValueError(f"Unsupported backend: {cfg.backend}")
-    return fn(prompt, stack, cfg, archetype, tier, custom_instructions)
+    return fn(prompt, stack, cfg, archetype, tier, custom_instructions, session_context)

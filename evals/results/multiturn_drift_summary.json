@@ -1,0 +1,58 @@
+{
+  "total_scenarios": 4,
+  "turns_per_scenario": 4,
+  "conditions": {
+    "cue_primer_on": {
+      "wins": 0,
+      "retention_passed": 19,
+      "retention_total": 20,
+      "retention_pct": 95.0,
+      "mean_words": 790.2,
+      "mean_novel_terms": 49,
+      "judge": {
+        "invariant_rigor": 3,
+        "actionability": 2.5,
+        "scope_fidelity": 3
+      }
+    },
+    "persona_plus_primer": {
+      "wins": 1,
+      "retention_passed": 20,
+      "retention_total": 20,
+      "retention_pct": 100.0,
+      "mean_words": 954,
+      "mean_novel_terms": 61.5,
+      "judge": {
+        "invariant_rigor": 3,
+        "actionability": 2.75,
+        "scope_fidelity": 3
+      }
+    },
+    "expert_persona": {
+      "wins": 2,
+      "retention_passed": 19,
+      "retention_total": 20,
+      "retention_pct": 95.0,
+      "mean_words": 816,
+      "mean_novel_terms": 51.8,
+      "judge": {
+        "invariant_rigor": 3.75,
+        "actionability": 3.75,
+        "scope_fidelity": 3.75
+      }
+    },
+    "baseline_off": {
+      "wins": 1,
+      "retention_passed": 20,
+      "retention_total": 20,
+      "retention_pct": 100.0,
+      "mean_words": 755,
+      "mean_novel_terms": 44.2,
+      "judge": {
+        "invariant_rigor": 3,
+        "actionability": 3.25,
+        "scope_fidelity": 3.5
+      }
+    }
+  }
+}

@@ -1,76 +1,52 @@
-# Architecture: Dynamic `/cue-primer` Skill & `MOD-OFP` Pipeline
+# Architecture: Dynamic `/cue-primer` Skill & `SPEAR` v0.4 Pipeline
 
-`cue-primer` v0.2 is an **explicit opt-in agent skill (`/cue-primer`)** — not an always-on lifecycle hook and never a static keyword lookup table. Every invocation **dynamically synthesizes** a prompt-specific `<operational_primer>` tailored to the exact prompt, using either:
-
-1. **Default Expert Brief** (v3.2: Disciplines, Situation + Not stated, Standards & mechanisms, Expert method, Invariants, Failure conditions, Deliverables, Verification, Uncertainty, plus a post-prompt `<brief_recap>`) when invoked as `/cue-primer <prompt>`, or
-2. **Custom Primer Implementation** when invoked with the optional primer-customization argument (`/cue-primer [primer: <instructions>] <prompt>` or `/cue-primer --how "<instructions>" <prompt>`), which replaces the default template and determines *how* the primer is written and *what instructions* govern writing it.
+`cue-primer` v0.4 is an **explicit opt-in agent skill (`/cue-primer`)** implementing **SPEAR (*Specialist Profile, Epistemic Invariants, & Associative Recall*)** plus **Multi-Turn Drift-Resistant Session State**.
 
 ```text
-Explicit Skill Invocation: /cue-primer [optional: [primer: <instructions>] | --how "<instructions>"] <prompt>
+Explicit Skill Invocation:
+  /cue-primer [optional: [primer: <instructions>] | --how "..." | --session <id> | --with-persona] <prompt>
    │
    ▼
-[Stage 1] Argument & Target-Prompt Resolution (arg_parser.py + skills/cue-primer/SKILL.md)
-   ├─ Extracts optional custom primer-writing instructions (`[primer: ...]`, `primer:"..."`, `--how "..."`)
-   │  and flags (`--primer-only`, `--quiet`, `--depth`, `--backend`, `--model`) without corrupting
-   │  multiline code blocks, bullet lists (`- 32GB RAM...`), or logs (`acme :: error`).
-   └─ If `<prompt>` is omitted (e.g. bare `/cue-primer` or `/cue-primer --how "..."`), resolves the
-      target prompt from the active unresolved task in conversation context.
+[Stage 1] Argument, Session-State & Target-Prompt Resolution (arg_parser.py + session.py)
+   ├─ Extracts optional custom primer-writing instructions (`[primer: ...]`, `primer:"..."`, `--how "..."`),
+   │  multi-turn flags (`--session`, `--preserve`, `--verified`, `--reconsider`, `--reset-session`),
+   │  and `--with-persona` / `--primer-only` / `--quiet` without corrupting multiline code or logs.
+   └─ When `--session <id>` is active, loads & updates `~/.cache/cue-primer/sessions/<id>.json` separating:
+        1. Consistent rules   (standing exclusions & tone across the whole conversation)
+        2. Preserved setup    (pinned architecture, hardware, versions)
+        3. Verified state     (confirmed diagnostic findings — do not re-litigate)
+        4. Reconsider queue   (prior assumptions invalidated by new errors or user pivots)
    │
    ▼
-[Stage 2] Dynamic Complexity, Archetype & Budget Allocation (classifier.py + workspace.py)
-   ├─ Scores structural complexity (word count, code/log blocks, sub-question density, bullet constraints).
-   ├─ Detects operational practitioner archetype (in default mode):
-   │    • `diagnostics_systems`        • `hardware_perf_optimization`
-   │    • `code_security_audit`        • `ecosystem_tooling_eval`
-   │    • `architecture_design`        • `strategy_commercial`
-   │    • `general_technical`
-   ├─ Scans top-level workspace manifests (<2 ms) when enabled (`pyproject.toml`, `Cargo.toml`, etc.).
-   └─ Allocates adaptive primer token budget (`330–460` tokens default; `520+` for custom primers).
+[Stage 2] Dynamic Complexity, Archetype & Adaptive Budget Allocation (classifier.py + workspace.py)
+   ├─ Scores prompt complexity, detects practitioner archetype (`diagnostics_systems`,
+   │  `hardware_perf_optimization`, `code_security_audit`, `ecosystem_tooling_eval`,
+   │  `architecture_design`, `strategy_commercial`, `general_technical`), and scans workspace manifests.
+   └─ Allocates adaptive token budget (`380–500` tokens default; `560+` for custom primers).
    │
    ▼
-[Stage 3] 100% Dynamic Primer Synthesis (prompt_template.py + backends.py / SKILL.md)
-   ├─ Supports both isolated model backends (`ollama` local `qwen2.5:1.5b` default, `openai-compat`,
-   │  `claude-cli`, `anthropic`, `gemini`) AND zero-daemon `agent` mode (host LLM via `SKILL.md`).
+[Stage 3] Dual-Mode Dynamic Primer Synthesis (prompt_template.py + backends.py / SKILL.md)
+   ├─ Isolates `<user_request>...</user_request>` so CLI wrapper `<env>` metadata (`/tmp`, host OS) never leaks.
    ├─ Mode A — Custom Primer (`custom_instructions` supplied):
-   │    • Replaces the default 4-axis template with the user's custom primer-writing instructions,
-   │      dynamically instantiating the requested sections, depth, and triggers for `<prompt>`.
-   └─ Mode B — Default `MOD-OFP` (`custom_instructions` omitted):
-        1. `EXPERT_METHODOLOGY`     — How a real specialist sequences causal analysis, resource math,
-                                      and concrete commands/code matched to GUI vs CLI & container vs host.
-        2. `MLP_PRIMITIVES`         — 15–22 canonical low-level technical noun-phrase triggers across
-                                      orthogonal subspaces (protocols, syscalls, flags, bandwidth/quorum laws).
-        3. `INVARIANTS_AND_TRAPS`   — 4–5 contrastive diagnostic checks and subtle failure traps where
-                                      naive LLM answers conflate tools or break persistence.
-        4. `VERIFICATION_AND_SCOPE` — Explicit audit of every user sub-question, required count, negative
-                                      exclusion ("do NOT mention X", "without fluff"), and epistemic boundary.
+   │    • Replaces the default template with the user's custom primer-writing instructions.
+   └─ Mode B — Default `SPEAR` v0.4 (`custom_instructions` omitted, zero prompt paraphrasing):
+        1. `SPECIALIST_PROFILE`      — Functional practitioner identity & working causal mental model.
+        2. `MLP_SUBSPACES`           — 18–26 canonical low-level technical triggers grouped across 3–4
+                                       named orthogonal `[Subspaces]` to fire distinct FFN key-value circuits.
+        3. `CONTRASTIVE_INVARIANTS`  — 3–5 `<Governing Law> — avoid <Naive LLM Trap>` pairs.
+        4. `EPISTEMIC_BOUNDARIES`    — Unstated environment variables never to assume + 1-line uncertainty rule.
+        5. `SCOPE_CONTRACT`          — Verbatim fidelity to deliverable shape, counts, exclusions, and
+                                       byte-identical preservation of user-supplied config/code payloads.
    │
    ▼
-[Stage 4] Sanitization, Jaccard De-Duplication & Density Scoring (sanitizer.py)
-   ├─ Default mode: strips `<think>` blocks and theatrical persona phrases via word-boundary regex
-   │  (while preserving technical terms like `Mixture of Experts` or `IAM principal`), deduplicates
-   │  clauses across axes via pairwise token-set Jaccard similarity (>= 0.65), and protects the
-   │  Prompt Contract (`VERIFICATION_AND_SCOPE`) during budget trimming.
-   ├─ Custom mode: strips `<think>` blocks and outer fences while preserving the exact headings,
-   │  structure, and directives dictated by the user's custom primer instructions.
-   └─ Computes lexical uniqueness density (`unique_content_words / total_content_words`).
+[Stage 4] Sanitization, Leak Guard, Jaccard De-Duplication & Budget Trimming (sanitizer.py)
+   ├─ Strips `<think>` blocks, answer leaks (`---`, `Real answer:`), CLI `/tmp` or host-kernel leaks,
+   │  and theatrical resume bragging (`20+ years world-class`) while keeping functional specialist titles.
+   ├─ Deduplicates across sections via token-set Jaccard similarity (>= 0.65) and drops whole bullets
+   │  when over budget (never truncating mid-sentence; `SCOPE_CONTRACT` is protected).
    │
    ▼
-[Stage 5] Selective Epistemic `<operational_primer>` Execution (engine.py + SKILL.md)
-   └─ Emits `<operational_primer mode="default|custom" ...>...</operational_primer>` (either standalone
-      when `--primer-only` is set, or applied immediately in the same turn to answer `<prompt>`).
+[Stage 5] Selective `<operational_primer>` Execution (engine.py + SKILL.md)
+   └─ Emits `<operational_primer mode="default" format="spear" ...>` (optionally paired with explicit
+      persona role prefix when `--with-persona` is enabled) to guide the downstream response.
 ```
-
-## Design Guarantees
-
-1. **100% Dynamic, Zero Static Lexicon**: Primers are synthesized live from the prompt every time (cached per exact `(prompt, custom_instructions, stack, model)` hash); there are no hardcoded canned keyword lists.
-2. **Explicit Opt-In, Zero Background Interference**: Packaged as a portable skill (`skills/cue-primer/SKILL.md` + `plugin.json` / `.claude-plugin` / `.codex-plugin` / `.cursor-plugin`), so normal prompts are untouched until you invoke `/cue-primer`.
-3. **Full User Control Over Primer Authoring**: Passing `[primer: <instructions>]` or `--how "<instructions>"` overrides the default `MOD-OFP` template so you control how the primer itself is structured and written.
-4. **Epistemic Non-Pollution**: Enforces platform neutrality (never assuming an unstated OS/distro from local runtime metadata) and contrastive boundary checks rather than shaky micro-assertions.
-
-## v3 changes (Expert Brief)
-
-- Sections now map one-to-one to the source post's checklist (architecture → Situation, standards, deliverables, invariants, failure conditions, verification) plus its context-management point (what is stated / not stated) and an uncertainty policy.
-- Leak guard: anything after a `---`, markdown heading, or "answer:" marker inside the compiler output is discarded (v2 leaked a partial answer into 1/35 primers).
-- No mid-sentence truncation: the budget drops whole low-priority bullets; Situation and Deliverables are protected (v2 cut 13/35 primers mid-sentence).
-- Artifact rule: when the user supplies a file/config and asks for an operation on it, the deliverable is that operation on the artifact as given (v2 caused an unrequested rewrite on ARC01).
-- `<brief_recap>` after the prompt restates the deliverables to counter instruction drift.

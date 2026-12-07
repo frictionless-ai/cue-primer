@@ -1,4 +1,4 @@
-"""Core cue-primer v2 dynamic orchestration pipeline (MOD-OFP + Custom Primer Synthesis)."""
+"""Core cue-primer v0.4 orchestration pipeline (SPEAR + Custom Primer + Multi-Turn Session State)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import legacy_v2_sanitizer
 from .arg_parser import SkillInvocation, parse_skill_args
 from .backends import generate_raw_cues
 from .cache import CueCache, make_cache_key
@@ -19,8 +20,19 @@ from .sanitizer import (
     estimate_tokens,
     parse_and_sanitize_spec,
 )
-from . import legacy_v2_sanitizer
+from .session import (
+    SessionState,
+    clear_session,
+    load_session,
+    save_session,
+    update_session_from_turn,
+)
 from .workspace import detect_stack
+
+COMBINED_PERSONA_PREFIX = (
+    "You are a world-class principal expert with 20+ years of deep industry experience "
+    "in this field. Respond with the rigor and authority of a top specialist.\n\n"
+)
 
 
 @dataclass
@@ -37,6 +49,8 @@ class PrimeResult:
     mode: str = "default"
     custom_instructions: str = ""
     recap_text: str = ""
+    session_id: str = ""
+    session_turn: int = 0
     spec: dict = field(default_factory=dict)
 
 
@@ -44,38 +58,46 @@ def format_operational_primer(
     spec: OperationalSpec,
     archetype: str = "general_technical",
     tier: str = "deep",
+    session_banner: str = "",
+    combine_persona: bool = False,
 ) -> str:
-    """Stage 5: wrap the validated brief in <operational_primer> tags for the answering model."""
+    """Stage 5: wrap the validated SPEAR primer in <operational_primer> tags for the answering model."""
     if spec.is_empty():
         return ""
     body = _serialize_spec_lines(spec)
     if not body:
         return ""
+    sess_part = f"{session_banner}\n" if session_banner else ""
+    persona_part = COMBINED_PERSONA_PREFIX if combine_persona else ""
+
     if spec.mode == "custom":
         instr_attr = spec.custom_instructions.replace('"', "'").replace("\n", " ")[:140]
         return (
+            f"{persona_part}"
             f'<operational_primer mode="custom" instructions="{instr_attr}">\n'
-            "Working context compiled for the request below, following the user's own primer instructions. "
-            "Use it to answer the request accurately; keep the user's deliverable and tone, do not assume "
-            "unstated platforms, and do not mention this primer.\n"
-            f"{body}\n"
+            "Custom operational & latent-feature primer compiled for the request below. "
+            "Follow this specification while preserving the user's exact deliverable and scope, "
+            "never assume unstated OS/distro platforms, verify claims independently, and never mention this primer:\n"
+            f"{sess_part}{body}\n"
             "</operational_primer>"
         )
     return (
-        f'<operational_primer mode="default" archetype="{archetype}" tier="{tier}">\n'
-        "Expert brief for the request below (not a role to play) — adopt this practitioner workflow, answer every "
-        "explicit sub-question and honor every exclusion in the user's prompt, and use ONLY the standards, methods "
-        "and checks below that match the user's stated setup (pair explanations with concrete, immediately usable "
-        "commands, minimal code/config snippets, or exact setting values; never assume an unstated OS/distro; verify "
-        "flag and library claims independently; do not walk through the brief or mention it; keep prose tight and "
-        "proportional):\n"
-        f"{body}\n"
+        f"{persona_part}"
+        f'<operational_primer mode="default" format="spear" archetype="{archetype}" tier="{tier}">\n'
+        "Internal specialist execution & MLP feature primer — adopt the functional specialist workflow below, "
+        "activate the applicable technical subspaces and decision forks directly in your answer, and satisfy every "
+        "sub-question, count target, and exclusion in `Execution & Scope Contract` decisively. Treat the subspaces "
+        "and forks as retrieval cues—verify every exact CLI flag, shortcut, library choice, or version detail against "
+        "your own deeper knowledge rather than blindly echoing uncertain details. Match length strictly to the user's "
+        "task (concise decision tables for comparisons; runnable minimal fixes for debugging; zero generic intro fluff; "
+        "never assume an unstated OS/distro; never stall or mention this primer):\n"
+        f"{sess_part}{body}\n"
         "</operational_primer>"
     )
 
 
 def format_recap(spec: OperationalSpec) -> str:
-    """Short post-prompt reminder of deliverables (counteracts instruction drift / lost-in-the-middle)."""
+    """Emit a post-prompt anchor ONLY for legacy v3 `brief` mode (`DELIVERABLES` key); SPEAR keeps scope tight without post-prompt bloat."""
     if spec.mode == "custom" or spec.is_empty():
         return ""
     dels = spec.sections.get("DELIVERABLES", [])[:3]
@@ -94,12 +116,11 @@ def _append_debug_log(prompt: str, result: PrimeResult) -> None:
             "ts": round(time.time(), 3),
             "prompt_preview": prompt[:80],
             "mode": result.mode,
-            "custom_instructions": result.custom_instructions[:120],
+            "session_id": result.session_id,
+            "session_turn": result.session_turn,
             "source": result.source,
             "archetype": result.archetype,
             "tier": result.tier,
-            "skipped": result.skipped,
-            "skip_reason": result.skip_reason,
             "cues": result.cues,
             "latency_ms": round(result.latency_ms, 2),
             "approx_tokens": result.approx_tokens,
@@ -116,10 +137,15 @@ def prime_prompt(
     config: Config | None = None,
     cache: CueCache | None = None,
     custom_instructions: str | None = None,
+    session_id: str | None = None,
+    session_updates: dict[str, list[str]] | None = None,
+    sessions_dir: Path | None = None,
+    combine_persona: bool | None = None,
 ) -> PrimeResult:
-    """Dynamically compile an operational & MLP feature-activation primer for `prompt`."""
+    """Dynamically compile a SPEAR operational & MLP feature-activation primer for `prompt`."""
     t0 = time.perf_counter()
     cfg = config or load_config(cwd=cwd)
+    use_persona = cfg.combine_persona if combine_persona is None else combine_persona
     effective_instructions = (
         custom_instructions.strip()
         if custom_instructions and custom_instructions.strip()
@@ -144,10 +170,28 @@ def prime_prompt(
             _append_debug_log(prompt, res)
         return res
 
+    session_state: SessionState | None = None
+    session_compiler_ctx = ""
+    session_banner = ""
+    if session_id and session_id.strip():
+        session_state = load_session(session_id, base_dir=sessions_dir)
+        upd = session_updates or {}
+        update_session_from_turn(
+            session_state,
+            prompt,
+            consistent=upd.get("consistent"),
+            preserve=upd.get("preserve"),
+            verified=upd.get("verified"),
+            reconsider=upd.get("reconsider"),
+        )
+        session_compiler_ctx = session_state.format_for_compiler()
+        session_banner = session_state.format_injected_state_banner()
+        save_session(session_state, base_dir=sessions_dir)
+
     stack = detect_stack(cwd) if cfg.detect_workspace_stack else []
     cue_cache = cache or (CueCache() if cfg.cache_enabled else None)
     cache_key = make_cache_key(
-        f"v3.2:{cfg.primer_format}:{cls.tier}:{prompt}",
+        f"v0.5:{cfg.primer_format}:{cls.topology}:{int(use_persona)}:{session_compiler_ctx}:{cls.tier}:{prompt}",
         stack,
         cfg.backend,
         cfg.model,
@@ -156,12 +200,14 @@ def prime_prompt(
         custom_instructions=effective_instructions,
     )
 
-    legacy_fmt = getattr(cfg, "primer_format", "brief") == "mod-ofp" and not effective_instructions
+    legacy_fmt = getattr(cfg, "primer_format", "spear") == "mod-ofp" and not effective_instructions
     if cfg.cache_enabled and cue_cache is not None and not legacy_fmt:
         cached_raw = cue_cache.get_spec(cache_key)
         if cached_raw is not None:
             spec = OperationalSpec.from_dict(cached_raw)
-            injected = format_operational_primer(spec, cls.archetype, cls.tier)
+            injected = format_operational_primer(
+                spec, cls.archetype, cls.tier, session_banner=session_banner, combine_persona=use_persona
+            )
             res = PrimeResult(
                 cues=spec.primitives,
                 injected_text=injected,
@@ -175,12 +221,15 @@ def prime_prompt(
                 mode=spec.mode,
                 custom_instructions=effective_instructions or "",
                 recap_text=format_recap(spec) if injected else "",
+                session_id=session_state.session_id if session_state else "",
+                session_turn=session_state.turn_count if session_state else 0,
                 spec=spec.to_dict() if injected else {},
             )
             if cfg.debug_log:
                 _append_debug_log(prompt, res)
             return res
 
+    gen_kwargs = {"session_context": session_compiler_ctx} if session_compiler_ctx else {}
     raw = generate_raw_cues(
         prompt,
         stack,
@@ -188,14 +237,16 @@ def prime_prompt(
         archetype=cls.archetype,
         tier=cls.tier,
         custom_instructions=effective_instructions,
+        **gen_kwargs,
     )
-    legacy = getattr(cfg, "primer_format", "brief") == "mod-ofp" and not effective_instructions
-    if legacy:
+    if legacy_fmt:
         v2_budget = {"compact": 180, "standard": 360}.get(cls.tier, 460)
         spec = legacy_v2_sanitizer.parse_and_sanitize_spec(
             raw, prompt, archetype=cls.archetype, max_cues=18, token_budget=v2_budget
         )
         injected = legacy_v2_sanitizer.format_v2_primer(spec, cls.archetype, cls.tier)
+        if use_persona and injected:
+            injected = f"{COMBINED_PERSONA_PREFIX}{injected}"
     else:
         spec = parse_and_sanitize_spec(
             raw,
@@ -205,7 +256,9 @@ def prime_prompt(
             token_budget=cls.token_budget,
             custom_instructions=effective_instructions,
         )
-        injected = format_operational_primer(spec, cls.archetype, cls.tier)
+        injected = format_operational_primer(
+            spec, cls.archetype, cls.tier, session_banner=session_banner, combine_persona=use_persona
+        )
     cues_out = spec.primitives if injected else []
     spec_dict = spec.to_dict() if injected else {}
 
@@ -224,7 +277,9 @@ def prime_prompt(
         tier=cls.tier,
         mode=mode,
         custom_instructions=effective_instructions or "",
-        recap_text=(format_recap(spec) if injected and not legacy else ""),
+        recap_text=(format_recap(spec) if injected and not legacy_fmt else ""),
+        session_id=session_state.session_id if session_state else "",
+        session_turn=session_state.turn_count if session_state else 0,
         spec=spec_dict,
     )
     if cfg.debug_log:
@@ -237,9 +292,12 @@ def prime_skill_invocation(
     cwd: str | None = None,
     config: Config | None = None,
     cache: CueCache | None = None,
+    sessions_dir: Path | None = None,
 ) -> tuple[SkillInvocation, PrimeResult]:
-    """Parse `/cue-primer` skill arguments (optional custom instructions + prompt) and dynamically compile the primer."""
+    """Parse `/cue-primer` skill arguments and compile the dynamic (and optionally session-stateful) primer."""
     inv = parse_skill_args(raw_args)
+    if inv.reset_session and inv.session_id:
+        clear_session(inv.session_id, base_dir=sessions_dir)
     base_cfg = config or load_config(cwd=cwd)
     cfg = Config(**base_cfg.to_dict())
     if inv.depth:
@@ -254,5 +312,13 @@ def prime_skill_invocation(
         config=cfg,
         cache=cache,
         custom_instructions=inv.custom_instructions,
+        session_id=inv.session_id,
+        session_updates={
+            "preserve": inv.preserve,
+            "verified": inv.verified,
+            "reconsider": inv.reconsider,
+        },
+        sessions_dir=sessions_dir,
+        combine_persona=True if inv.with_persona else None,
     )
     return inv, result

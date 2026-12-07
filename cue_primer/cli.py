@@ -57,12 +57,24 @@ def cmd_prime(args: argparse.Namespace) -> int:
 
     custom_instructions = args.how or inv.custom_instructions
     target_prompt = inv.prompt
+    session_id = args.session or inv.session_id
+    if (args.reset_session or inv.reset_session) and session_id:
+        from .session import clear_session
+
+        clear_session(session_id)
 
     res = prime_prompt(
         target_prompt,
         cwd=args.cwd,
         config=cfg,
         custom_instructions=custom_instructions,
+        session_id=session_id,
+        session_updates={
+            "preserve": [*(args.preserve or []), *inv.preserve],
+            "verified": [*(args.verified or []), *inv.verified],
+            "reconsider": [*(args.reconsider or []), *inv.reconsider],
+        },
+        combine_persona=True if (args.with_persona or inv.with_persona) else None,
     )
     if args.json:
         print(
@@ -223,6 +235,29 @@ def cmd_configure(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_checkpoint(args: argparse.Namespace) -> int:
+    """Emit a compact ~60-token `<drift_checkpoint>` for mid-turn agentic tool loops."""
+    from .session import _append_unique, load_session, save_session
+
+    state = load_session(args.session)
+    if args.failed:
+        _append_unique(state.failed_hypotheses, args.failed, cap=6)
+    if args.verified:
+        _append_unique(state.verified_facts, args.verified, cap=6)
+    if args.reconsider:
+        state.reconsider_items = []
+        _append_unique(state.reconsider_items, args.reconsider, cap=4)
+    if args.preserve:
+        _append_unique(state.preserved_facts, args.preserve, cap=8)
+    save_session(state)
+    out = state.format_checkpoint()
+    if args.json:
+        print(json.dumps({"session_id": state.session_id, "turn": state.turn_count, "checkpoint": out}, indent=2))
+    else:
+        print(out)
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     cfg = load_config()
     cfg_path = get_default_config_path()
@@ -263,6 +298,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_prime = sub.add_parser("prime", help="Dynamically compile an operational primer for a prompt")
     p_prime.add_argument("prompt", nargs="?", default=None, help="Prompt or raw `/cue-primer` skill arguments (reads stdin if omitted)")
     p_prime.add_argument("--how", "--primer", "--instructions", "-i", dest="how", default=None, help="Optional custom instructions determining how to write the primer")
+    p_prime.add_argument("--session", default=None, help="Multi-turn session ID to preserve invariants, verified state, and reconsiderations across turns")
+    p_prime.add_argument("--preserve", action="append", default=None, help="Pin an architecture/setup fact into session state")
+    p_prime.add_argument("--verified", action="append", default=None, help="Record a verified outcome into session state")
+    p_prime.add_argument("--reconsider", action="append", default=None, help="Record a newly invalidated assumption to reconsider")
+    p_prime.add_argument("--reset-session", action="store_true", help="Reset the given --session state before priming")
+    p_prime.add_argument("--with-persona", action="store_true", help="Combine explicit senior expert role prefix with the compiled primer")
     p_prime.add_argument("--cwd", default=None, help="Workspace path for stack detection")
     p_prime.add_argument("--backend", choices=VALID_BACKENDS, default=None)
     p_prime.add_argument("--model", default=None)
@@ -283,6 +324,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_cfg.add_argument("--max-tokens", type=int, default=None)
     p_cfg.add_argument("--default-instructions", default=None)
     p_cfg.set_defaults(func=cmd_configure)
+
+    p_chk = sub.add_parser("checkpoint", help="Emit a compact ~60-token mid-turn anti-drift checkpoint for a session")
+    p_chk.add_argument("--session", required=True, help="Session ID to re-anchor")
+    p_chk.add_argument("--failed", action="append", default=None, help="Record a ruled-out hypothesis / failed fix not to repeat")
+    p_chk.add_argument("--verified", action="append", default=None, help="Record a newly verified finding")
+    p_chk.add_argument("--reconsider", action="append", default=None, help="Record an assumption to reconsider now")
+    p_chk.add_argument("--preserve", action="append", default=None, help="Pin an architecture/setup fact")
+    p_chk.add_argument("--json", action="store_true")
+    p_chk.set_defaults(func=cmd_checkpoint)
 
     p_doc = sub.add_parser("doctor", help="Verify backend connectivity and test default + custom dynamic primers")
     p_doc.set_defaults(func=cmd_doctor)

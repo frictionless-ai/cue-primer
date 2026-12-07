@@ -1,9 +1,9 @@
-"""Argument parser for /cue-primer skill invocations with optional custom primer-writing instructions."""
+"""Argument parser for /cue-primer skill invocations (custom instructions, persona combo, and multi-turn sessions)."""
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .config import VALID_BACKENDS, VALID_DEPTHS
 
@@ -14,6 +14,12 @@ class SkillInvocation:
     custom_instructions: str | None = None
     primer_only: bool = False
     quiet: bool = False
+    with_persona: bool = False
+    session_id: str | None = None
+    reset_session: bool = False
+    verified: list[str] = field(default_factory=list)
+    preserve: list[str] = field(default_factory=list)
+    reconsider: list[str] = field(default_factory=list)
     depth: str | None = None
     backend: str | None = None
     model: str | None = None
@@ -61,65 +67,66 @@ def _consume_token_or_quoted(rest: str) -> tuple[str, str]:
 
 
 def parse_skill_args(raw: str) -> SkillInvocation:
-    """Parse `/cue-primer` skill arguments without corrupting multiline prompts, code blocks, or logs.
-
-    Supported optional customization syntaxes:
-      1. `[primer: <custom primer instructions>] <prompt>` (or `[how: ...]`, `[instructions: ...]`)
-      2. `primer:"<custom primer instructions>" <prompt>` (or `how:"..."`)
-      3. `--how "<custom primer instructions>" [--primer-only] [--depth deep] [--] <prompt>`
-         (also `--primer`, `--instructions`, `-i`; or unquoted `--how <instructions> -- <prompt>`)
-      4. `<prompt>` (uses default MOD-OFP dynamic primer implementation)
-    """
+    """Parse `/cue-primer` skill arguments without corrupting multiline prompts, code blocks, or logs."""
     s = (raw or "").strip()
     if not s:
         return SkillInvocation(prompt="")
 
     inv = SkillInvocation(prompt="")
 
-    # Consume leading option flags cleanly while keeping the remainder verbatim
     while s.startswith("-"):
         if s.startswith("-- ") or s == "--":
             s = s[2:].lstrip()
             break
 
-        if re.match(r"^--primer-only(?:\s|$)", s):
-            inv.primer_only = True
-            s = s[len("--primer-only") :].lstrip()
-            continue
-
-        if re.match(r"^--quiet(?:\s|$)", s):
-            inv.quiet = True
-            s = s[len("--quiet") :].lstrip()
-            continue
-
-        m_opt = re.match(r"^(?:--(how|primer|instructions|depth|backend|model)|-(i))(?:=|\s+)(.*)$", s, re.DOTALL)
-        if not m_opt:
-            # Prompt itself starts with '-' (e.g. a markdown bullet list "- 32GB RAM...")!
-            break
-
-        flag_name = (m_opt.group(1) or m_opt.group(2) or "").lower()
-        after_flag = m_opt.group(3)
-
-        # Support unquoted `--how write primer with X and Y -- <prompt>` when `--` delimiter is present
-        if flag_name in {"how", "primer", "instructions", "i"} and after_flag and after_flag[0] not in {'"', "'"}:
-            delim = re.search(r"\s+--(?:\s+|$)", after_flag)
-            if delim:
-                inv.custom_instructions = after_flag[: delim.start()].strip()
-                s = after_flag[delim.end() :].lstrip()
+        for bool_flag, attr in (
+            ("--primer-only", "primer_only"),
+            ("--quiet", "quiet"),
+            ("--with-persona", "with_persona"),
+            ("--reset-session", "reset_session"),
+        ):
+            if re.match(rf"^{re.escape(bool_flag)}(?:\s|$)", s):
+                setattr(inv, attr, True)
+                s = s[len(bool_flag) :].lstrip()
+                break
+        else:
+            m_opt = re.match(
+                r"^(?:--(how|primer|instructions|depth|backend|model|session|verified|preserve|reconsider)|-(i))(?:=|\s+)(.*)$",
+                s,
+                re.DOTALL,
+            )
+            if not m_opt:
                 break
 
-        val, remainder = _consume_token_or_quoted(after_flag)
-        if flag_name in {"how", "primer", "instructions", "i"}:
-            inv.custom_instructions = val or None
-        elif flag_name == "depth" and val in VALID_DEPTHS:
-            inv.depth = val
-        elif flag_name == "backend" and val in VALID_BACKENDS:
-            inv.backend = val
-        elif flag_name == "model" and val:
-            inv.model = val
-        s = remainder
+            flag_name = (m_opt.group(1) or m_opt.group(2) or "").lower()
+            after_flag = m_opt.group(3)
 
-    # Check inline bracket/paren/kv prefix if custom_instructions wasn't already set by a flag
+            if flag_name in {"how", "primer", "instructions", "i"} and after_flag and after_flag[0] not in {'"', "'"}:
+                delim = re.search(r"\s+--(?:\s+|$)", after_flag)
+                if delim:
+                    inv.custom_instructions = after_flag[: delim.start()].strip()
+                    s = after_flag[delim.end() :].lstrip()
+                    break
+
+            val, remainder = _consume_token_or_quoted(after_flag)
+            if flag_name in {"how", "primer", "instructions", "i"}:
+                inv.custom_instructions = val or None
+            elif flag_name == "depth" and val in VALID_DEPTHS:
+                inv.depth = val
+            elif flag_name == "backend" and val in VALID_BACKENDS:
+                inv.backend = val
+            elif flag_name == "model" and val:
+                inv.model = val
+            elif flag_name == "session" and val:
+                inv.session_id = val
+            elif flag_name == "verified" and val:
+                inv.verified.append(val)
+            elif flag_name == "preserve" and val:
+                inv.preserve.append(val)
+            elif flag_name == "reconsider" and val:
+                inv.reconsider.append(val)
+            s = remainder
+
     if inv.custom_instructions is None and s:
         m_br = _BRACKET_PREFIX_RE.match(s) or _PAREN_PREFIX_RE.match(s)
         if m_br:

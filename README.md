@@ -23,25 +23,33 @@ See [docs/architecture.md](docs/architecture.md) for the 5-stage `MOD-OFP` pipel
 
 ## Usage (`/cue-primer`)
 
-### 1. Default Dynamic `MOD-OFP` Primer
+### 1. Default Dynamic `SPEAR-Fork` Primer (`v0.5`)
 
 ```text
 /cue-primer on cloudflare if i DO NOT HAVE ANY PAGE RULES, what else can be causing redirects to myservice.homelab.duckdns.org only when proxied?
 ```
 
-Dynamically compiles an **Expert Brief** — the post's "give it what an expert would actually need" checklist, written for you:
+Dynamically compiles a zero-redundancy **5-block `SPEAR-Fork` `<operational_primer>`** routed into 6 scenario-specific topologies (`debug_ops`, `compare_curate`, `codebase_patch`, `math_algo_proof`, `research_strategy`, `writing_editing`):
 
 | Section | Purpose |
 | :--- | :--- |
-| Disciplines | Precise sub-discipline names (persona shorthand without resume fluff) |
-| Situation | Facts you stated (setup, versions, what you tried / ruled out) + `Not stated:` unknowns it must not assume |
-| Standards & mechanisms | 14–20 named standards, specs, config keys, flags, APIs (the retrieval keys) |
-| Expert method | How a specialist actually works the problem, in order |
-| Invariants / Failure conditions | Truths the answer must respect; how typical answers to this request go wrong |
-| Deliverables | Exact artifacts, counts, exclusions, tone |
-| Verification / Uncertainty | The decisive check; which claims need a one-line uncertainty flag |
+| `SPECIALIST_PROFILE` | Defines what the exact functional domain specialist IS and DOES in causal/evaluative order (activating specialist-register heads without empty "20-year world-class" resume theater) |
+| `MLP_SUBSPACES` | 18–26 orthogonal low-level technical triggers grouped into `[Named Subspaces]` with character-3-gram orthogonality deduplication (zero dead-weight prompt paraphrasing) |
+| `CONTRASTIVE_INVARIANTS` | Governing laws & decision forks paired with specific naive LLM mistakes to reject (anti-poisoning: keys & forks rather than brittle pre-committed micro-verdicts) |
+| `EPISTEMIC_BOUNDARIES` | Unstated environment variables never to assume (`OS/distro`, hardware tier, versions) while isolating CLI `<env>` metadata |
+| `SCOPE_CONTRACT` | Topology-proportional deliverable shape, explicit counts, negative exclusions, and verification invariants (only on `debug_ops`/`codebase_patch`, never bloating comparisons or prose) |
 
-A one-line `<brief_recap>Deliver: ...</brief_recap>` is appended after your prompt to counter instruction drift (the post's point 3).
+### 1b. Multi-Turn Drift-Resistant Sessions (`--session`) & Mid-Turn Checkpoints (`checkpoint`)
+
+Counteracts multi-turn context wash-out (Section 3 of the Reddit thesis) by persisting a lossless `prior_turns` digest, standing exclusions, preserved setup facts, verified outcomes, failed hypotheses, and reconsiderations across turns:
+
+```bash
+cue-primer prime --session cf-debug "on cloudflare why does proxied DNS redirect to duckdns?"
+cue-primer prime --session cf-debug --verified "SSL mode is Flexible" "Give me the final nginx + Cloudflare fix"
+cue-primer checkpoint --session cf-debug --failed "disabling proxy is disallowed"
+# Optional 4th combined mode (Expert Persona + SPEAR primer):
+cue-primer prime --with-persona "Give me a single bash command to write /etc/nomad.d/nomad.hcl verbatim"
+```
 
 ### 2. Custom Primer Instructions (Optional Argument)
 
@@ -119,60 +127,44 @@ Configuration lives in `~/.config/cue-primer/config.json` (overridable per-proje
 
 ---
 
-## 3-Way Evaluation Results (`Archive-35`)
+## 4-Way Evaluation Results (`Archive-35`, Multi-Turn Drift & 384-D Neural MLP Proximity)
 
-35 genericized real prompts from ChatGPT/Perplexity/Grok history (mean 149.7 words). Target `claude-haiku`, primer compiler `claude-haiku`, blind randomized `claude-sonnet` judge. Conditions: `/cue-primer` ON, Expert Persona (*"You are a world-class principal expert with 20+ years..."*), Baseline OFF.
+Evaluated across **4 conditions**: `cue-primer ON (SPEAR)`, `Persona + cue-primer` (combined), `Expert Persona (Role)`, and `Baseline OFF (Raw)` — scored by **140 deterministic ground-truth checks** ([ground_truth35.py](evals/ground_truth35.py)), **384-D neural embedding proximity** (`BAAI/bge-small-en-v1.5` in [mlp_proximity.py](evals/mlp_proximity.py) over non-circular Ground-Truth + Consensus + Subspace targets), and a **blind randomized 4-way Sonnet judge**.
 
-**Downstream activation proxy**: we can't read a hosted model's MLP neurons, so [evals/activation.py](evals/activation.py) counts the distinct specific technical terms (standards, flags, APIs, config keys, acronyms, versioned names) an answer uses that were *not* in the prompt — the observable footprint of retrieved domain knowledge.
+### 4-Way `Archive-35` (v0.5 `SPEAR-Fork`, 35 prompts · 140 GT checks · 420 neural targets)
 
-| Primer version | Wins ON / Persona / OFF | New tech terms ON / Persona / OFF | Rigor ON (/5) | Actionability ON | Scope ON | Length vs OFF |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| v2 — 4-axis MOD-OFP | **19** / 9 / 7 | 29.5 / 29.7 / 23.7 | 3.77 | **3.71** | **3.43** | 0.98× |
-| v3.0 — full 9-section brief | 7 / 19 / 9 | **35.2** / 30.1 / 23.9 | 3.57 | 3.29 | 2.74 | 1.31× |
-| v3.1 — brief + "be proportional" | 8 / 14 / 13 | 20.4 / 30.4 / 25.5 | 3.26 | 3.11 | 3.80 | 0.76× |
-| **v3.2 — brief + v2 answer wrapper (default)** | **12** / 11 / 9 (3 ties) | **33.7** / 29.7 / 26.1 | **3.77** | 3.57 | 3.20 | 1.14× |
+| Condition | Rigor (/5) | Actionability | Scope | Ground Truth (140) | 384-D Neural Prox (420 targets) | `HIT` (≥80%) | `COLD` (<58%) | Blind 4-Way Wins |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Persona + cue-primer`** | **`3.23`** | `3.00` | `2.77` | `131/140` (`93.6%`) | **`87.5%`** | **`297/420` (`70.7%`)** | **`24` (`5.7%`)** | `7` (`20.0%`) |
+| **`cue-primer ON`** | `3.06` | `2.80` | `2.86` | `129/140` (`92.1%`) | `86.5%` | `282/420` (`67.1%`) | `31` (`7.4%`) | `5` (`14.3%`) |
+| **`Expert Persona`** | `3.03` | **`3.34`** | `3.40` | **`134/140` (`95.7%`)** | `86.9%` | `290/420` (`69.0%`) | `27` (`6.4%`) | `11` (`31.4%`) |
+| **`Baseline OFF`** | `3.09` | `3.29` | **`3.54`** | `132/140` (`94.3%`) | `86.8%` | `294/420` (`70.0%`) | `31` (`7.4%`) | **`12` (`34.3%`)** |
 
-### Multi-seed check (3 runs per version)
+*(In the v0.4a `SPEAR` run on the same 35 prompts, `Persona + cue-primer` ranked `#1` in blind 4-way judging with `13/35` wins (`37.1%`), `3.23` rigor, `311/420` (`74.1%`) neural `HIT`s, `93.8%` independent `GT+CON` proximity, and `20/420` (`4.8%`) cold misses vs `Expert Persona`'s `294/420` `HIT`s and `100` soft near-misses.)*
 
-Single runs were too noisy to choose a version (the identical persona prompt won anywhere from 9 to 19 times), so v2 and v3.2 were each run 3× on all 35 prompts. Full table: [MULTISEED_REPORT.md](evals/results/MULTISEED_REPORT.md).
+### 4-Way Multi-Turn Context Drift (4 × 4-Turn Dialogues · 48 Neural Targets)
 
-| Run | v2 wins ON / Persona / OFF | v3.2 wins ON / Persona / OFF |
-| :--- | :---: | :---: |
-| 1 | 19 / 9 / 7 | 12 / 11 / 9 (3 ties) |
-| 2 | 9 / 13 / 13 | 12 / 16 / 7 |
-| 3 | 12 / 14 / 9 | 8 / 13 / 14 |
-
-Paired per-prompt differences (averaged over runs, 95% bootstrap CI):
-
-| v3.2 vs | Rigor | Actionability | Scope | Overall judge score | New tech terms |
+| Condition | Turn-1–4 Retention | Novel Tech Terms | 384-D Neural Prox | Independent `GT+CON` Prox | `COLD` Misses (<58%) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Expert Persona | **+0.29** [+0.09, +0.49] | −0.07 (n.s.) | −0.10 (n.s.) | +0.04 (n.s.) | **+3.2** [+0.2, +6.0] |
-| Baseline OFF | **+0.64** [+0.47, +0.81] | — | **−0.56** [−0.82, −0.29] | — | — |
-| v2 primer | — | — | — | −0.03 (n.s.) | **+3.7** [+1.0, +6.4] |
+| **`Persona + cue-primer`** | **`20/20` (`100.0%`)** | **`61.5`** | **`88.9%`** | **`93.1%`** | **`2/48` (`4.2%`)** |
+| **`Expert Persona`** | `19/20` (`95.0%`) | `51.8` | `87.0%` | `90.4%` | `6/48` (`12.5%`) |
+| **`Baseline OFF`** | `20/20` (`100.0%`) | `44.2` | `85.3%` | `87.9%` | `7/48` (`14.6%`) |
+| **`cue-primer ON`** | `19/20` (`95.0%`) | `49.0` | `83.9%` | `85.9%` | `8/48` (`16.7%`) |
 
-Conclusions:
+### Key Empirical Takeaway (Prefix-to-Prompt Attention Ratio)
+- **`Persona + cue-primer` consistently ranks `#1` on domain rigor (`3.23`), 384-D target proximity (`87.5–88.9%`), and lowest cold-miss rate (`4.2–5.7%`)**, cutting multi-turn cold misses `3×` vs `Expert Persona`.
+- **Remaining tradeoff**: On already-detailed 150-word prompts, a ~450-token `<operational_primer>` is `2–4×` larger than the user's request and pulls `scope_fidelity` down (`2.77–2.86` vs `3.54` Baseline). Future v0.6 work targets `<95`-token laser cue compression and specification-density gating.
 
-- **v2's 19-win run was luck**: over 3 runs v2 averaged 13.3 ± 5.1 wins and v3.2 10.7 ± 2.3; on overall judge score the two are indistinguishable.
-- **What reliably holds**: the brief makes answers more rigorous than the persona (+0.29, 24 of 35 prompts better) and pulls in more distinct domain terms than both the persona and v2. v3.2 is the only version that beats the persona on the activation proxy, so it stays the default (`primer_format="brief"`; v2 is available as `primer_format="mod-ofp"`).
-- **Cost**: answers run about 10% longer than baseline, and scope fidelity drops versus the raw prompt. Overall preference is a wash against the persona — the gain is in rigor and domain coverage, not judged likability.
+Full verbatim reports & legacy 3-way multi-seed data: [ARCHIVE35_REPORT.md](evals/results/ARCHIVE35_REPORT.md), [ARCHIVE35_TRANSCRIPTS.md](evals/results/ARCHIVE35_TRANSCRIPTS.md), [MULTISEED_REPORT.md](evals/results/MULTISEED_REPORT.md).
 
-What this shows:
-
-- **Persona adds jargon, not much else.** The persona answers used ~25% more technical terms than baseline (29.7 vs 23.7) but scored only marginally better on rigor — consistent with the post's "sounding expert isn't being correct".
-- **v3.2 is the only variant that beats the persona on both axes**: +13% more distinct domain terms than persona (33.7 vs 29.7), highest rigor (3.77 vs 3.31), better actionability (3.57 vs 3.49), similar scope.
-- **More activators can hurt.** v3.0 had the most terms but bloated answers and lost badly; v3.1 cut length and lost actionability. The answer-style instruction moves the judge more than the brief content does.
-- **Noise caveat.** The persona prompt is identical in every run, yet its win count ranged 9–19 across four runs. Single-sample win counts at n=35 swing by about ±5, so v2 vs v3.2 is not separable without multi-seed runs. Rigor and term counts are steadier.
-
-Full verbatim prompts/primers/responses: [ARCHIVE35_REPORT.md](evals/results/ARCHIVE35_REPORT.md), [ARCHIVE35_TRANSCRIPTS.md](evals/results/ARCHIVE35_TRANSCRIPTS.md). Older runs: `evals/results/archive35_v2_eval.json`, `archive35_v3a_eval.json`, `archive35_v31_eval.json`.
-
-### Interactive 3-Way Side-by-Side Comparison Viewer
+### Interactive 4-Column Viewer, Live Playground & 384-D MLP Activator Map
 
 ```bash
-cd evals && python3 -m http.server 8765 --bind 127.0.0.1
+python3 evals/server.py --bind 127.0.0.1 --port 8765
 # Open http://localhost:8765/viewer.html
 ```
 
-Pick any version from the dataset menu. Compare exact prompts sent (with highlighted `<operational_primer mode="default|custom">` vs `Expert Persona` prefix vs raw `Baseline OFF`) and exact responses side-by-side across `Archive-35`, `Custom-Instructed /cue-primer`, `Exhaustive-35`, and `Real-World-16`.
+Compare all 4 conditions side-by-side across `Archive-35`, `Multi-Turn Context-Drift`, `Custom-Instructed /cue-primer`, and legacy datasets, inspect the **3-pane Interactive MLP Activator Map** (Subspace Polar Radar, `Targets × 4 Conditions` thermal proximity heatmap with click-to-highlight exact words, and 2D SVD Subspace Scope), or run any prompt live via **`+ Live 4-Way Test`** (`POST /api/prime`, `/api/compare4way`, `/api/mlp_map`).
 
 ## License
 

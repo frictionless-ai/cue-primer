@@ -26,7 +26,7 @@ VALID_BACKENDS = (
 )
 
 VALID_DEPTHS = ("auto", "compact", "standard", "deep")
-VALID_FORMATS = ("brief", "mod-ofp")
+VALID_FORMATS = ("spear", "brief", "mod-ofp")
 
 DEFAULT_MODELS = {
     "ollama": "qwen2.5:1.5b",
@@ -44,12 +44,13 @@ class Config:
     model: str = "qwen2.5:1.5b"
     base_url: str = "http://localhost:11434"
     api_key_env: str = ""
-    timeout_seconds: float = 25.0
-    max_cues: int = 22
-    max_tokens: int = 600
+    timeout_seconds: float = 60.0
+    max_cues: int = 24
+    max_tokens: int = 500
     depth: str = "auto"
     default_instructions: str = ""
-    primer_format: str = "brief"  # "brief" (v3 Expert Brief) | "mod-ofp" (legacy v2 4-axis)
+    primer_format: str = "spear"  # "spear" (v0.4 default) | "brief" (v0.3) | "mod-ofp" (v0.2)
+    combine_persona: bool = False  # Optional 4th mode: prepend explicit senior specialist role + primer
     detect_workspace_stack: bool = True
     cache_enabled: bool = True
     debug_log: bool = False

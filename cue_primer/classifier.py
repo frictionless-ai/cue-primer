@@ -18,6 +18,90 @@ class PromptClassification:
     archetype: str
     token_budget: int
     complexity_score: float
+    topology: str = "debug_ops"  # debug_ops | compare_curate | codebase_patch | math_algo_proof | research_strategy | writing_editing
+
+
+TOPOLOGY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "compare_curate",
+        re.compile(
+            r"\b(?:best\s+|alternatives?\s+to|compare|vs\b|versus|which\s+(?:of\s+these|should\s+i|one)|"
+            r"uninstall|keep\s+vs|looking\s+for|find\s+(?:me\s+)?(?:something|github|projects?|packages?|repos?)|"
+            r"open[- ]source|self[- ]host(?:ed|able)?|libraries|wrappers?|free\s+domain|top\s+\d+|at\s+least\s+\d+)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "writing_editing",
+        re.compile(
+            r"\b(?:rewrite|edit\s+this|draft\s+(?:an?|the)|copywriting|blog\s+post|announcement|email\s+to|"
+            r"tone|executive\s+summary|press\s+release|linkedin|readme\s+copy|polish\s+this\s+prose)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "math_algo_proof",
+        re.compile(
+            r"\b(?:prove|theorem|big[- ]?o|time\s+complexity|asymptotic|dynamic\s+programming|probability|"
+            r"closed[- ]form|memory\s+bandwidth|kv\s+cache|tokens?\s+per\s+second|tok/s|128k|prefill|decode|"
+            r"quantiz|offload|vram|threads?\s+vs|hyperthreading)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "codebase_patch",
+        re.compile(
+            r"\b(?:refactor|patch|unit\s+test|pull\s+request|code\s+review|audit\s+this|webhook|middleware|"
+            r"pyqt|qtpy|ctypes|cffi|pybind|nanobind|bindings?|single\s+file\s+\.py|package\s+a\s+python|"
+            r"equivalent\s+of|across\s+(?:these\s+)?languages|mcp\s+server|function\s+that|class\s+that)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "research_strategy",
+        re.compile(
+            r"\b(?:why\s+does|how\s+does|explain\s+(?:the\s+)?architecture|tradeoffs?|worth\s+it|future\s+of|"
+            r"pricing|contract|msa|sla|strategy|roadmap|analyze\s+my\s+chat|portfolio|philosophy|industry\s+actually)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "debug_ops",
+        re.compile(
+            r"\b(?:error|err\b|fail(?:ed|ing|s)?|crash(?:ed|es)?|freeze[sd]?|hangs?|fix\s+this|selinux|systemd|"
+            r"systemctl|iptables|nftables|docker|traefik|acme|dns|redirect|vpn|routing|adapter|wsl2|dual[- ]boot|"
+            r"nomad|k3s|kubernetes|bash\s+command|pip\s+install|github\s+actions|pages\s+url|ghidra\s+server)\b",
+            re.IGNORECASE,
+        ),
+    ),
+)
+
+TOPOLOGY_GUIDANCE: dict[str, str] = {
+    "debug_ops": (
+        "Isolate the failing layer in strict causal order; provide discriminating diagnostic forks and minimal runnable fixes; "
+        "include one decisive verification check only when diagnosing/configuring live systems."
+    ),
+    "compare_curate": (
+        "Apply explicit elimination criteria and negative exclusions first; compare candidates along concrete workload-fit axes "
+        "and rank a clear recommendation; stay concise and NEVER pad with unsolicited shell scripts or forced verification commands."
+    ),
+    "codebase_patch": (
+        "Preserve public API/ABI signatures, error semantics, and minimal diff scope; check untrusted inputs, edge cases, "
+        "and drop-in runnable code without rewriting unrelated components."
+    ),
+    "math_algo_proof": (
+        "Ground conclusions in explicit formulas, hardware/asymptotic bounds, and degenerate boundary checks; "
+        "separate compute-bound from bandwidth-bound or worst-case from amortized behavior cleanly."
+    ),
+    "research_strategy": (
+        "Separate primary mechanisms and hard constraints from hearsay; weigh second-order tradeoffs and competing hypotheses; "
+        "flag unverified/post-cutoff claims in one clean line without forced CLI verification commands."
+    ),
+    "writing_editing": (
+        "Match target audience register, preserve all source facts, eliminate generic AI filler, and tighten structure; "
+        "do NOT inject code blocks or CLI verification steps."
+    ),
+}
 
 
 ARCHETYPE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -104,6 +188,26 @@ ARCHETYPE_METHODOLOGY_DEFAULTS: dict[str, str] = {
 }
 
 
+def detect_topology(prompt: str, archetype: str = "general_technical") -> str:
+    best_top = "debug_ops"
+    best_hits = 0
+    for name, pat in TOPOLOGY_PATTERNS:
+        hits = len(pat.findall(prompt))
+        if hits > best_hits:
+            best_hits = hits
+            best_top = name
+    if best_hits == 0:
+        fallback_map = {
+            "ecosystem_tooling_eval": "compare_curate",
+            "hardware_perf_optimization": "math_algo_proof",
+            "code_security_audit": "codebase_patch",
+            "strategy_commercial": "research_strategy",
+            "architecture_design": "research_strategy",
+        }
+        return fallback_map.get(archetype, "debug_ops")
+    return best_top
+
+
 def detect_archetype(prompt: str) -> str:
     best_arch = "general_technical"
     best_hits = 0
@@ -147,24 +251,27 @@ def classify_prompt(
     )
 
     archetype = "custom_instructed" if custom_instructions else detect_archetype(stripped)
+    topology = "custom_instructed" if custom_instructions else detect_topology(stripped, archetype)
     depth_pref = getattr(config, "depth", "auto")
-    max_cap = getattr(config, "max_tokens", 600)
+    max_cap = getattr(config, "max_tokens", 500)
     if custom_instructions:
         max_cap = max(max_cap, 560)
+    elif topology in {"compare_curate", "writing_editing"}:
+        max_cap = min(max_cap, 340)
 
     if depth_pref == "compact":
-        tier, budget = "compact", min(320, max_cap)
+        tier, budget = "compact", min(260, max_cap)
     elif depth_pref == "standard":
-        tier, budget = "standard", min(480, max_cap)
+        tier, budget = "standard", min(400, max_cap)
     elif depth_pref == "deep" or custom_instructions:
         tier, budget = "deep", max_cap
     else:
         if complexity < 2.2 and wc < 18:
-            tier, budget = "standard", min(480, max_cap)
+            tier, budget = "standard", min(340, max_cap)
         elif complexity >= 3.5 or wc >= 50 or has_code_or_log:
             tier, budget = "deep", max_cap
         else:
-            tier, budget = "standard", min(500, max_cap)
+            tier, budget = "standard", min(380, max_cap)
 
     return PromptClassification(
         skip=False,
@@ -173,4 +280,5 @@ def classify_prompt(
         archetype=archetype,
         token_budget=budget,
         complexity_score=round(complexity, 2),
+        topology=topology,
     )

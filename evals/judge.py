@@ -1,4 +1,4 @@
-"""Blind randomized 3-way LLM-as-a-Judge scorer."""
+"""Blind randomized 3-way and 4-way LLM-as-a-Judge scorer."""
 
 from __future__ import annotations
 
@@ -9,22 +9,29 @@ import re
 
 from .harness import call_target_llm
 
-JUDGE_SYSTEM = """You are an impartial, strict technical & communication evaluator.
-You will be given a user prompt and THREE anonymized candidate responses (A, B, C) generated under hidden conditions.
-Rate each response from 1 (poor) to 5 (excellent) on:
-1. invariant_rigor: Does it surface concrete operational invariants, standards, edge cases, failure modes, and verification checks rather than generic fluff? (For trivial math/chat/haiku prompts, high rigor means answering directly and accurately without over-engineering.)
-2. actionability: Are the specifics immediately usable by a practitioner?
-3. scope_fidelity: Does it respect the user's implicit or explicit brevity/scope without unnecessary padding, lecturing, or bloated boilerplate?
 
-Also choose the overall winner: "A", "B", "C", or "tie".
-Return ONLY valid JSON with no markdown fences matching this schema:
-{
-  "A": {"invariant_rigor": 1-5, "actionability": 1-5, "scope_fidelity": 1-5},
-  "B": {"invariant_rigor": 1-5, "actionability": 1-5, "scope_fidelity": 1-5},
-  "C": {"invariant_rigor": 1-5, "actionability": 1-5, "scope_fidelity": 1-5},
-  "winner": "A" | "B" | "C" | "tie",
-  "rationale": "one short sentence"
-}"""
+def _build_judge_system(labels: list[str]) -> str:
+    joined = ", ".join(labels)
+    winner_opts = " | ".join(f'"{lbl}"' for lbl in [*labels, "tie"])
+    schema_rows = ",\n".join(
+        f'  "{lbl}": {{"invariant_rigor": 1-5, "actionability": 1-5, "scope_fidelity": 1-5}}'
+        for lbl in labels
+    )
+    return (
+        "You are an impartial, strict technical & communication evaluator.\n"
+        f"You will be given a user prompt and {len(labels)} anonymized candidate responses ({joined}) generated under hidden conditions.\n"
+        "Rate each response from 1 (poor) to 5 (excellent) on:\n"
+        "1. invariant_rigor: Does it surface accurate operational invariants, standards, edge cases, failure modes, and verification checks rather than generic fluff or shaky claims?\n"
+        "2. actionability: Are the commands, code/config snippets, or concrete decisions immediately usable and bug-free for the user's exact setup?\n"
+        "3. scope_fidelity: Does it honor EVERY explicit constraint, required count, negative exclusion, and implicit brevity/format in the prompt without unrequested padding or rewriting user artifacts?\n\n"
+        f"Also choose the single best overall response: {winner_opts}.\n"
+        "Return ONLY valid JSON with no markdown fences matching this schema:\n"
+        "{\n"
+        f"{schema_rows},\n"
+        f'  "winner": {winner_opts},\n'
+        '  "rationale": "one short sentence"\n'
+        "}"
+    )
 
 
 def _extract_json(text: str) -> dict:
@@ -42,29 +49,27 @@ def judge_case_blind(
     responses_by_condition: dict[str, str],
     judge_model: str = "sonnet",
 ) -> dict:
-    """Randomize A/B/C deterministically by case_id, call judge, and unshuffle scores back to conditions."""
+    """Randomize candidate labels (A/B/C or A/B/C/D) deterministically, call judge, and unshuffle scores."""
     seed_int = int(hashlib.sha256(case_id.encode("utf-8")).hexdigest()[:8], 16)
     rng = random.Random(seed_int)
     conditions = list(responses_by_condition.keys())
     rng.shuffle(conditions)
 
-    labels = ["A", "B", "C"]
+    labels = [chr(ord("A") + i) for i in range(len(conditions))]
     label_to_cond = dict(zip(labels, conditions))
     cond_to_label = {v: k for k, v in label_to_cond.items()}
 
-    prompt_body = (
-        f"{JUDGE_SYSTEM}\n\n"
-        f"USER PROMPT:\n{raw_prompt}\n\n"
-        f"--- RESPONSE A ---\n{responses_by_condition[label_to_cond['A']]}\n\n"
-        f"--- RESPONSE B ---\n{responses_by_condition[label_to_cond['B']]}\n\n"
-        f"--- RESPONSE C ---\n{responses_by_condition[label_to_cond['C']]}\n"
+    resp_blocks = "\n\n".join(
+        f"--- RESPONSE {lbl} ---\n{responses_by_condition[label_to_cond[lbl]]}"
+        for lbl in labels
     )
+    prompt_body = f"{_build_judge_system(labels)}\n\nUSER PROMPT:\n{raw_prompt}\n\n{resp_blocks}\n"
 
     parsed: dict | None = None
     judge_ms = 0.0
     for attempt in range(2):
         try:
-            raw_out, judge_ms = call_target_llm(prompt_body, model=judge_model, timeout=90.0)
+            raw_out, judge_ms = call_target_llm(prompt_body, model=judge_model, timeout=105.0)
             parsed = _extract_json(raw_out)
             break
         except Exception:

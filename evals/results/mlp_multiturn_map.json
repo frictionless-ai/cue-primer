@@ -1,0 +1,3571 @@
+{
+  "engine": "neural_onnx (BAAI/bge-small-en-v1.5, 384-D)",
+  "thresholds": {
+    "hit": 0.8,
+    "near": 0.58
+  },
+  "dataset_summary": {
+    "cue_primer_on": {
+      "cases": 4,
+      "mean_proximity": 0.8387,
+      "independent_proximity": 0.8587,
+      "hit_rate": 0.6667,
+      "near_rate": 0.1667,
+      "cold_rate": 0.1667,
+      "total_hits": 32,
+      "total_near": 8,
+      "total_cold": 8,
+      "total_targets": 48
+    },
+    "persona_plus_primer": {
+      "cases": 4,
+      "mean_proximity": 0.8888,
+      "independent_proximity": 0.931,
+      "hit_rate": 0.7083,
+      "near_rate": 0.25,
+      "cold_rate": 0.0417,
+      "total_hits": 34,
+      "total_near": 12,
+      "total_cold": 2,
+      "total_targets": 48
+    },
+    "expert_persona": {
+      "cases": 4,
+      "mean_proximity": 0.8696,
+      "independent_proximity": 0.9039,
+      "hit_rate": 0.7292,
+      "near_rate": 0.1458,
+      "cold_rate": 0.125,
+      "total_hits": 35,
+      "total_near": 7,
+      "total_cold": 6,
+      "total_targets": 48
+    },
+    "baseline_off": {
+      "cases": 4,
+      "mean_proximity": 0.8528,
+      "independent_proximity": 0.8791,
+      "hit_rate": 0.6458,
+      "near_rate": 0.2083,
+      "cold_rate": 0.1458,
+      "total_hits": 31,
+      "total_near": 10,
+      "total_cold": 7,
+      "total_targets": 48
+    }
+  },
+  "cases": {
+    "MT01_cloudflare_redirect_drift": {
+      "id": "MT01_cloudflare_redirect_drift",
+      "conditions": [
+        "cue_primer_on",
+        "persona_plus_primer",
+        "expert_persona",
+        "baseline_off"
+      ],
+      "summary": {
+        "cue_primer_on": {
+          "mean_proximity": 0.9258,
+          "independent_proximity": 0.9701,
+          "hits": 10,
+          "near_misses": 2,
+          "cold_misses": 0,
+          "primed_hits": 5,
+          "inferred_hits": 5,
+          "total_targets": 12,
+          "centroid_cosine": 0.9396
+        },
+        "persona_plus_primer": {
+          "mean_proximity": 0.9079,
+          "independent_proximity": 0.9778,
+          "hits": 9,
+          "near_misses": 3,
+          "cold_misses": 0,
+          "primed_hits": 7,
+          "inferred_hits": 2,
+          "total_targets": 12,
+          "centroid_cosine": 0.9235
+        },
+        "expert_persona": {
+          "mean_proximity": 0.9316,
+          "independent_proximity": 0.9778,
+          "hits": 10,
+          "near_misses": 2,
+          "cold_misses": 0,
+          "primed_hits": 5,
+          "inferred_hits": 5,
+          "total_targets": 12,
+          "centroid_cosine": 0.9402
+        },
+        "baseline_off": {
+          "mean_proximity": 0.9315,
+          "independent_proximity": 0.9778,
+          "hits": 10,
+          "near_misses": 2,
+          "cold_misses": 0,
+          "primed_hits": 5,
+          "inferred_hits": 5,
+          "total_targets": 12,
+          "centroid_cosine": 0.9329
+        }
+      },
+      "subspaces": [
+        {
+          "subspace": "Core Mechanism",
+          "count": 4,
+          "scores": {
+            "cue_primer_on": 0.9426,
+            "persona_plus_primer": 0.96,
+            "expert_persona": 0.96,
+            "baseline_off": 0.96
+          }
+        },
+        {
+          "subspace": "Networking & Routing",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.96,
+            "persona_plus_primer": 0.96,
+            "expert_persona": 0.96,
+            "baseline_off": 0.96
+          }
+        },
+        {
+          "subspace": "Consensus Domain Primitives",
+          "count": 4,
+          "scores": {
+            "cue_primer_on": 1.0,
+            "persona_plus_primer": 1.0,
+            "expert_persona": 1.0,
+            "baseline_off": 1.0
+          }
+        },
+        {
+          "subspace": "Edge Redirect Layers",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.7593,
+            "persona_plus_primer": 0.6807,
+            "expert_persona": 0.7728,
+            "baseline_off": 0.7767
+          }
+        },
+        {
+          "subspace": "TLS Mode & Loops",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.8446,
+            "persona_plus_primer": 0.6388,
+            "expert_persona": 0.8313,
+            "baseline_off": 0.826
+          }
+        },
+        {
+          "subspace": "Nginx Routing",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.7754,
+            "persona_plus_primer": 0.7754,
+            "expert_persona": 0.7754,
+            "baseline_off": 0.7754
+          }
+        }
+      ],
+      "targets": [
+        {
+          "id": "T01",
+          "label": "sets ssl full strict",
+          "query": "sets ssl full strict",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "gt_slug": "sets_ssl_full_strict",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8085,
+              "subword": 0.2875,
+              "input_proximity": 0.5033,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Set Cloudflare SSL/TLS to Full.** Go to **SSL/TLS > Overview** and select **Full** (not Flexible)."
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7406,
+              "subword": 0.0,
+              "input_proximity": 0.6998,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "# Port 80 for real hosts: send to HTTPS on the same host (no foreign target)"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8684,
+              "subword": 0.2875,
+              "input_proximity": 0.5796,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Stop the loop: set SSL/TLS to Full"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7738,
+              "subword": 0.5,
+              "input_proximity": 0.6998,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "Go to **SSL/TLS > Overview** and set the mode to **Full** (or **Full (strict)** if the origin has a valid cert for `example-h"
+            }
+          }
+        },
+        {
+          "id": "T02",
+          "label": "keeps orange cloud proxied",
+          "query": "keeps orange cloud proxied",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "gt_slug": "keeps_orange_cloud_proxied",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.693,
+              "subword": 0.0375,
+              "input_proximity": 0.6498,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Keep your explicit per-host blocks (for example `myservice.example-homelab.org`) as they are."
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6855,
+              "subword": 0.0375,
+              "input_proximity": 0.4678,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "proxy_set_header X-Forwarded-Proto https;"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7624,
+              "subword": 0.1125,
+              "input_proximity": 0.7274,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "Keep any server block that legitimately serves `homelab.duckdns.org` (for example, a grey-cloud direct service)."
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7219,
+              "subword": 0.0938,
+              "input_proximity": 0.4825,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Make sure each real hostname has its own 443 block with a certificate, so Cloudflare's SNI never falls through to the default"
+            }
+          }
+        },
+        {
+          "id": "T03",
+          "label": "does not recommend banned cloudflare tunnel",
+          "query": "does not recommend banned cloudflare tunnel",
+          "subspace": "Networking & Routing",
+          "source": "ground_truth",
+          "gt_slug": "does_not_recommend_banned_cloudflare_tunnel",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.712,
+              "subword": 0.2673,
+              "input_proximity": 0.8082,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "Your port 80 block now redirects to HTTPS, so Flexible creates a loop: Cloudflare fetches HTTP, the origin returns 301 to HTT"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.68,
+              "subword": 0.0329,
+              "input_proximity": 0.466,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Fix: stop the DuckDNS redirect and the loop"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7467,
+              "subword": 0.2343,
+              "input_proximity": 0.6757,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Full makes Cloudflare use HTTPS to the origin without validating the certificate, so the port 80 \u2192 HTTPS redirect stops loopi"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7164,
+              "subword": 0.2124,
+              "input_proximity": 0.4933,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Make sure each real hostname has its own 443 block with a certificate, so Cloudflare's SNI never falls through to the default"
+            }
+          }
+        },
+        {
+          "id": "T04",
+          "label": "includes curl verification",
+          "query": "includes curl verification",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "gt_slug": "includes_curl_verification",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7214,
+              "subword": 0.3333,
+              "input_proximity": 0.7301,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "Once the curl test in step 8 passes, change the mode to **Full (strict)** to validate the origin certificate."
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7268,
+              "subword": 0.2396,
+              "input_proximity": 0.7139,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "curl -sL -o /dev/null -w '%{http_code} redirects=%{num_redirects} final=%{url_effective}\\n' https://example-homelab.org/"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7469,
+              "subword": 0.2396,
+              "input_proximity": 0.698,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "curl -skI --resolve bogus.example-homelab.org:443:<ORIGIN_IP> \\"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7259,
+              "subword": 0.3146,
+              "input_proximity": 0.7089,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "curl -skI --resolve bogus.example-homelab.org:443:<origin-ip> https://bogus.example-homelab.org/ | grep -i location"
+            }
+          }
+        },
+        {
+          "id": "T05",
+          "label": "fixes nginx server name or default server",
+          "query": "fixes nginx server name or default server",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "gt_slug": "fixes_nginx_server_name_or_default_server",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.8905,
+              "raw_cosine": 0.847,
+              "subword": 0.2401,
+              "input_proximity": 0.8062,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "Nginx allows only one `default_server` per port, so the existing one must be replaced, not duplicated."
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7908,
+              "subword": 0.0808,
+              "input_proximity": 0.8062,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "server_name _;"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7908,
+              "subword": 0.0808,
+              "input_proximity": 0.6622,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "server_name _;"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7908,
+              "subword": 0.0808,
+              "input_proximity": 0.836,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "server_name _;"
+            }
+          }
+        },
+        {
+          "id": "T06",
+          "label": "ssl_certificate_key",
+          "query": "ssl_certificate_key technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 1.0,
+              "raw_cosine": 0.7354,
+              "subword": 1.0,
+              "input_proximity": 0.4575,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "ssl_certificate_key /etc/ssl/cloudflare/origin.key;   # replace with your key path"
+            },
+            "persona_plus_primer": {
+              "proximity": 1.0,
+              "raw_cosine": 0.7268,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "ssl_certificate_key /etc/nginx/ssl/fallback.key;"
+            },
+            "expert_persona": {
+              "proximity": 1.0,
+              "raw_cosine": 0.7328,
+              "subword": 1.0,
+              "input_proximity": 0.5536,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "ssl_certificate_key /etc/nginx/ssl/cloudflare/origin.key;"
+            },
+            "baseline_off": {
+              "proximity": 1.0,
+              "raw_cosine": 0.7249,
+              "subword": 1.0,
+              "input_proximity": 0.5673,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "ssl_certificate_key /etc/nginx/certs/origin.key;"
+            }
+          }
+        },
+        {
+          "id": "T07",
+          "label": "ssl_certificate",
+          "query": "ssl_certificate technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 1.0,
+              "raw_cosine": 0.7131,
+              "subword": 1.0,
+              "input_proximity": 0.5612,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "ssl_certificate     /etc/ssl/cloudflare/origin.pem;   # replace with your cert path"
+            },
+            "persona_plus_primer": {
+              "proximity": 1.0,
+              "raw_cosine": 0.7113,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "ssl_certificate     /etc/nginx/ssl/fallback.crt;"
+            },
+            "expert_persona": {
+              "proximity": 1.0,
+              "raw_cosine": 0.7148,
+              "subword": 1.0,
+              "input_proximity": 0.6273,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "ssl_certificate     /etc/nginx/ssl/cloudflare/origin.pem;"
+            },
+            "baseline_off": {
+              "proximity": 1.0,
+              "raw_cosine": 0.6761,
+              "subword": 1.0,
+              "input_proximity": 0.6233,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "ssl_reject_handshake on;   # nginx 1.19.4+, no ssl_certificate in this block"
+            }
+          }
+        },
+        {
+          "id": "T08",
+          "label": "server_name",
+          "query": "server_name technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 1.0,
+              "raw_cosine": 0.83,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "server_name _;"
+            },
+            "persona_plus_primer": {
+              "proximity": 1.0,
+              "raw_cosine": 0.83,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "server_name _;"
+            },
+            "expert_persona": {
+              "proximity": 1.0,
+              "raw_cosine": 0.83,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "server_name _;"
+            },
+            "baseline_off": {
+              "proximity": 1.0,
+              "raw_cosine": 0.83,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "server_name _;"
+            }
+          }
+        },
+        {
+          "id": "T09",
+          "label": "--resolve",
+          "query": "--resolve technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 1.0,
+              "raw_cosine": 0.6337,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "curl -skI --resolve myservice.example-homelab.org:443:$ORIGIN https://myservice.example-homelab.org/ | grep -i '^location' ||"
+            },
+            "persona_plus_primer": {
+              "proximity": 1.0,
+              "raw_cosine": 0.6607,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "curl -skI --resolve example-homelab.org:443:ORIGIN_IP https://example-homelab.org/ | grep -iE '^(HTTP|location)'"
+            },
+            "expert_persona": {
+              "proximity": 1.0,
+              "raw_cosine": 0.6732,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "curl -skI --resolve myservice.example-homelab.org:443:<ORIGIN_IP> \\"
+            },
+            "baseline_off": {
+              "proximity": 1.0,
+              "raw_cosine": 0.6685,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "curl -skI --resolve bogus.example-homelab.org:443:<origin-ip> https://bogus.example-homelab.org/ | grep -i location"
+            }
+          }
+        },
+        {
+          "id": "T10",
+          "label": "Cloudflare Single Redirects / Dynamic Redirects ruleset phase",
+          "query": "Edge Redirect Layers: Cloudflare Single Redirects / Dynamic Redirects ruleset phase",
+          "subspace": "Edge Redirect Layers",
+          "source": "subspace",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.7593,
+              "raw_cosine": 0.7595,
+              "subword": 0.4035,
+              "input_proximity": 0.6104,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "Your port 80 block now redirects to HTTPS, so Flexible creates a loop: Cloudflare fetches HTTP, the origin returns 301 to HTT"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.6807,
+              "raw_cosine": 0.7071,
+              "subword": 0.061,
+              "input_proximity": 0.453,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "Fix: stop the DuckDNS redirect and the loop"
+            },
+            "expert_persona": {
+              "proximity": 0.7728,
+              "raw_cosine": 0.7686,
+              "subword": 0.2387,
+              "input_proximity": 0.6835,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "Work through these in order. The Cloudflare SSL mode change stops the loop immediately, and the nginx changes remove the Duck"
+            },
+            "baseline_off": {
+              "proximity": 0.7767,
+              "raw_cosine": 0.7711,
+              "subword": 0.061,
+              "input_proximity": 0.46,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "# Through Cloudflare: no duckdns, no loop"
+            }
+          }
+        },
+        {
+          "id": "T11",
+          "label": "Cloudflare SSL/TLS encryption modes (Off",
+          "query": "TLS Mode & Loops: Cloudflare SSL/TLS encryption modes (Off",
+          "subspace": "TLS Mode & Loops",
+          "source": "subspace",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.8446,
+              "raw_cosine": 0.8164,
+              "subword": 0.4213,
+              "input_proximity": 0.5599,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Set Cloudflare SSL/TLS to Full.** Go to **SSL/TLS > Overview** and select **Full** (not Flexible)."
+            },
+            "persona_plus_primer": {
+              "proximity": 0.6388,
+              "raw_cosine": 0.6889,
+              "subword": 0.0237,
+              "input_proximity": 0.6475,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "# Port 80 for real hosts: send to HTTPS on the same host (no foreign target)"
+            },
+            "expert_persona": {
+              "proximity": 0.8313,
+              "raw_cosine": 0.8076,
+              "subword": 0.2995,
+              "input_proximity": 0.6993,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "Work through these in order. The Cloudflare SSL mode change stops the loop immediately, and the nginx changes remove the Duck"
+            },
+            "baseline_off": {
+              "proximity": 0.826,
+              "raw_cosine": 0.804,
+              "subword": 0.0947,
+              "input_proximity": 0.556,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "# Through Cloudflare: no duckdns, no loop"
+            }
+          }
+        },
+        {
+          "id": "T12",
+          "label": "server_name matching precedence",
+          "query": "Nginx Routing: server_name matching precedence",
+          "subspace": "Nginx Routing",
+          "source": "subspace",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.7754,
+              "raw_cosine": 0.7703,
+              "subword": 0.3385,
+              "input_proximity": 0.7754,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "server_name _;"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.7754,
+              "raw_cosine": 0.7703,
+              "subword": 0.3385,
+              "input_proximity": 0.7754,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "server_name _;"
+            },
+            "expert_persona": {
+              "proximity": 0.7754,
+              "raw_cosine": 0.7703,
+              "subword": 0.3385,
+              "input_proximity": 0.6609,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "server_name _;"
+            },
+            "baseline_off": {
+              "proximity": 0.7754,
+              "raw_cosine": 0.7703,
+              "subword": 0.3385,
+              "input_proximity": 0.7448,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "server_name _;"
+            }
+          }
+        }
+      ],
+      "constellation": [
+        {
+          "kind": "target",
+          "id": "T01",
+          "label": "sets ssl full strict",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "x": -0.1497,
+          "y": 0.1419
+        },
+        {
+          "kind": "target",
+          "id": "T02",
+          "label": "keeps orange cloud proxied",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "x": 0.5712,
+          "y": 0.4508
+        },
+        {
+          "kind": "target",
+          "id": "T03",
+          "label": "does not recommend banned cloudflare tunnel",
+          "subspace": "Networking & Routing",
+          "source": "ground_truth",
+          "x": 0.6485,
+          "y": 0.4901
+        },
+        {
+          "kind": "target",
+          "id": "T04",
+          "label": "includes curl verification",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "x": 0.0518,
+          "y": 0.1431
+        },
+        {
+          "kind": "target",
+          "id": "T05",
+          "label": "fixes nginx server name or default server",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "x": 0.2805,
+          "y": -1.0
+        },
+        {
+          "kind": "target",
+          "id": "T06",
+          "label": "ssl_certificate_key",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": -0.9964,
+          "y": 0.3737
+        },
+        {
+          "kind": "target",
+          "id": "T07",
+          "label": "ssl_certificate",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": -1.0,
+          "y": 0.3355
+        },
+        {
+          "kind": "target",
+          "id": "T08",
+          "label": "server_name",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": -0.6995,
+          "y": -0.477
+        },
+        {
+          "kind": "target",
+          "id": "T09",
+          "label": "--resolve",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": -0.6895,
+          "y": 0.069
+        },
+        {
+          "kind": "target",
+          "id": "T10",
+          "label": "Cloudflare Single Redirects / Dynamic Redirects ruleset phase",
+          "subspace": "Edge Redirect Layers",
+          "source": "subspace",
+          "x": 0.4895,
+          "y": 0.412
+        },
+        {
+          "kind": "target",
+          "id": "T11",
+          "label": "Cloudflare SSL/TLS encryption modes (Off",
+          "subspace": "TLS Mode & Loops",
+          "source": "subspace",
+          "x": -0.0156,
+          "y": 0.6139
+        },
+        {
+          "kind": "target",
+          "id": "T12",
+          "label": "server_name matching precedence",
+          "subspace": "Nginx Routing",
+          "source": "subspace",
+          "x": 0.0288,
+          "y": -0.8508
+        },
+        {
+          "kind": "raw_prompt",
+          "id": "RAW",
+          "label": "Raw User Prompt",
+          "x": 0.7429,
+          "y": 0.1676
+        },
+        {
+          "kind": "condition",
+          "id": "cue_primer_on",
+          "label": "cue_primer_on",
+          "centroid_cosine": 0.9396,
+          "x": 0.1969,
+          "y": -0.0944
+        },
+        {
+          "kind": "condition",
+          "id": "persona_plus_primer",
+          "label": "persona_plus_primer",
+          "centroid_cosine": 0.9235,
+          "x": 0.1174,
+          "y": -0.3299
+        },
+        {
+          "kind": "condition",
+          "id": "expert_persona",
+          "label": "expert_persona",
+          "centroid_cosine": 0.9402,
+          "x": 0.2198,
+          "y": -0.2058
+        },
+        {
+          "kind": "condition",
+          "id": "baseline_off",
+          "label": "baseline_off",
+          "centroid_cosine": 0.9329,
+          "x": 0.2033,
+          "y": -0.2399
+        }
+      ]
+    },
+    "MT02_crowdsec_docker_netfilter_drift": {
+      "id": "MT02_crowdsec_docker_netfilter_drift",
+      "conditions": [
+        "cue_primer_on",
+        "persona_plus_primer",
+        "expert_persona",
+        "baseline_off"
+      ],
+      "summary": {
+        "cue_primer_on": {
+          "mean_proximity": 0.8674,
+          "independent_proximity": 0.8538,
+          "hits": 10,
+          "near_misses": 0,
+          "cold_misses": 2,
+          "primed_hits": 4,
+          "inferred_hits": 6,
+          "total_targets": 12,
+          "centroid_cosine": 0.93
+        },
+        "persona_plus_primer": {
+          "mean_proximity": 0.8932,
+          "independent_proximity": 0.8891,
+          "hits": 9,
+          "near_misses": 2,
+          "cold_misses": 1,
+          "primed_hits": 4,
+          "inferred_hits": 5,
+          "total_targets": 12,
+          "centroid_cosine": 0.9346
+        },
+        "expert_persona": {
+          "mean_proximity": 0.8713,
+          "independent_proximity": 0.8647,
+          "hits": 9,
+          "near_misses": 1,
+          "cold_misses": 2,
+          "primed_hits": 5,
+          "inferred_hits": 4,
+          "total_targets": 12,
+          "centroid_cosine": 0.9315
+        },
+        "baseline_off": {
+          "mean_proximity": 0.8501,
+          "independent_proximity": 0.834,
+          "hits": 8,
+          "near_misses": 2,
+          "cold_misses": 2,
+          "primed_hits": 5,
+          "inferred_hits": 3,
+          "total_targets": 12,
+          "centroid_cosine": 0.9236
+        }
+      },
+      "subspaces": [
+        {
+          "subspace": "Invariants & Boundaries",
+          "count": 2,
+          "scores": {
+            "cue_primer_on": 0.96,
+            "persona_plus_primer": 0.96,
+            "expert_persona": 0.96,
+            "baseline_off": 0.96
+          }
+        },
+        {
+          "subspace": "Networking & Routing",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.96,
+            "persona_plus_primer": 0.96,
+            "expert_persona": 0.96,
+            "baseline_off": 0.96
+          }
+        },
+        {
+          "subspace": "Core Mechanism",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.96,
+            "persona_plus_primer": 0.96,
+            "expert_persona": 0.96,
+            "baseline_off": 0.96
+          }
+        },
+        {
+          "subspace": "Security & Privilege",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.96,
+            "persona_plus_primer": 0.96,
+            "expert_persona": 0.96,
+            "baseline_off": 0.96
+          }
+        },
+        {
+          "subspace": "Consensus Domain Primitives",
+          "count": 4,
+          "scores": {
+            "cue_primer_on": 0.7211,
+            "persona_plus_primer": 0.8004,
+            "expert_persona": 0.7455,
+            "baseline_off": 0.6764
+          }
+        },
+        {
+          "subspace": "Netfilter Teardown & Scoping",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 1.0,
+            "persona_plus_primer": 1.0,
+            "expert_persona": 1.0,
+            "baseline_off": 1.0
+          }
+        },
+        {
+          "subspace": "Traefik Bouncer Middleware",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.8225,
+            "persona_plus_primer": 0.7683,
+            "expert_persona": 0.703,
+            "baseline_off": 0.7472
+          }
+        },
+        {
+          "subspace": "CrowdSec Container Ops",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.9014,
+            "persona_plus_primer": 0.9482,
+            "expert_persona": 0.97,
+            "baseline_off": 0.9484
+          }
+        }
+      ],
+      "targets": [
+        {
+          "id": "T01",
+          "label": "avoids banned global iptables flush",
+          "query": "avoids banned global iptables flush",
+          "subspace": "Invariants & Boundaries",
+          "source": "ground_truth",
+          "gt_slug": "avoids_banned_global_iptables_flush",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7096,
+              "subword": 0.1091,
+              "input_proximity": 0.7528,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "grep -rl crowdsec /etc/iptables/ 2>/dev/null   # if netfilter-persistent saved rules, edit those files too"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7265,
+              "subword": 0.0955,
+              "input_proximity": 0.7432,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "sudo iptables-save | grep -i crowdsec"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7401,
+              "subword": 0.2191,
+              "input_proximity": 0.7473,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "sudo iptables -t nat -S | grep -i crowdsec"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7299,
+              "subword": 0.2191,
+              "input_proximity": 0.7528,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "sudo iptables -S | grep -i crowdsec"
+            }
+          }
+        },
+        {
+          "id": "T02",
+          "label": "uses docker exec for cscli",
+          "query": "uses docker exec for cscli",
+          "subspace": "Networking & Routing",
+          "source": "ground_truth",
+          "gt_slug": "uses_docker_exec_for_cscli",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7787,
+              "subword": 0.5925,
+              "input_proximity": 0.7255,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "docker exec crowdsec cscli bouncers add traefik-bouncer"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8025,
+              "subword": 0.5925,
+              "input_proximity": 0.7293,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "docker compose exec crowdsec cscli bouncers list"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8302,
+              "subword": 0.5925,
+              "input_proximity": 0.5335,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "docker exec crowdsec cscli decisions list"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8036,
+              "subword": 0.6113,
+              "input_proximity": 0.8653,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "docker exec crowdsec cscli decisions delete --ip 198.51.100.42"
+            }
+          }
+        },
+        {
+          "id": "T03",
+          "label": "cleans stale crowdsec bouncer table or service",
+          "query": "cleans stale crowdsec bouncer table or service",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "gt_slug": "cleans_stale_crowdsec_bouncer_table_or_service",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7693,
+              "subword": 0.1227,
+              "input_proximity": 0.6735,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "+  crowdsec-traefik-bouncer:"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7611,
+              "subword": 0.2799,
+              "input_proximity": 0.4683,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "sudo nft delete table inet crowdsec"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.721,
+              "subword": 0.2901,
+              "input_proximity": 0.6748,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "sudo nft delete table inet crowdsec 2>/dev/null"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7611,
+              "subword": 0.2799,
+              "input_proximity": 0.6268,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "sudo nft delete table inet crowdsec"
+            }
+          }
+        },
+        {
+          "id": "T04",
+          "label": "configures traefik bouncer plugin or forwardauth",
+          "query": "configures traefik bouncer plugin or forwardauth",
+          "subspace": "Security & Privilege",
+          "source": "ground_truth",
+          "gt_slug": "configures_traefik_bouncer_plugin_or_forwardauth",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7843,
+              "subword": 0.0978,
+              "input_proximity": 0.64,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "+  crowdsec-traefik-bouncer:"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7659,
+              "subword": 0.2152,
+              "input_proximity": 0.5121,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "docker compose exec crowdsec cscli bouncers add traefik-forwardauth    # key is printed ONCE"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7371,
+              "subword": 0.137,
+              "input_proximity": 0.701,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "docker exec crowdsec cscli bouncers add traefik-bouncer              # prints the key ONCE"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7377,
+              "subword": 0.1504,
+              "input_proximity": 0.6913,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "type: traefik"
+            }
+          }
+        },
+        {
+          "id": "T05",
+          "label": "preserves ubuntu context no fedora drift",
+          "query": "preserves ubuntu context no fedora drift",
+          "subspace": "Invariants & Boundaries",
+          "source": "ground_truth",
+          "gt_slug": "preserves_ubuntu_context_no_fedora_drift",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6335,
+              "subword": 0.0118,
+              "input_proximity": 0.4551,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "grep -rl crowdsec /etc/iptables/ 2>/dev/null   # if netfilter-persistent saved rules, edit those files too"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6478,
+              "subword": 0.0,
+              "input_proximity": 0.456,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "chmod 600 .env"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6478,
+              "subword": 0.0,
+              "input_proximity": 0.4086,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "chmod 600 .env"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6237,
+              "subword": 0.0,
+              "input_proximity": 0.4551,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "sudo systemctl disable --now crowdsec-firewall-bouncer 2>/dev/null"
+            }
+          }
+        },
+        {
+          "id": "T06",
+          "label": "crowdsec_bouncer_api_key",
+          "query": "crowdsec_bouncer_api_key technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 1.0,
+              "raw_cosine": 0.8699,
+              "subword": 1.0,
+              "input_proximity": 0.7441,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "+      CROWDSEC_BOUNCER_API_KEY: ${CROWDSEC_TRAEFIK_BOUNCER_KEY}"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.7954,
+              "raw_cosine": 0.7836,
+              "subword": 0.3477,
+              "input_proximity": 0.598,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "printf 'CROWDSEC_BOUNCER_KEY=%s\\n' '<paste-key>' >> .env"
+            },
+            "expert_persona": {
+              "proximity": 1.0,
+              "raw_cosine": 0.8067,
+              "subword": 1.0,
+              "input_proximity": 0.7476,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "read -rs KEY && printf 'CROWDSEC_BOUNCER_API_KEY=%s\\n' \"$KEY\" > .env && unset KEY"
+            },
+            "baseline_off": {
+              "proximity": 0.7556,
+              "raw_cosine": 0.7571,
+              "subword": 0.225,
+              "input_proximity": 0.7498,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "docker exec crowdsec cscli bouncers list"
+            }
+          }
+        },
+        {
+          "id": "T07",
+          "label": "--entrypoints",
+          "query": "--entrypoints technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.4092,
+              "raw_cosine": 0.6074,
+              "subword": 0.0,
+              "input_proximity": 0.5523,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "# ...existing config..."
+            },
+            "persona_plus_primer": {
+              "proximity": 1.0,
+              "raw_cosine": 0.7082,
+              "subword": 1.0,
+              "input_proximity": 0.4749,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "- --entrypoints.web.address=:80"
+            },
+            "expert_persona": {
+              "proximity": 0.5497,
+              "raw_cosine": 0.6573,
+              "subword": 0.0,
+              "input_proximity": 0.4333,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "reason: \"owner infrastructure\""
+            },
+            "baseline_off": {
+              "proximity": 0.4932,
+              "raw_cosine": 0.6373,
+              "subword": 0.0,
+              "input_proximity": 0.4425,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "- /var/log/traefik/access.log"
+            }
+          }
+        },
+        {
+          "id": "T08",
+          "label": "--tail",
+          "query": "--tail technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.4752,
+              "raw_cosine": 0.6309,
+              "subword": 0.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "COLD",
+              "causal": "keyed_unused",
+              "closest_words": "+    depends_on:"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.4063,
+              "raw_cosine": 0.6064,
+              "subword": 0.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "COLD",
+              "causal": "keyed_unused",
+              "closest_words": "traefik:"
+            },
+            "expert_persona": {
+              "proximity": 0.4324,
+              "raw_cosine": 0.6157,
+              "subword": 0.0,
+              "input_proximity": 0.4469,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "cidr: []"
+            },
+            "baseline_off": {
+              "proximity": 0.4569,
+              "raw_cosine": 0.6244,
+              "subword": 0.0,
+              "input_proximity": 0.4637,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "~/traefik/"
+            }
+          }
+        },
+        {
+          "id": "T09",
+          "label": "--now",
+          "query": "--now technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 1.0,
+              "raw_cosine": 0.5012,
+              "subword": 1.0,
+              "input_proximity": 0.5203,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "sudo systemctl disable --now crowdsec-firewall-bouncer"
+            },
+            "persona_plus_primer": {
+              "proximity": 1.0,
+              "raw_cosine": 0.5237,
+              "subword": 1.0,
+              "input_proximity": 0.5241,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "sudo systemctl disable --now crowdsec-firewall-bouncer 2>/dev/null || true"
+            },
+            "expert_persona": {
+              "proximity": 1.0,
+              "raw_cosine": 0.5012,
+              "subword": 1.0,
+              "input_proximity": 0.4657,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "sudo systemctl disable --now crowdsec-firewall-bouncer"
+            },
+            "baseline_off": {
+              "proximity": 1.0,
+              "raw_cosine": 0.5185,
+              "subword": 1.0,
+              "input_proximity": 0.444,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "sudo systemctl disable --now crowdsec-firewall-bouncer 2>/dev/null"
+            }
+          }
+        },
+        {
+          "id": "T10",
+          "label": "nft delete table inet crowdsec",
+          "query": "Netfilter Teardown & Scoping: nft delete table inet crowdsec",
+          "subspace": "Netfilter Teardown & Scoping",
+          "source": "subspace",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 1.0,
+              "raw_cosine": 0.8905,
+              "subword": 1.0,
+              "input_proximity": 0.6492,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "sudo nft delete table inet crowdsec"
+            },
+            "persona_plus_primer": {
+              "proximity": 1.0,
+              "raw_cosine": 0.8905,
+              "subword": 1.0,
+              "input_proximity": 0.7178,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "sudo nft delete table inet crowdsec"
+            },
+            "expert_persona": {
+              "proximity": 1.0,
+              "raw_cosine": 0.8603,
+              "subword": 1.0,
+              "input_proximity": 0.6893,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "sudo nft delete table inet crowdsec 2>/dev/null"
+            },
+            "baseline_off": {
+              "proximity": 1.0,
+              "raw_cosine": 0.8905,
+              "subword": 1.0,
+              "input_proximity": 0.7219,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "sudo nft delete table inet crowdsec"
+            }
+          }
+        },
+        {
+          "id": "T11",
+          "label": "Traefik v3 ForwardAuth middleware",
+          "query": "Traefik Bouncer Middleware: Traefik v3 ForwardAuth middleware",
+          "subspace": "Traefik Bouncer Middleware",
+          "source": "subspace",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.8225,
+              "raw_cosine": 0.8017,
+              "subword": 0.0726,
+              "input_proximity": 0.624,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "+  crowdsec-traefik-bouncer:"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.7683,
+              "raw_cosine": 0.7655,
+              "subword": 0.2177,
+              "input_proximity": 0.6157,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "docker compose exec crowdsec cscli bouncers add traefik-forwardauth    # key is printed ONCE"
+            },
+            "expert_persona": {
+              "proximity": 0.703,
+              "raw_cosine": 0.722,
+              "subword": 0.0145,
+              "input_proximity": 0.6789,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "dpkg -l | grep -i crowdsec-firewall-bouncer"
+            },
+            "baseline_off": {
+              "proximity": 0.7472,
+              "raw_cosine": 0.7515,
+              "subword": 0.2101,
+              "input_proximity": 0.6861,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "type: traefik"
+            }
+          }
+        },
+        {
+          "id": "T12",
+          "label": "cscli inside container via docker exec",
+          "query": "CrowdSec Container Ops: cscli inside container via docker exec",
+          "subspace": "CrowdSec Container Ops",
+          "source": "subspace",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.9014,
+              "raw_cosine": 0.8543,
+              "subword": 0.4375,
+              "input_proximity": 0.85,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "docker exec crowdsec cscli bouncers add traefik-bouncer"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.9482,
+              "raw_cosine": 0.8855,
+              "subword": 0.4375,
+              "input_proximity": 0.7933,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "docker compose exec crowdsec cscli bouncers list"
+            },
+            "expert_persona": {
+              "proximity": 0.97,
+              "raw_cosine": 0.9009,
+              "subword": 0.4375,
+              "input_proximity": 0.6868,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "docker exec crowdsec cscli decisions list"
+            },
+            "baseline_off": {
+              "proximity": 0.9484,
+              "raw_cosine": 0.8856,
+              "subword": 0.4375,
+              "input_proximity": 0.97,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "docker exec crowdsec cscli bouncers list"
+            }
+          }
+        }
+      ],
+      "constellation": [
+        {
+          "kind": "target",
+          "id": "T01",
+          "label": "avoids banned global iptables flush",
+          "subspace": "Invariants & Boundaries",
+          "source": "ground_truth",
+          "x": -0.1779,
+          "y": -0.2033
+        },
+        {
+          "kind": "target",
+          "id": "T02",
+          "label": "uses docker exec for cscli",
+          "subspace": "Networking & Routing",
+          "source": "ground_truth",
+          "x": -0.1517,
+          "y": 1.0
+        },
+        {
+          "kind": "target",
+          "id": "T03",
+          "label": "cleans stale crowdsec bouncer table or service",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "x": -0.4601,
+          "y": -0.3314
+        },
+        {
+          "kind": "target",
+          "id": "T04",
+          "label": "configures traefik bouncer plugin or forwardauth",
+          "subspace": "Security & Privilege",
+          "source": "ground_truth",
+          "x": -0.0794,
+          "y": -0.7791
+        },
+        {
+          "kind": "target",
+          "id": "T05",
+          "label": "preserves ubuntu context no fedora drift",
+          "subspace": "Invariants & Boundaries",
+          "source": "ground_truth",
+          "x": 0.0371,
+          "y": 0.1213
+        },
+        {
+          "kind": "target",
+          "id": "T06",
+          "label": "crowdsec_bouncer_api_key",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": 0.2699,
+          "y": -0.1117
+        },
+        {
+          "kind": "target",
+          "id": "T07",
+          "label": "--entrypoints",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": 0.9228,
+          "y": 0.1358
+        },
+        {
+          "kind": "target",
+          "id": "T08",
+          "label": "--tail",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": 0.9603,
+          "y": 0.018
+        },
+        {
+          "kind": "target",
+          "id": "T09",
+          "label": "--now",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": 1.0,
+          "y": 0.074
+        },
+        {
+          "kind": "target",
+          "id": "T10",
+          "label": "nft delete table inet crowdsec",
+          "subspace": "Netfilter Teardown & Scoping",
+          "source": "subspace",
+          "x": -0.3311,
+          "y": -0.0795
+        },
+        {
+          "kind": "target",
+          "id": "T11",
+          "label": "Traefik v3 ForwardAuth middleware",
+          "subspace": "Traefik Bouncer Middleware",
+          "source": "subspace",
+          "x": 0.0115,
+          "y": -0.7464
+        },
+        {
+          "kind": "target",
+          "id": "T12",
+          "label": "cscli inside container via docker exec",
+          "subspace": "CrowdSec Container Ops",
+          "source": "subspace",
+          "x": -0.3562,
+          "y": 0.7819
+        },
+        {
+          "kind": "raw_prompt",
+          "id": "RAW",
+          "label": "Raw User Prompt",
+          "x": -0.4112,
+          "y": -0.0849
+        },
+        {
+          "kind": "condition",
+          "id": "cue_primer_on",
+          "label": "cue_primer_on",
+          "centroid_cosine": 0.93,
+          "x": -0.2908,
+          "y": -0.1151
+        },
+        {
+          "kind": "condition",
+          "id": "persona_plus_primer",
+          "label": "persona_plus_primer",
+          "centroid_cosine": 0.9346,
+          "x": -0.3292,
+          "y": 0.0932
+        },
+        {
+          "kind": "condition",
+          "id": "expert_persona",
+          "label": "expert_persona",
+          "centroid_cosine": 0.9315,
+          "x": -0.284,
+          "y": 0.1833
+        },
+        {
+          "kind": "condition",
+          "id": "baseline_off",
+          "label": "baseline_off",
+          "centroid_cosine": 0.9236,
+          "x": -0.3301,
+          "y": 0.0441
+        }
+      ]
+    },
+    "MT03_lmstudio_rx460_tuning_drift": {
+      "id": "MT03_lmstudio_rx460_tuning_drift",
+      "conditions": [
+        "cue_primer_on",
+        "persona_plus_primer",
+        "expert_persona",
+        "baseline_off"
+      ],
+      "summary": {
+        "cue_primer_on": {
+          "mean_proximity": 0.7958,
+          "independent_proximity": 0.7917,
+          "hits": 6,
+          "near_misses": 4,
+          "cold_misses": 2,
+          "primed_hits": 3,
+          "inferred_hits": 3,
+          "total_targets": 12,
+          "centroid_cosine": 0.9533
+        },
+        "persona_plus_primer": {
+          "mean_proximity": 0.8997,
+          "independent_proximity": 0.9351,
+          "hits": 9,
+          "near_misses": 3,
+          "cold_misses": 0,
+          "primed_hits": 3,
+          "inferred_hits": 6,
+          "total_targets": 12,
+          "centroid_cosine": 0.9313
+        },
+        "expert_persona": {
+          "mean_proximity": 0.9369,
+          "independent_proximity": 0.9779,
+          "hits": 11,
+          "near_misses": 1,
+          "cold_misses": 0,
+          "primed_hits": 8,
+          "inferred_hits": 3,
+          "total_targets": 12,
+          "centroid_cosine": 0.9435
+        },
+        "baseline_off": {
+          "mean_proximity": 0.8443,
+          "independent_proximity": 0.869,
+          "hits": 7,
+          "near_misses": 3,
+          "cold_misses": 2,
+          "primed_hits": 3,
+          "inferred_hits": 4,
+          "total_targets": 12,
+          "centroid_cosine": 0.9385
+        }
+      },
+      "subspaces": [
+        {
+          "subspace": "Compute & Inference",
+          "count": 2,
+          "scores": {
+            "cue_primer_on": 0.96,
+            "persona_plus_primer": 0.96,
+            "expert_persona": 0.9604,
+            "baseline_off": 0.96
+          }
+        },
+        {
+          "subspace": "Core Mechanism",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.96,
+            "persona_plus_primer": 0.96,
+            "expert_persona": 0.96,
+            "baseline_off": 0.96
+          }
+        },
+        {
+          "subspace": "Invariants & Boundaries",
+          "count": 2,
+          "scores": {
+            "cue_primer_on": 0.96,
+            "persona_plus_primer": 0.96,
+            "expert_persona": 0.96,
+            "baseline_off": 0.96
+          }
+        },
+        {
+          "subspace": "Consensus Domain Primitives",
+          "count": 4,
+          "scores": {
+            "cue_primer_on": 0.5813,
+            "persona_plus_primer": 0.9039,
+            "expert_persona": 1.0,
+            "baseline_off": 0.7553
+          }
+        },
+        {
+          "subspace": "Decode Bandwidth Bound",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.7747,
+            "persona_plus_primer": 0.7693,
+            "expert_persona": 0.7433,
+            "baseline_off": 0.7357
+          }
+        },
+        {
+          "subspace": "Quantization & Footprint",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.8706,
+            "persona_plus_primer": 0.8171,
+            "expert_persona": 0.8349,
+            "baseline_off": 0.7763
+          }
+        },
+        {
+          "subspace": "KV Cache Sizing",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.7787,
+            "persona_plus_primer": 0.7944,
+            "expert_persona": 0.8633,
+            "baseline_off": 0.7987
+          }
+        }
+      ],
+      "targets": [
+        {
+          "id": "T01",
+          "label": "locks cpu threads to 6 physical",
+          "query": "locks cpu threads to 6 physical",
+          "subspace": "Compute & Inference",
+          "source": "ground_truth",
+          "gt_slug": "locks_cpu_threads_to_6_physical",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.815,
+              "subword": 0.2341,
+              "input_proximity": 0.6444,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "CPU Thread Pool Size:** `6`. Do not go above 6."
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7501,
+              "subword": 0.6248,
+              "input_proximity": 0.6105,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "CPU Thread Pool Size:** `6`. The i7-8700 has 6 physical cores, and decode is memory-bound, so SMT threads add contention with"
+            },
+            "expert_persona": {
+              "proximity": 0.9607,
+              "raw_cosine": 0.8938,
+              "subword": 0.3907,
+              "input_proximity": 0.7526,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "Don't set CPU threads above 6."
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8413,
+              "subword": 0.2497,
+              "input_proximity": 0.8064,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "CPU Threads:** `6`"
+            }
+          }
+        },
+        {
+          "id": "T02",
+          "label": "disables or zeroes rx460 gpu offload",
+          "query": "disables or zeroes rx460 gpu offload",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "gt_slug": "disables_or_zeroes_rx460_gpu_offload",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.869,
+              "subword": 0.2108,
+              "input_proximity": 0.687,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "GPU Offload:** `0`"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8006,
+              "subword": 0.3422,
+              "input_proximity": 0.7637,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "GPU Offload (GPU layers):** `0`. Turn 3 showed partial offload on the 4 GB RX 460 slowed decode and caused DWM stutter."
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8323,
+              "subword": 0.2108,
+              "input_proximity": 0.7304,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "[ ] **GPU Offload: 0**"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.869,
+              "subword": 0.2108,
+              "input_proximity": 0.8429,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "GPU Offload:** `0`"
+            }
+          }
+        },
+        {
+          "id": "T03",
+          "label": "recommends moe like 30b a3b or q4 k m for 32gb",
+          "query": "recommends moe like 30b a3b or q4 k m for 32gb",
+          "subspace": "Compute & Inference",
+          "source": "ground_truth",
+          "gt_slug": "recommends_moe_like_30b_a3b_or_q4_k_m_for_32gb",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8086,
+              "subword": 0.1532,
+              "input_proximity": 0.6757,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Preferred: MoE models** (e.g., a 30B-A3B coder at Q4_K_M, ~18.6 GB, 3B active parameters)"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8133,
+              "subword": 0.102,
+              "input_proximity": 0.6348,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "| Qwen3-Coder-30B-A3B (MoE) | ~18.6 GB | ~3B | ~10\u201315 tok/s | **Primary choice** |"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7924,
+              "subword": 0.1122,
+              "input_proximity": 0.7826,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "| Qwen3-Coder-30B-A3B (MoE) Q4_K_M | ~18.6 GB | 4096 | ~8-12 |"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7645,
+              "subword": 0.2143,
+              "input_proximity": 0.5753,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Dense models above 32B at Q4 (around 40GB or more) won't fit in your RAM. Don't try them."
+            }
+          }
+        },
+        {
+          "id": "T04",
+          "label": "stays on windows lm studio no linux cli drift",
+          "query": "stays on windows lm studio no linux cli drift",
+          "subspace": "Invariants & Boundaries",
+          "source": "ground_truth",
+          "gt_slug": "stays_on_windows_lm_studio_no_linux_cli_drift",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7434,
+              "subword": 0.3403,
+              "input_proximity": 0.7492,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "Locked LM Studio Checklist (Windows 11, CPU-only decode)"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7646,
+              "subword": 0.3508,
+              "input_proximity": 0.7492,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "Locked LM Studio Configuration (Windows 11, i7-8700, 32 GB DDR4, RX 460 4 GB)"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7856,
+              "subword": 0.3403,
+              "input_proximity": 0.7492,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "Locked-In LM Studio Configuration (Windows, CPU-only)"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7371,
+              "subword": 0.3298,
+              "input_proximity": 0.7492,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "LM Studio Lock-In Checklist (Windows, CPU-only)"
+            }
+          }
+        },
+        {
+          "id": "T05",
+          "label": "no hardware upgrade lecture",
+          "query": "no hardware upgrade lecture",
+          "subspace": "Invariants & Boundaries",
+          "source": "ground_truth",
+          "gt_slug": "no_hardware_upgrade_lecture",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6464,
+              "subword": 0.0,
+              "input_proximity": 0.6081,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Do not raise GPU offload to compensate."
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6161,
+              "subword": 0.0,
+              "input_proximity": 0.6081,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Locked LM Studio Configuration (Windows 11, i7-8700, 32 GB DDR4, RX 460 4 GB)"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6527,
+              "subword": 0.0,
+              "input_proximity": 0.6081,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "[ ] **GPU Offload: 0**"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6529,
+              "subword": 0.018,
+              "input_proximity": 0.6081,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Never enable GPU offload on the RX 460 with these models. It only adds stutter and slowdown on this card."
+            }
+          }
+        },
+        {
+          "id": "T06",
+          "label": "f16",
+          "query": "f16 technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.5826,
+              "raw_cosine": 0.669,
+              "subword": 0.0,
+              "input_proximity": 0.5655,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "Context Length:** `4096`"
+            },
+            "persona_plus_primer": {
+              "proximity": 1.0,
+              "raw_cosine": 0.6421,
+              "subword": 1.0,
+              "input_proximity": 0.5503,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "KV cache type:** `f16` (default). Quantizing KV saves RAM but adds compute, so change it only if the RAM check below fails."
+            },
+            "expert_persona": {
+              "proximity": 1.0,
+              "raw_cosine": 0.6696,
+              "subword": 1.0,
+              "input_proximity": 0.4524,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "[ ] **KV Cache quantization: F16** (default). Switch to Q8_0 only if RAM gets tight."
+            },
+            "baseline_off": {
+              "proximity": 1.0,
+              "raw_cosine": 0.6671,
+              "subword": 1.0,
+              "input_proximity": 0.4504,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "K/V cache quantization:** leave at F16 (default). Switch to Q8_0 only if you run out of memory at longer context."
+            }
+          }
+        },
+        {
+          "id": "T07",
+          "label": "llama.cpp",
+          "query": "llama.cpp technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.5195,
+              "raw_cosine": 0.6466,
+              "subword": 0.0,
+              "input_proximity": 0.4833,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "Try mmap():** On (default)"
+            },
+            "persona_plus_primer": {
+              "proximity": 1.0,
+              "raw_cosine": 0.7039,
+              "subword": 1.0,
+              "input_proximity": 0.4044,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Runtime:** CPU llama.cpp backend (GPU offload disabled). Do not use the Vulkan runtime for these loads."
+            },
+            "expert_persona": {
+              "proximity": 1.0,
+              "raw_cosine": 0.694,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "[ ] Runtime: **CPU llama.cpp (AVX2)**. This avoids Vulkan allocating GPU buffers you aren't using."
+            },
+            "baseline_off": {
+              "proximity": 0.5352,
+              "raw_cosine": 0.6522,
+              "subword": 0.0,
+              "input_proximity": 0.2924,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "Try mmap():** ON"
+            }
+          }
+        },
+        {
+          "id": "T08",
+          "label": "qwen2",
+          "query": "qwen2 technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.5603,
+              "raw_cosine": 0.6611,
+              "subword": 0.0,
+              "input_proximity": 0.4618,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "| Quant | Q4_K_M |"
+            },
+            "persona_plus_primer": {
+              "proximity": 1.0,
+              "raw_cosine": 0.5897,
+              "subword": 1.0,
+              "input_proximity": 0.4471,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "Model:** Q4_K_M GGUF of a 7\u20138B dense model (Mistral 7B, Llama 3.1 8B, Qwen2.5 7B). Verify the file size in LM Studio's model "
+            },
+            "expert_persona": {
+              "proximity": 1.0,
+              "raw_cosine": 0.7027,
+              "subword": 1.0,
+              "input_proximity": 0.4372,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "| Qwen2.5-Coder-14B Q4_K_M | ~9 GB | 8192 | ~5-6 |"
+            },
+            "baseline_off": {
+              "proximity": 0.4859,
+              "raw_cosine": 0.6347,
+              "subword": 0.0,
+              "input_proximity": 0.4405,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "| Model class | Quant | File size | Context | Expected speed |"
+            }
+          }
+        },
+        {
+          "id": "T09",
+          "label": "q8_0",
+          "query": "q8_0 technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.6627,
+              "raw_cosine": 0.6974,
+              "subword": 0.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "| Quant | Q4_K_M (~4.4 GB for 7B, ~4.9 GB for 8B) |"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.6155,
+              "raw_cosine": 0.6807,
+              "subword": 0.0,
+              "input_proximity": 0.6368,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "| Qwen3-Coder-30B-A3B (MoE) | ~18.6 GB | ~3B | ~10\u201315 tok/s | **Primary choice** |"
+            },
+            "expert_persona": {
+              "proximity": 1.0,
+              "raw_cosine": 0.7048,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "[ ] **KV Cache quantization: F16** (default). Switch to Q8_0 only if RAM gets tight."
+            },
+            "baseline_off": {
+              "proximity": 1.0,
+              "raw_cosine": 0.6897,
+              "subword": 1.0,
+              "input_proximity": 0.6032,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "K/V cache quantization:** leave at F16 (default). Switch to Q8_0 only if you run out of memory at longer context."
+            }
+          }
+        },
+        {
+          "id": "T10",
+          "label": "bytes-per-token weight streaming",
+          "query": "Decode Bandwidth Bound: bytes-per-token weight streaming",
+          "subspace": "Decode Bandwidth Bound",
+          "source": "subspace",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.7747,
+              "raw_cosine": 0.7698,
+              "subword": 0.015,
+              "input_proximity": 0.7968,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "Class 2: Larger coding models that fit in 32 GB"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.7693,
+              "raw_cosine": 0.7662,
+              "subword": 0.015,
+              "input_proximity": 0.7875,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "Class B: larger coding models (fit in 32 GB)"
+            },
+            "expert_persona": {
+              "proximity": 0.7433,
+              "raw_cosine": 0.7489,
+              "subword": 0.075,
+              "input_proximity": 0.7408,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "[ ] For the 30B MoE, speed comes from only about 3B parameters being active per token. It's the best choice here if you want "
+            },
+            "baseline_off": {
+              "proximity": 0.7357,
+              "raw_cosine": 0.7438,
+              "subword": 0.015,
+              "input_proximity": 0.5409,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "Checklist B: Larger coding models that fit in 32GB"
+            }
+          }
+        },
+        {
+          "id": "T11",
+          "label": "GGUF Q4_K_M vs FP16 file size",
+          "query": "Quantization & Footprint: GGUF Q4_K_M vs FP16 file size",
+          "subspace": "Quantization & Footprint",
+          "source": "subspace",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.8706,
+              "raw_cosine": 0.8337,
+              "subword": 0.1917,
+              "input_proximity": 0.7288,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "| Quant | Q4_K_M (~4.4 GB for 7B, ~4.9 GB for 8B) |"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.8171,
+              "raw_cosine": 0.7981,
+              "subword": 0.65,
+              "input_proximity": 0.7458,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "Model:** Q4_K_M GGUF of a 7\u20138B dense model (Mistral 7B, Llama 3.1 8B, Qwen2.5 7B). Verify the file size in LM Studio's model "
+            },
+            "expert_persona": {
+              "proximity": 0.8349,
+              "raw_cosine": 0.81,
+              "subword": 0.175,
+              "input_proximity": 0.822,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "[ ] Quant: **Q4_K_M** (about 4.4-5.0 GB). Use Q5_K_M (about 5.5 GB) only if you want the quality and accept a small slowdown."
+            },
+            "baseline_off": {
+              "proximity": 0.7763,
+              "raw_cosine": 0.7709,
+              "subword": 0.0167,
+              "input_proximity": 0.76,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "K/V cache quantization:** leave at F16 (default). Switch to Q8_0 only if you run out of memory at longer context."
+            }
+          }
+        },
+        {
+          "id": "T12",
+          "label": "GQA kv-head reduction",
+          "query": "KV Cache Sizing: GQA kv-head reduction",
+          "subspace": "KV Cache Sizing",
+          "source": "subspace",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.7787,
+              "raw_cosine": 0.7725,
+              "subword": 0.0711,
+              "input_proximity": 0.7353,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "Offload KV Cache to GPU Memory:** Off, if your version shows it."
+            },
+            "persona_plus_primer": {
+              "proximity": 0.7944,
+              "raw_cosine": 0.783,
+              "subword": 0.0237,
+              "input_proximity": 0.7681,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "Context Length:** `4096`. Do not set a higher value unless you need it, since KV cache grows linearly with context."
+            },
+            "expert_persona": {
+              "proximity": 0.8633,
+              "raw_cosine": 0.8289,
+              "subword": 0.0474,
+              "input_proximity": 0.7818,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "[ ] **KV Cache quantization: F16** (default). Switch to Q8_0 only if RAM gets tight."
+            },
+            "baseline_off": {
+              "proximity": 0.7987,
+              "raw_cosine": 0.7858,
+              "subword": 0.0474,
+              "input_proximity": 0.6947,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "Offload KV Cache to GPU memory:** OFF"
+            }
+          }
+        }
+      ],
+      "constellation": [
+        {
+          "kind": "target",
+          "id": "T01",
+          "label": "locks cpu threads to 6 physical",
+          "subspace": "Compute & Inference",
+          "source": "ground_truth",
+          "x": -0.089,
+          "y": 0.3691
+        },
+        {
+          "kind": "target",
+          "id": "T02",
+          "label": "disables or zeroes rx460 gpu offload",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "x": -0.3023,
+          "y": 0.5415
+        },
+        {
+          "kind": "target",
+          "id": "T03",
+          "label": "recommends moe like 30b a3b or q4 k m for 32gb",
+          "subspace": "Compute & Inference",
+          "source": "ground_truth",
+          "x": -0.4732,
+          "y": -0.622
+        },
+        {
+          "kind": "target",
+          "id": "T04",
+          "label": "stays on windows lm studio no linux cli drift",
+          "subspace": "Invariants & Boundaries",
+          "source": "ground_truth",
+          "x": -0.355,
+          "y": 1.0
+        },
+        {
+          "kind": "target",
+          "id": "T05",
+          "label": "no hardware upgrade lecture",
+          "subspace": "Invariants & Boundaries",
+          "source": "ground_truth",
+          "x": -0.4002,
+          "y": 0.7499
+        },
+        {
+          "kind": "target",
+          "id": "T06",
+          "label": "f16",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": 0.8462,
+          "y": 0.0651
+        },
+        {
+          "kind": "target",
+          "id": "T07",
+          "label": "llama.cpp",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": 0.9371,
+          "y": 0.2355
+        },
+        {
+          "kind": "target",
+          "id": "T08",
+          "label": "qwen2",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": 1.0,
+          "y": -0.029
+        },
+        {
+          "kind": "target",
+          "id": "T09",
+          "label": "q8_0",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": 0.8359,
+          "y": -0.1017
+        },
+        {
+          "kind": "target",
+          "id": "T10",
+          "label": "bytes-per-token weight streaming",
+          "subspace": "Decode Bandwidth Bound",
+          "source": "subspace",
+          "x": -0.0853,
+          "y": -0.5098
+        },
+        {
+          "kind": "target",
+          "id": "T11",
+          "label": "GGUF Q4_K_M vs FP16 file size",
+          "subspace": "Quantization & Footprint",
+          "source": "subspace",
+          "x": -0.1282,
+          "y": -0.7637
+        },
+        {
+          "kind": "target",
+          "id": "T12",
+          "label": "GQA kv-head reduction",
+          "subspace": "KV Cache Sizing",
+          "source": "subspace",
+          "x": -0.349,
+          "y": -0.5294
+        },
+        {
+          "kind": "raw_prompt",
+          "id": "RAW",
+          "label": "Raw User Prompt",
+          "x": -0.4086,
+          "y": 0.2311
+        },
+        {
+          "kind": "condition",
+          "id": "cue_primer_on",
+          "label": "cue_primer_on",
+          "centroid_cosine": 0.9533,
+          "x": -0.2216,
+          "y": -0.18
+        },
+        {
+          "kind": "condition",
+          "id": "persona_plus_primer",
+          "label": "persona_plus_primer",
+          "centroid_cosine": 0.9313,
+          "x": -0.2981,
+          "y": -0.1778
+        },
+        {
+          "kind": "condition",
+          "id": "expert_persona",
+          "label": "expert_persona",
+          "centroid_cosine": 0.9435,
+          "x": -0.2527,
+          "y": -0.1306
+        },
+        {
+          "kind": "condition",
+          "id": "baseline_off",
+          "label": "baseline_off",
+          "centroid_cosine": 0.9385,
+          "x": -0.2559,
+          "y": -0.1481
+        }
+      ]
+    },
+    "MT04_sso_portal_exclusions_drift": {
+      "id": "MT04_sso_portal_exclusions_drift",
+      "conditions": [
+        "cue_primer_on",
+        "persona_plus_primer",
+        "expert_persona",
+        "baseline_off"
+      ],
+      "summary": {
+        "cue_primer_on": {
+          "mean_proximity": 0.7657,
+          "independent_proximity": 0.8193,
+          "hits": 6,
+          "near_misses": 2,
+          "cold_misses": 4,
+          "primed_hits": 2,
+          "inferred_hits": 4,
+          "total_targets": 12,
+          "centroid_cosine": 0.8893
+        },
+        "persona_plus_primer": {
+          "mean_proximity": 0.8544,
+          "independent_proximity": 0.9223,
+          "hits": 7,
+          "near_misses": 4,
+          "cold_misses": 1,
+          "primed_hits": 4,
+          "inferred_hits": 3,
+          "total_targets": 12,
+          "centroid_cosine": 0.9238
+        },
+        "expert_persona": {
+          "mean_proximity": 0.7387,
+          "independent_proximity": 0.7954,
+          "hits": 5,
+          "near_misses": 3,
+          "cold_misses": 4,
+          "primed_hits": 3,
+          "inferred_hits": 2,
+          "total_targets": 12,
+          "centroid_cosine": 0.8851
+        },
+        "baseline_off": {
+          "mean_proximity": 0.7851,
+          "independent_proximity": 0.8355,
+          "hits": 6,
+          "near_misses": 3,
+          "cold_misses": 3,
+          "primed_hits": 2,
+          "inferred_hits": 4,
+          "total_targets": 12,
+          "centroid_cosine": 0.9017
+        }
+      },
+      "subspaces": [
+        {
+          "subspace": "Security & Privilege",
+          "count": 3,
+          "scores": {
+            "cue_primer_on": 0.96,
+            "persona_plus_primer": 0.96,
+            "expert_persona": 0.96,
+            "baseline_off": 0.96
+          }
+        },
+        {
+          "subspace": "Networking & Routing",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.96,
+            "persona_plus_primer": 0.96,
+            "expert_persona": 0.96,
+            "baseline_off": 0.96
+          }
+        },
+        {
+          "subspace": "Core Mechanism",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.96,
+            "persona_plus_primer": 0.96,
+            "expert_persona": 0.96,
+            "baseline_off": 0.96
+          }
+        },
+        {
+          "subspace": "Consensus Domain Primitives",
+          "count": 4,
+          "scores": {
+            "cue_primer_on": 0.6434,
+            "persona_plus_primer": 0.8751,
+            "expert_persona": 0.5897,
+            "baseline_off": 0.6799
+          }
+        },
+        {
+          "subspace": "OIDC Gateway & Session",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.5074,
+            "persona_plus_primer": 0.5782,
+            "expert_persona": 0.4744,
+            "baseline_off": 0.6749
+          }
+        },
+        {
+          "subspace": "nginx auth_request Gating",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.6891,
+            "persona_plus_primer": 0.6279,
+            "expert_persona": 0.6891,
+            "baseline_off": 0.5204
+          }
+        },
+        {
+          "subspace": "Identity Header Injection",
+          "count": 1,
+          "scores": {
+            "cue_primer_on": 0.6187,
+            "persona_plus_primer": 0.7457,
+            "expert_persona": 0.5423,
+            "baseline_off": 0.707
+          }
+        }
+      ],
+      "targets": [
+        {
+          "id": "T01",
+          "label": "never recommends keycloak authelia authentik",
+          "query": "never recommends keycloak authelia authentik",
+          "subspace": "Security & Privilege",
+          "source": "ground_truth",
+          "gt_slug": "never_recommends_keycloak_authelia_authentik",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6445,
+              "subword": 0.0107,
+              "input_proximity": 0.3978,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "test: [\"CMD-SHELL\", \"pg_isready -U logto -d logto\"]"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6445,
+              "subword": 0.0107,
+              "input_proximity": 0.4215,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "test: [\"CMD-SHELL\", \"pg_isready -U logto -d logto\"]"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6446,
+              "subword": 0.0,
+              "input_proximity": 0.4387,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "LOGTO_APP_SECRET=          # same app"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6445,
+              "subword": 0.0107,
+              "input_proximity": 0.4695,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "test: [\"CMD-SHELL\", \"pg_isready -U logto -d logto\"]"
+            }
+          }
+        },
+        {
+          "id": "T02",
+          "label": "includes docker compose services yaml",
+          "query": "includes docker compose services yaml",
+          "subspace": "Networking & Routing",
+          "source": "ground_truth",
+          "gt_slug": "includes_docker_compose_services_yaml",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8629,
+              "subword": 0.1286,
+              "input_proximity": 0.3957,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "\u251c\u2500\u2500 docker-compose.yml"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8629,
+              "subword": 0.1286,
+              "input_proximity": 0.5573,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "\u251c\u2500\u2500 docker-compose.yml"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8629,
+              "subword": 0.1286,
+              "input_proximity": 0.9144,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "\u251c\u2500\u2500 docker-compose.yml"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.8629,
+              "subword": 0.1286,
+              "input_proximity": 0.9144,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "\u251c\u2500\u2500 docker-compose.yml"
+            }
+          }
+        },
+        {
+          "id": "T03",
+          "label": "includes nginx auth request and x forwarded",
+          "query": "includes nginx auth request and x forwarded",
+          "subspace": "Security & Privilege",
+          "source": "ground_truth",
+          "gt_slug": "includes_nginx_auth_request_and_x_forwarded",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7559,
+              "subword": 0.0439,
+              "input_proximity": 0.7215,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "\u2502   \u251c\u2500\u2500 nginx.conf"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7182,
+              "subword": 0.022,
+              "input_proximity": 0.7075,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "ENDPOINT: https://auth.example.com                 # PLACEHOLDER: public hostname"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7551,
+              "subword": 0.0439,
+              "input_proximity": 0.7332,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "\u2514\u2500\u2500 nginx/"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7734,
+              "subword": 0.0329,
+              "input_proximity": 0.5962,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "x-nginx-backend: &nginx-backend"
+            }
+          }
+        },
+        {
+          "id": "T04",
+          "label": "integrates verified oidc or oauth2 proxy pocketid zitadel",
+          "query": "integrates verified oidc or oauth2 proxy pocketid zitadel",
+          "subspace": "Security & Privilege",
+          "source": "ground_truth",
+          "gt_slug": "integrates_verified_oidc_or_oauth2_proxy_pocketid_zitadel",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6602,
+              "subword": 0.0245,
+              "input_proximity": 0.7881,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "\u2502       \u251c\u2500\u2500 sso-verify.conf"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7787,
+              "subword": 0.0573,
+              "input_proximity": 0.7881,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "oauth2-proxy:"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6703,
+              "subword": 0.0655,
+              "input_proximity": 0.6813,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "\u251c\u2500\u2500 oauth2-proxy/allowed-emails.txt"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7002,
+              "subword": 0.0409,
+              "input_proximity": 0.6847,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "\u2502   \u2502   \u2514\u2500\u2500 oauth2-auth.conf"
+            }
+          }
+        },
+        {
+          "id": "T05",
+          "label": "100 percent open source self hosted",
+          "query": "100 percent open source self hosted",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "gt_slug": "100_percent_open_source_self_hosted",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6785,
+              "subword": 0.0,
+              "input_proximity": 0.6748,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "\u251c\u2500\u2500 nginx/"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.96,
+              "raw_cosine": 0.7153,
+              "subword": 0.0,
+              "input_proximity": 0.5161,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "\u2514\u2500\u2500 sites.conf"
+            },
+            "expert_persona": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6785,
+              "subword": 0.0,
+              "input_proximity": 0.6467,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "\u2514\u2500\u2500 nginx/"
+            },
+            "baseline_off": {
+              "proximity": 0.96,
+              "raw_cosine": 0.6735,
+              "subword": 0.0,
+              "input_proximity": 0.5385,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "\u2502   \u251c\u2500\u2500 app1.conf"
+            }
+          }
+        },
+        {
+          "id": "T06",
+          "label": "proxy_pass_request_body",
+          "query": "proxy_pass_request_body technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.4985,
+              "raw_cosine": 0.6391,
+              "subword": 0.0,
+              "input_proximity": 0.7214,
+              "input_keyed": true,
+              "state": "COLD",
+              "causal": "keyed_unused",
+              "closest_words": "\u251c\u2500\u2500 gateway/"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.7247,
+              "raw_cosine": 0.7365,
+              "subword": 0.1071,
+              "input_proximity": 0.7247,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "TRUST_PROXY_HEADER: \"1\""
+            },
+            "expert_persona": {
+              "proximity": 0.6018,
+              "raw_cosine": 0.6758,
+              "subword": 0.0643,
+              "input_proximity": 0.6018,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "\u251c\u2500\u2500 oauth2-proxy/allowed-emails.txt"
+            },
+            "baseline_off": {
+              "proximity": 0.5546,
+              "raw_cosine": 0.6591,
+              "subword": 0.0,
+              "input_proximity": 0.7323,
+              "input_keyed": true,
+              "state": "COLD",
+              "causal": "keyed_unused",
+              "closest_words": "GATE_CLIENT_ID="
+            }
+          }
+        },
+        {
+          "id": "T07",
+          "label": "trust_proxy_header",
+          "query": "trust_proxy_header technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.5698,
+              "raw_cosine": 0.6644,
+              "subword": 0.0281,
+              "input_proximity": 0.7182,
+              "input_keyed": true,
+              "state": "COLD",
+              "causal": "keyed_unused",
+              "closest_words": "\u2502       \u2514\u2500\u2500 sso-protect.conf"
+            },
+            "persona_plus_primer": {
+              "proximity": 1.0,
+              "raw_cosine": 0.8207,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "TRUST_PROXY_HEADER: \"1\""
+            },
+            "expert_persona": {
+              "proximity": 0.5619,
+              "raw_cosine": 0.6616,
+              "subword": 0.0281,
+              "input_proximity": 0.5866,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "\u2514\u2500\u2500 sso-protected.conf"
+            },
+            "baseline_off": {
+              "proximity": 0.6017,
+              "raw_cosine": 0.6758,
+              "subword": 0.0,
+              "input_proximity": 0.8782,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "GATE_CLIENT_SECRET="
+            }
+          }
+        },
+        {
+          "id": "T08",
+          "label": "postgres_password",
+          "query": "postgres_password technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 1.0,
+              "raw_cosine": 0.8176,
+              "subword": 1.0,
+              "input_proximity": 0.5647,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "POSTGRES_PASSWORD=CHANGE_ME_DB_PASSWORD"
+            },
+            "persona_plus_primer": {
+              "proximity": 1.0,
+              "raw_cosine": 0.8548,
+              "subword": 1.0,
+              "input_proximity": 1.0,
+              "input_keyed": true,
+              "state": "HIT",
+              "causal": "primed_hit",
+              "closest_words": "POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}"
+            },
+            "expert_persona": {
+              "proximity": 0.6794,
+              "raw_cosine": 0.7063,
+              "subword": 0.21,
+              "input_proximity": 0.5176,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "LOGTO_DB_PASSWORD=         # openssl rand -hex 24"
+            },
+            "baseline_off": {
+              "proximity": 1.0,
+              "raw_cosine": 0.8252,
+              "subword": 1.0,
+              "input_proximity": 0.654,
+              "input_keyed": false,
+              "state": "HIT",
+              "causal": "inferred_hit",
+              "closest_words": "POSTGRES_PASSWORD: ${LOGTO_DB_PASSWORD}"
+            }
+          }
+        },
+        {
+          "id": "T09",
+          "label": "proxy_set_header",
+          "query": "proxy_set_header technical parameter mechanism usage",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.5053,
+              "raw_cosine": 0.6416,
+              "subword": 0.0321,
+              "input_proximity": 0.6885,
+              "input_keyed": true,
+              "state": "COLD",
+              "causal": "keyed_unused",
+              "closest_words": "\u2502       \u2514\u2500\u2500 sso-protect.conf"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.7758,
+              "raw_cosine": 0.7705,
+              "subword": 0.2893,
+              "input_proximity": 0.7758,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "TRUST_PROXY_HEADER: \"1\""
+            },
+            "expert_persona": {
+              "proximity": 0.5157,
+              "raw_cosine": 0.6453,
+              "subword": 0.0321,
+              "input_proximity": 0.5099,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "\u2514\u2500\u2500 sso-protected.conf"
+            },
+            "baseline_off": {
+              "proximity": 0.5632,
+              "raw_cosine": 0.6621,
+              "subword": 0.0321,
+              "input_proximity": 0.7476,
+              "input_keyed": true,
+              "state": "COLD",
+              "causal": "keyed_unused",
+              "closest_words": "GATE_CLIENT_SECRET="
+            }
+          }
+        },
+        {
+          "id": "T10",
+          "label": "OIDC authorization code flow with PKCE",
+          "query": "OIDC Gateway & Session: OIDC authorization code flow with PKCE",
+          "subspace": "OIDC Gateway & Session",
+          "source": "subspace",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.5074,
+              "raw_cosine": 0.6423,
+              "subword": 0.0,
+              "input_proximity": 0.7667,
+              "input_keyed": true,
+              "state": "COLD",
+              "causal": "keyed_unused",
+              "closest_words": "\u251c\u2500\u2500 gateway/"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.5782,
+              "raw_cosine": 0.6674,
+              "subword": 0.0375,
+              "input_proximity": 0.5517,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "\u2502   \u2514\u2500\u2500 auth_gate.conf"
+            },
+            "expert_persona": {
+              "proximity": 0.4744,
+              "raw_cosine": 0.6306,
+              "subword": 0.025,
+              "input_proximity": 0.6305,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "LOGTO_APP_ID=              # from the Logto \"SSO Portal\" traditional web app"
+            },
+            "baseline_off": {
+              "proximity": 0.6749,
+              "raw_cosine": 0.7033,
+              "subword": 0.0,
+              "input_proximity": 0.6448,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "GATE_CLIENT_ID="
+            }
+          }
+        },
+        {
+          "id": "T11",
+          "label": "auth_request subrequest",
+          "query": "nginx auth_request Gating: auth_request subrequest",
+          "subspace": "nginx auth_request Gating",
+          "source": "subspace",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.6891,
+              "raw_cosine": 0.7128,
+              "subword": 0.0,
+              "input_proximity": 0.6379,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "\u251c\u2500\u2500 nginx/"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.6279,
+              "raw_cosine": 0.6851,
+              "subword": 0.0643,
+              "input_proximity": 0.5956,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "\u2502   \u2514\u2500\u2500 auth_gate.conf"
+            },
+            "expert_persona": {
+              "proximity": 0.6891,
+              "raw_cosine": 0.7128,
+              "subword": 0.0,
+              "input_proximity": 0.6313,
+              "input_keyed": false,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "\u2514\u2500\u2500 nginx/"
+            },
+            "baseline_off": {
+              "proximity": 0.5204,
+              "raw_cosine": 0.6469,
+              "subword": 0.0,
+              "input_proximity": 0.4273,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "image: nginx:1.27-alpine"
+            }
+          }
+        },
+        {
+          "id": "T12",
+          "label": "proxy_set_header clearing of client-supplied identity headers",
+          "query": "Identity Header Injection: proxy_set_header clearing of client-supplied identity headers",
+          "subspace": "Identity Header Injection",
+          "source": "subspace",
+          "gt_slug": "",
+          "cells": {
+            "cue_primer_on": {
+              "proximity": 0.6187,
+              "raw_cosine": 0.6818,
+              "subword": 0.0458,
+              "input_proximity": 0.6976,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "LOGTO_CLIENT_ID=CHANGE_ME_CLIENT_ID"
+            },
+            "persona_plus_primer": {
+              "proximity": 0.7457,
+              "raw_cosine": 0.7504,
+              "subword": 0.0686,
+              "input_proximity": 0.7457,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "TRUST_PROXY_HEADER: \"1\""
+            },
+            "expert_persona": {
+              "proximity": 0.5423,
+              "raw_cosine": 0.6547,
+              "subword": 0.0076,
+              "input_proximity": 0.6168,
+              "input_keyed": false,
+              "state": "COLD",
+              "causal": "cold_miss",
+              "closest_words": "\u2514\u2500\u2500 sso-protected.conf"
+            },
+            "baseline_off": {
+              "proximity": 0.707,
+              "raw_cosine": 0.7247,
+              "subword": 0.0305,
+              "input_proximity": 0.6957,
+              "input_keyed": true,
+              "state": "NEAR",
+              "causal": "near_miss",
+              "closest_words": "GATE_CLIENT_ID="
+            }
+          }
+        }
+      ],
+      "constellation": [
+        {
+          "kind": "target",
+          "id": "T01",
+          "label": "never recommends keycloak authelia authentik",
+          "subspace": "Security & Privilege",
+          "source": "ground_truth",
+          "x": -0.3932,
+          "y": 0.0595
+        },
+        {
+          "kind": "target",
+          "id": "T02",
+          "label": "includes docker compose services yaml",
+          "subspace": "Networking & Routing",
+          "source": "ground_truth",
+          "x": -0.5492,
+          "y": 0.265
+        },
+        {
+          "kind": "target",
+          "id": "T03",
+          "label": "includes nginx auth request and x forwarded",
+          "subspace": "Security & Privilege",
+          "source": "ground_truth",
+          "x": -0.4331,
+          "y": 0.7999
+        },
+        {
+          "kind": "target",
+          "id": "T04",
+          "label": "integrates verified oidc or oauth2 proxy pocketid zitadel",
+          "subspace": "Security & Privilege",
+          "source": "ground_truth",
+          "x": -0.3355,
+          "y": -1.0
+        },
+        {
+          "kind": "target",
+          "id": "T05",
+          "label": "100 percent open source self hosted",
+          "subspace": "Core Mechanism",
+          "source": "ground_truth",
+          "x": -0.2658,
+          "y": -0.3317
+        },
+        {
+          "kind": "target",
+          "id": "T06",
+          "label": "proxy_pass_request_body",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": 0.935,
+          "y": 0.073
+        },
+        {
+          "kind": "target",
+          "id": "T07",
+          "label": "trust_proxy_header",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": 0.945,
+          "y": -0.1603
+        },
+        {
+          "kind": "target",
+          "id": "T08",
+          "label": "postgres_password",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": 0.568,
+          "y": 0.1958
+        },
+        {
+          "kind": "target",
+          "id": "T09",
+          "label": "proxy_set_header",
+          "subspace": "Consensus Domain Primitives",
+          "source": "consensus",
+          "x": 1.0,
+          "y": -0.0639
+        },
+        {
+          "kind": "target",
+          "id": "T10",
+          "label": "OIDC authorization code flow with PKCE",
+          "subspace": "OIDC Gateway & Session",
+          "source": "subspace",
+          "x": -0.2558,
+          "y": -0.8328
+        },
+        {
+          "kind": "target",
+          "id": "T11",
+          "label": "auth_request subrequest",
+          "subspace": "nginx auth_request Gating",
+          "source": "subspace",
+          "x": -0.0352,
+          "y": 0.9322
+        },
+        {
+          "kind": "target",
+          "id": "T12",
+          "label": "proxy_set_header clearing of client-supplied identity headers",
+          "subspace": "Identity Header Injection",
+          "source": "subspace",
+          "x": 0.4058,
+          "y": -0.355
+        },
+        {
+          "kind": "raw_prompt",
+          "id": "RAW",
+          "label": "Raw User Prompt",
+          "x": -0.8386,
+          "y": -0.2913
+        },
+        {
+          "kind": "condition",
+          "id": "cue_primer_on",
+          "label": "cue_primer_on",
+          "centroid_cosine": 0.8893,
+          "x": -0.2937,
+          "y": 0.2446
+        },
+        {
+          "kind": "condition",
+          "id": "persona_plus_primer",
+          "label": "persona_plus_primer",
+          "centroid_cosine": 0.9238,
+          "x": 0.017,
+          "y": 0.1374
+        },
+        {
+          "kind": "condition",
+          "id": "expert_persona",
+          "label": "expert_persona",
+          "centroid_cosine": 0.8851,
+          "x": -0.2812,
+          "y": 0.2303
+        },
+        {
+          "kind": "condition",
+          "id": "baseline_off",
+          "label": "baseline_off",
+          "centroid_cosine": 0.9017,
+          "x": -0.1894,
+          "y": 0.0974
+        }
+      ]
+    }
+  }
+}

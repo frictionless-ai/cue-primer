@@ -1,35 +1,58 @@
-"""Stage 4: parse, sanitize, de-duplicate and budget the compiled Expert Brief (or a custom primer)."""
+"""Stage 4 of SPEAR (v0.4): Parse, sanitize, deduplicate, and budget the compiled primer (plus legacy/custom compat)."""
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
 
-from .prompt_template import SECTION_KEYS
+from .prompt_template import SPEAR_SECTION_KEYS
+
+ALL_KNOWN_KEYS = (
+    *SPEAR_SECTION_KEYS,
+    # Backward-compatible v3 section names for cached/test payloads
+    "DISCIPLINES",
+    "SITUATION",
+    "STANDARDS_AND_MECHANISMS",
+    "EXPERT_METHOD",
+    "INVARIANTS",
+    "FAILURE_CONDITIONS",
+    "DELIVERABLES",
+    "VERIFICATION",
+    "UNCERTAINTY",
+)
 
 THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 CODE_FENCE_RE = re.compile(r"^```[a-zA-Z0-9_-]*\s*$", re.MULTILINE)
 LEADING_LABEL_RE = re.compile(
-    r"^(?:here\s+(?:is|are)\s+[^:\n]*:|compiled\s+primer:|operational\s+primer:|expert\s+brief:|primer:|domain\s+cues?:|cues?:|tags?:|keywords?:|output:)\s*",
+    r"^(?:here\s+(?:is|are)\s+[^:\n]*:|compiled\s+primer:|operational\s+primer:|expert\s+brief:|"
+    r"primer:|domain\s+cues?:|cues?:|tags?:|keywords?:|output:)\s*",
     re.IGNORECASE,
 )
 BULLET_PREFIX_RE = re.compile(r"^\s*(?:[-*•]+|\d+[.)])\s*")
 NON_WORD_RE = re.compile(r"[^a-z0-9]+")
+SUBSPACE_LINE_RE = re.compile(r"^\s*\[([^\]]{2,48})\]\s*:\s*(.+)$")
 
 SECTION_HEADER_RE = re.compile(
-    r"(?m)^\s*(?:\*\*)?(" + "|".join(SECTION_KEYS) + r")(?:\*\*)?\s*:\s*(.*)$"
+    r"(?m)^\s*(?:\*\*)?(" + "|".join(ALL_KNOWN_KEYS) + r")(?:\*\*)?\s*:\s*(.*)$"
 )
 
-# Lines that indicate the compiler started answering the request instead of briefing it.
 ANSWER_LEAK_RE = re.compile(
     r"(?i)^\s*(?:-{3,}|#{1,6}\s|\*\*[^*]+\*\*\s*$|real answer|here(?:'s| is) (?:the|my) answer|answer:|solution:|step \d+:)"
 )
 
+# Guard against CLI wrapper <env> leaks (e.g. "Working directory /tmp" or host fc42/fc44 kernel tags)
+CLI_ENV_LEAK_RE = re.compile(
+    r"(?i)\b(?:working\s+directory\s+/?tmp|fc4[0-9]\.x86_64|/home/brunner56)\b"
+)
+
+# Theatrical resume-fluff stripper (preserves functional specialist titles like "POSIX shell & Nomad systems engineer"!)
 PERSONA_SENTENCE_RE = re.compile(
-    r"\b(?:you\s+are\s+(?:a|an)\s+[^.;,\n]+|act\s+as\s+(?:a|an)\s+[^.;,\n]+|"
-    r"pretend\s+to\s+be\s+[^.;,\n]+|with\s+\d+\+?\s+years\s+of\s+experience)\b",
+    r"\b(?:you\s+are\s+a\s+(?:world[- ]class|senior|principal|staff|veteran|seasoned)\s+[^.;,\n]+|"
+    r"pretend\s+to\s+be\s+[^.;,\n]+|roleplay\s+as\s+[^.;,\n]+|"
+    r"with\s+\d+\+?\s+years\s+of\s+(?:deep\s+)?(?:industry\s+)?experience)\b",
     re.IGNORECASE,
 )
+
 PERSONA_BANNED_RE = re.compile(
     r"\b(?:"
     r"you\s+are|act\s+as|pretend(?:\s+to\s+be)?|roleplay|persona|"
@@ -44,30 +67,37 @@ PERSONA_BANNED_RE = re.compile(
 )
 SOLE_ROLE_NOUN_RE = re.compile(r"^(?:expert|specialist|senior|principal|veteran)s?$", re.IGNORECASE)
 
-# Per-section caps (max bullets). SITUATION and DELIVERABLES are never trimmed below these.
 SECTION_CAPS = {
+    "SPECIALIST_PROFILE": 2,
+    "MLP_SUBSPACES": 5,
+    "CONTRASTIVE_INVARIANTS": 5,
+    "EPISTEMIC_BOUNDARIES": 3,
+    "SCOPE_CONTRACT": 3,
+    # v3 compat caps
     "DISCIPLINES": 6,
     "SITUATION": 8,
-    "EXPERT_METHOD": 4,
-    "INVARIANTS": 4,
-    "FAILURE_CONDITIONS": 4,
-    "DELIVERABLES": 4,
-    "VERIFICATION": 2,
+    "EXPERT_METHOD": 5,
+    "INVARIANTS": 5,
+    "FAILURE_CONDITIONS": 5,
+    "DELIVERABLES": 5,
+    "VERIFICATION": 3,
     "UNCERTAINTY": 2,
 }
-# Order in which bullets are dropped when over budget (last bullet of the first section with >min left).
+
 TRIM_ORDER = (
+    ("EPISTEMIC_BOUNDARIES", 1),
+    ("CONTRASTIVE_INVARIANTS", 3),
+    ("MLP_SUBSPACES", 3),
+    ("CONTRASTIVE_INVARIANTS", 2),
+    # v3 compat trim order
     ("UNCERTAINTY", 1),
-    ("VERIFICATION", 2),
-    ("FAILURE_CONDITIONS", 3),
-    ("INVARIANTS", 3),
-    ("EXPERT_METHOD", 3),
-    ("DISCIPLINES", 3),
     ("VERIFICATION", 1),
     ("FAILURE_CONDITIONS", 2),
     ("INVARIANTS", 2),
+    ("EXPERT_METHOD", 2),
+    ("DISCIPLINES", 2),
 )
-MAX_BULLET_WORDS = 70
+MAX_BULLET_WORDS = 82
 
 
 @dataclass
@@ -83,8 +113,8 @@ class OperationalSpec:
     def is_empty(self) -> bool:
         if self.mode == "custom":
             return not bool(self.custom_body.strip())
-        filled = sum(1 for k in SECTION_KEYS if self.sections.get(k))
-        return filled < 3 and len(self.primitives) < 3
+        filled = sum(1 for v in self.sections.values() if v)
+        return filled < 2 and len(self.primitives) < 3
 
     def to_dict(self) -> dict:
         return {
@@ -111,7 +141,6 @@ class OperationalSpec:
 
 
 def estimate_tokens(text: str) -> int:
-    """Conservative token estimate without external tokenizers."""
     words = len(text.split())
     return int(words * 1.35 + 0.5) if words else 0
 
@@ -126,8 +155,9 @@ def _jaccard(a: set[str], b: set[str]) -> float:
     return len(a & b) / len(a | b)
 
 
-def _strip_persona_phrases(text: str) -> str:
+def _strip_theatrical_phrases(text: str) -> str:
     cleaned = PERSONA_SENTENCE_RE.sub("", text)
+    cleaned = re.sub(r"\b(?:world[- ]class|with\s+\d+\+?\s+years\s+of\s+experience)\b", "", cleaned, flags=re.IGNORECASE)
     return re.sub(r"\s{2,}", " ", cleaned).strip(" ,;:-")
 
 
@@ -138,13 +168,36 @@ def _clean_raw(raw_text: str) -> str:
     return LEADING_LABEL_RE.sub("", cleaned).strip()
 
 
+def _trigram_set(text: str) -> set[str]:
+    norm = re.sub(r"\s+", " ", text.lower()).strip()
+    if len(norm) < 3:
+        return {norm} if norm else set()
+    return {norm[i : i + 3] for i in range(len(norm) - 2)}
+
+
+def _is_near_duplicate_cue(cand: str, existing: list[str], threshold: float = 0.72) -> bool:
+    """Fast character-3-gram Jaccard orthogonality filter: prune redundant cues so every token hits a fresh subspace."""
+    g_cand = _trigram_set(cand)
+    if not g_cand:
+        return False
+    for prev in existing:
+        g_prev = _trigram_set(prev)
+        if not g_prev:
+            continue
+        inter = len(g_cand & g_prev)
+        union = len(g_cand | g_prev)
+        if union and (inter / union) >= threshold:
+            return True
+    return False
+
+
 def sanitize_cues(
     raw_text: str,
     user_prompt: str,
-    max_cues: int = 22,
-    max_tokens: int = 170,
+    max_cues: int = 26,
+    max_tokens: int = 195,
 ) -> list[str]:
-    """Clean a comma/semicolon list into concise, persona-free, de-duplicated technical terms."""
+    """Clean comma/semicolon lists into concise, persona-free, non-redundant technical activators."""
     cleaned = _clean_raw(raw_text)
     if not cleaned or re.fullmatch(r"none\.?|n/a\.?|null\.?|skip\.?", cleaned, re.IGNORECASE):
         return []
@@ -153,10 +206,16 @@ def sanitize_cues(
     result: list[str] = []
     seen: set[str] = set()
     used = 0
-    # Split on commas/semicolons/newlines that are not inside parentheses.
     parts = re.split(r"[;\n|]+|,(?![^()]*\))", cleaned)
     for part in parts:
-        cand = BULLET_PREFIX_RE.sub("", part).strip().strip("*_`\"'.").strip()
+        cand = BULLET_PREFIX_RE.sub("", part).strip()
+        m_sub = SUBSPACE_LINE_RE.match(cand)
+        if m_sub:
+            # Recurse into subspace list items
+            for sub_part in re.split(r",(?![^()]*\))", m_sub.group(2)):
+                parts.append(sub_part)
+            continue
+        cand = cand.strip("*_`\"'.").strip()
         if not cand:
             continue
         lower = cand.lower()
@@ -164,15 +223,15 @@ def sanitize_cues(
             continue
         if SOLE_ROLE_NOUN_RE.fullmatch(lower) or PERSONA_BANNED_RE.search(lower):
             continue
-        if len(cand.split()) > 10 or len(cand) > 90:
+        if len(cand.split()) > 11 or len(cand) > 96:
             continue
         toks = _norm_tokens(cand)
         if not toks:
             continue
         if len(toks) <= 2 and lower in prompt_lower:
-            continue  # already in the prompt; adds no new key
+            continue
         key = " ".join(sorted(toks))
-        if lower in seen or key in seen:
+        if lower in seen or key in seen or _is_near_duplicate_cue(cand, result):
             continue
         est = max(1, estimate_tokens(cand))
         if used + est > max_tokens and result:
@@ -186,11 +245,10 @@ def sanitize_cues(
 
 
 def _clean_bullet(text: str) -> str:
-    b = BULLET_PREFIX_RE.sub("", _strip_persona_phrases(text)).strip()
+    b = BULLET_PREFIX_RE.sub("", _strip_theatrical_phrases(text)).strip()
     b = b.strip("*_ ").rstrip()
     words = b.split()
     if len(words) > MAX_BULLET_WORDS:
-        # Cut at the last sentence/clause boundary inside the limit rather than mid-phrase.
         head = " ".join(words[:MAX_BULLET_WORDS])
         cut = max(head.rfind(". "), head.rfind("; "), head.rfind(", "))
         b = head[: cut + 1].rstrip(",; ") if cut > len(head) // 2 else head
@@ -203,11 +261,33 @@ def _compute_density_from_text(blob: str) -> float:
 
 
 def serialize_brief(spec: OperationalSpec) -> str:
-    """Render the brief body handed to the answering model."""
+    """Render the SPEAR operational primer body (or v3 fallback sections if present)."""
     if spec.mode == "custom":
         return spec.custom_body.strip()
     s = spec.sections
     out: list[str] = []
+
+    # SPEAR v0.4 rendering
+    if any(s.get(k) for k in SPEAR_SECTION_KEYS):
+        if s.get("SPECIALIST_PROFILE"):
+            out.append("Specialist Identity & Working Practice: " + " ".join(s["SPECIALIST_PROFILE"]))
+        if s.get("MLP_SUBSPACES"):
+            out.append("Downstream Technical Subspaces & Activators:")
+            out.extend(f"- {b}" for b in s["MLP_SUBSPACES"])
+        elif spec.primitives:
+            out.append("Downstream Technical Activators: " + ", ".join(spec.primitives))
+        if s.get("CONTRASTIVE_INVARIANTS"):
+            out.append("Governing Invariants & Contrastive Traps:")
+            out.extend(f"- {b}" for b in s["CONTRASTIVE_INVARIANTS"])
+        if s.get("EPISTEMIC_BOUNDARIES"):
+            out.append("Epistemic Boundaries:")
+            out.extend(f"- {b}" for b in s["EPISTEMIC_BOUNDARIES"])
+        if s.get("SCOPE_CONTRACT"):
+            out.append("Execution & Scope Contract:")
+            out.extend(f"- {b}" for b in s["SCOPE_CONTRACT"])
+        return "\n".join(out)
+
+    # Backward-compatible rendering for v3 section keys
     if s.get("DISCIPLINES"):
         out.append("Disciplines: " + "; ".join(s["DISCIPLINES"]))
     if s.get("SITUATION"):
@@ -231,7 +311,6 @@ def serialize_brief(spec: OperationalSpec) -> str:
     return "\n".join(out)
 
 
-# Backward-compatible alias used elsewhere.
 _serialize_spec_lines = serialize_brief
 
 
@@ -239,10 +318,9 @@ def parse_and_sanitize_custom_spec(
     raw_text: str,
     user_prompt: str,
     custom_instructions: str,
-    max_cues: int = 18,
+    max_cues: int = 24,
     token_budget: int = 560,
 ) -> OperationalSpec:
-    """Sanitize a custom-instructed primer, preserving the user's chosen structure."""
     cleaned = _clean_raw(raw_text)
     spec = OperationalSpec(mode="custom", custom_instructions=custom_instructions.strip())
     if not cleaned:
@@ -251,7 +329,11 @@ def parse_and_sanitize_custom_spec(
     lines = cleaned.splitlines()
     kept: list[str] = []
     running = 0
+    prompt_has_tmp = "/tmp" in user_prompt.lower()
     for ln in lines:
+        if not prompt_has_tmp and CLI_ENV_LEAK_RE.search(ln):
+            spec.leak_lines_removed += 1
+            continue
         lw = len(ln.split())
         if running + lw > max_words and kept:
             break
@@ -259,7 +341,9 @@ def parse_and_sanitize_custom_spec(
         running += lw
     spec.custom_body = "\n".join(kept).strip()
     terms = re.findall(r"`([^`]{2,60})`", spec.custom_body)
-    spec.primitives = sanitize_cues(", ".join(terms) if terms else spec.custom_body, user_prompt, max_cues=max_cues, max_tokens=130)
+    spec.primitives = sanitize_cues(
+        ", ".join(terms) if terms else spec.custom_body, user_prompt, max_cues=max_cues, max_tokens=150
+    )
     spec.density_score = _compute_density_from_text(spec.custom_body)
     return spec
 
@@ -268,11 +352,11 @@ def parse_and_sanitize_spec(
     raw_text: str,
     user_prompt: str,
     archetype: str = "general_technical",
-    max_cues: int = 22,
-    token_budget: int = 620,
+    max_cues: int = 26,
+    token_budget: int = 520,
     custom_instructions: str | None = None,
 ) -> OperationalSpec:
-    """Parse the 9-section Expert Brief (or delegate to the custom parser)."""
+    """Parse SPEAR 5-block output (or v3 9-section / custom output) with leak protection & Jaccard dedup."""
     if custom_instructions and custom_instructions.strip():
         return parse_and_sanitize_custom_spec(
             raw_text, user_prompt, custom_instructions, max_cues=max_cues, token_budget=max(token_budget, 560)
@@ -289,10 +373,11 @@ def parse_and_sanitize_spec(
 
     raw_sections: dict[str, list[str]] = {}
     leaks = 0
+    prompt_has_tmp = "/tmp" in user_prompt.lower()
     for idx, m in enumerate(matches):
         key = m.group(1).upper()
         end = matches[idx + 1].start() if idx + 1 < len(matches) else len(cleaned)
-        body_lines = [m.group(2)] + cleaned[m.end():end].splitlines()
+        body_lines = [m.group(2)] + cleaned[m.end() : end].splitlines()
         bullets: list[str] = []
         stop = False
         for ln in body_lines:
@@ -300,9 +385,12 @@ def parse_and_sanitize_spec(
                 continue
             if ANSWER_LEAK_RE.search(ln):
                 leaks += 1
-                stop = True  # everything after a leak marker is the compiler answering; discard
+                stop = True
                 continue
             if stop:
+                leaks += 1
+                continue
+            if not prompt_has_tmp and CLI_ENV_LEAK_RE.search(ln):
                 leaks += 1
                 continue
             bullets.append(ln)
@@ -311,35 +399,65 @@ def parse_and_sanitize_spec(
     spec = OperationalSpec(leak_lines_removed=leaks)
     seen: list[set[str]] = []
 
-    std_raw = ", ".join(raw_sections.get("STANDARDS_AND_MECHANISMS", []))
-    spec.primitives = sanitize_cues(std_raw, user_prompt, max_cues=max_cues, max_tokens=180)
+    # Extract flat primitive list from MLP_SUBSPACES or legacy STANDARDS_AND_MECHANISMS
+    if raw_sections.get("MLP_SUBSPACES"):
+        sub_terms: list[str] = []
+        clean_sub_lines: list[str] = []
+        for ln in raw_sections["MLP_SUBSPACES"]:
+            b = BULLET_PREFIX_RE.sub("", ln).strip()
+            m_sub = SUBSPACE_LINE_RE.match(b)
+            if m_sub:
+                sub_name = m_sub.group(1).strip()
+                cues = sanitize_cues(m_sub.group(2), user_prompt, max_cues=8, max_tokens=70)
+                if cues:
+                    clean_sub_lines.append(f"[{sub_name}]: {', '.join(cues)}")
+                    sub_terms.extend(cues)
+            else:
+                cues = sanitize_cues(b, user_prompt, max_cues=8, max_tokens=70)
+                if cues:
+                    clean_sub_lines.append(", ".join(cues))
+                    sub_terms.extend(cues)
+            if len(clean_sub_lines) >= SECTION_CAPS["MLP_SUBSPACES"]:
+                break
+        if clean_sub_lines:
+            spec.sections["MLP_SUBSPACES"] = clean_sub_lines
+        # Deduplicate flat primitives across subspaces
+        dedup_prims: list[str] = []
+        seen_p: set[str] = set()
+        for t in sub_terms:
+            tl = t.lower()
+            if tl not in seen_p:
+                seen_p.add(tl)
+                dedup_prims.append(t)
+                seen.append(_norm_tokens(t))
+        spec.primitives = dedup_prims[:max_cues]
+    elif raw_sections.get("STANDARDS_AND_MECHANISMS"):
+        std_raw = ", ".join(raw_sections["STANDARDS_AND_MECHANISMS"])
+        spec.primitives = sanitize_cues(std_raw, user_prompt, max_cues=max_cues, max_tokens=180)
 
-    for key in SECTION_KEYS:
-        if key == "STANDARDS_AND_MECHANISMS":
+    for key in ALL_KNOWN_KEYS:
+        if key in {"MLP_SUBSPACES", "STANDARDS_AND_MECHANISMS"} or key not in raw_sections:
             continue
         items: list[str] = []
         for ln in raw_sections.get(key, []):
             b = _clean_bullet(ln)
-            if len(b.split()) < 2 and key != "DISCIPLINES":
-                continue
-            if not b:
+            if not b or (len(b.split()) < 2 and key != "DISCIPLINES"):
                 continue
             if key == "DISCIPLINES" and PERSONA_BANNED_RE.search(b):
                 continue
             toks = _norm_tokens(b)
-            # SITUATION / DELIVERABLES restate the prompt by design, so only dedup them within themselves.
-            pool = seen if key not in {"SITUATION", "DELIVERABLES"} else []
+            exempt = key in {"SCOPE_CONTRACT", "SITUATION", "DELIVERABLES"}
+            pool = seen if not exempt else []
             if any(_jaccard(toks, p) >= 0.65 for p in pool + [_norm_tokens(x) for x in items]):
                 continue
             items.append(b)
             if len(items) >= SECTION_CAPS.get(key, 5):
                 break
-        if key not in {"SITUATION", "DELIVERABLES"}:
+        if key not in {"SCOPE_CONTRACT", "SITUATION", "DELIVERABLES"}:
             seen.extend(_norm_tokens(x) for x in items)
         if items:
             spec.sections[key] = items
 
-    # Budget: drop whole bullets (never truncate mid-sentence); SITUATION and DELIVERABLES are protected.
     guard = 0
     while estimate_tokens(serialize_brief(spec)) > token_budget and guard < 60:
         guard += 1

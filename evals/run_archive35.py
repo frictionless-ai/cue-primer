@@ -1,4 +1,16 @@
-"""Run 3-way live evaluation on 35 genericized real prompts mined from chat archives."""
+"""Run 4-way (or 3-way) live evaluation on 35 genericized real prompts mined from chat archives.
+
+Compares:
+  1. cue_primer_on       (/cue-primer SPEAR v0.4 standalone)
+  2. persona_plus_primer (Expert Persona prefix + /cue-primer SPEAR v0.4 combined)
+  3. expert_persona      (Expert Persona prefix standalone)
+  4. baseline_off        (Raw prompt verbatim)
+
+Grades every response on THREE complementary axes:
+  A. Deterministic Ground-Truth Factual Accuracy & Constraint Compliance (140 binary checks across 35 prompts)
+  B. Downstream MLP Activation Proxy (distinct novel technical terms & brief uptake)
+  C. Blind Randomized 4-Way Sonnet Evaluator (invariant_rigor, actionability, scope_fidelity, overall winner)
+"""
 
 from __future__ import annotations
 
@@ -15,11 +27,14 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from cue_primer.config import Config, load_config  # noqa: E402
-from evals.harness import run_single_condition  # noqa: E402
+from cue_primer.engine import prime_prompt  # noqa: E402
 from evals.activation import brief_uptake, novel_term_count  # noqa: E402
+from evals.ground_truth35 import score_ground_truth  # noqa: E402
+from evals.harness import run_single_condition  # noqa: E402
 from evals.judge import judge_case_blind  # noqa: E402
 
-CONDITIONS = ("cue_primer_on", "expert_persona", "baseline_off")
+CONDITIONS_4WAY = ("cue_primer_on", "persona_plus_primer", "expert_persona", "baseline_off")
+CONDITIONS_3WAY = ("cue_primer_on", "expert_persona", "baseline_off")
 
 
 def _eval_one(
@@ -28,10 +43,15 @@ def _eval_one(
     judge_model: str,
     cue_cfg: Config,
     custom_instructions: str | None = None,
+    conditions: tuple[str, ...] = CONDITIONS_4WAY,
 ) -> dict:
-    runs = {}
     eff_custom = item.get("custom_instructions") or custom_instructions
-    for cond in CONDITIONS:
+    primer_cfg = Config(**cue_cfg.to_dict())
+    primer_cfg.cache_enabled = False
+    compiled_primer = prime_prompt(item["prompt"], config=primer_cfg, custom_instructions=eff_custom)
+
+    runs = {}
+    for cond in conditions:
         run_cfg = Config(**cue_cfg.to_dict())
         run_cfg.cache_enabled = False
         runs[cond] = run_single_condition(
@@ -41,105 +61,159 @@ def _eval_one(
             target_model=target_model,
             cue_cfg=run_cfg,
             custom_instructions=eff_custom,
+            prebuilt_primer=compiled_primer if cond in {"cue_primer_on", "persona_plus_primer"} else None,
         )
-    responses = {c: runs[c].response_text for c in CONDITIONS}
-    run_dicts = {c: asdict(runs[c]) for c in CONDITIONS}
-    for c in CONDITIONS:
+
+    responses = {c: runs[c].response_text for c in conditions}
+    run_dicts = {c: asdict(runs[c]) for c in conditions}
+    for c in conditions:
         run_dicts[c]["novel_terms"] = novel_term_count(runs[c].response_text, item["prompt"])
+        gt = score_ground_truth(item["id"], runs[c].response_text)
+        run_dicts[c]["ground_truth"] = gt
+        run_dicts[c]["invariant_hits"] = gt["passed"]
+        run_dicts[c]["invariant_total"] = gt["total"]
+        run_dicts[c]["invariant_hit_rate"] = gt["rate"]
+        run_dicts[c]["matched_invariants"] = gt["matched"]
+        run_dicts[c]["missed_invariants"] = gt["missed"]
+
     on_cues = (run_dicts["cue_primer_on"].get("cue_result") or {}).get("cues") or []
-    run_dicts["cue_primer_on"]["brief_uptake"] = round(brief_uptake(runs["cue_primer_on"].response_text, on_cues), 3)
+    for c in ("cue_primer_on", "persona_plus_primer"):
+        if c in run_dicts:
+            run_dicts[c]["brief_uptake"] = round(brief_uptake(runs[c].response_text, on_cues), 3)
+
     judge_res = judge_case_blind(item["id"], item["prompt"], responses, judge_model=judge_model)
     return {
         "id": item["id"],
         "source_platform": item["source_platform"],
         "prompt_words": item["words"],
         "custom_instructions": eff_custom or "",
+        "conditions": list(conditions),
         "prompt": item["prompt"],
         "runs": run_dicts,
         "judge": judge_res,
     }
 
 
-def _build_summary(results: list[dict], cfg: Config) -> dict:
+def _build_summary(results: list[dict], cfg: Config, conditions: tuple[str, ...] = CONDITIONS_4WAY) -> dict:
     out: dict = {
         "backend": cfg.backend,
         "model": cfg.model,
+        "primer_format": cfg.primer_format,
+        "num_conditions": len(conditions),
         "total_cases": len(results),
         "mean_prompt_words": round(statistics.mean(r["prompt_words"] for r in results), 1),
         "conditions": {},
         "ties": sum(1 for r in results if r["judge"]["winner"] == "tie"),
-        "mean_brief_uptake": round(statistics.mean(r["runs"]["cue_primer_on"].get("brief_uptake", 0) for r in results), 3),
+        "mean_brief_uptake": round(
+            statistics.mean(r["runs"]["cue_primer_on"].get("brief_uptake", 0) for r in results), 3
+        ),
     }
-    for cond in CONDITIONS:
+    for cond in conditions:
         j_all = [r["judge"]["scores"][cond] for r in results]
         wins = sum(1 for r in results if r["judge"]["winner"] == cond)
         ratios = [
             r["runs"][cond]["word_count"] / max(1, r["runs"]["baseline_off"]["word_count"])
             for r in results
         ]
+        gt_passed = sum(r["runs"][cond]["invariant_hits"] for r in results)
+        gt_total = sum(r["runs"][cond]["invariant_total"] for r in results)
         out["conditions"][cond] = {
             "wins": wins,
             "win_rate_pct": round(100.0 * wins / max(1, len(results)), 1),
+            "ground_truth_passed": gt_passed,
+            "ground_truth_total": gt_total,
+            "ground_truth_pct": round(100.0 * gt_passed / max(1, gt_total), 1),
             "mean_words": round(statistics.mean(r["runs"][cond]["word_count"] for r in results), 1),
             "length_ratio_vs_baseline": round(statistics.mean(ratios), 2),
-            "mean_novel_terms": round(statistics.mean(r["runs"][cond].get("novel_terms", 0) for r in results), 1),
+            "mean_novel_terms": round(
+                statistics.mean(r["runs"][cond].get("novel_terms", 0) for r in results), 1
+            ),
             "judge": {
                 "invariant_rigor": round(statistics.mean(s["invariant_rigor"] for s in j_all), 2),
                 "actionability": round(statistics.mean(s["actionability"] for s in j_all), 2),
                 "scope_fidelity": round(statistics.mean(s["scope_fidelity"] for s in j_all), 2),
+                "mean_score": round(
+                    statistics.mean(
+                        (s["invariant_rigor"] + s["actionability"] + s["scope_fidelity"]) / 3.0
+                        for s in j_all
+                    ),
+                    2,
+                ),
             },
         }
     return out
 
 
-def _render_report(results: list[dict], summary: dict) -> str:
+def _render_report(results: list[dict], summary: dict, conditions: tuple[str, ...] = CONDITIONS_4WAY) -> str:
     cs = summary["conditions"]
+    has_combo = "persona_plus_primer" in cs
+    if has_combo:
+        hdr = "| Metric | `cue-primer ON` (`SPEAR`) | `Persona + cue-primer` | `Expert Persona` | `Baseline OFF` |"
+        sep = "| :--- | :---: | :---: | :---: | :---: |"
+        row_gt = (
+            f"| **Ground-Truth Fact & Constraint Pass Rate** | **{cs['cue_primer_on']['ground_truth_pct']}%** ({cs['cue_primer_on']['ground_truth_passed']}/{cs['cue_primer_on']['ground_truth_total']}) | "
+            f"{cs['persona_plus_primer']['ground_truth_pct']}% ({cs['persona_plus_primer']['ground_truth_passed']}/{cs['persona_plus_primer']['ground_truth_total']}) | "
+            f"{cs['expert_persona']['ground_truth_pct']}% ({cs['expert_persona']['ground_truth_passed']}/{cs['expert_persona']['ground_truth_total']}) | "
+            f"{cs['baseline_off']['ground_truth_pct']}% ({cs['baseline_off']['ground_truth_passed']}/{cs['baseline_off']['ground_truth_total']}) |"
+        )
+        row_win = (
+            f"| **Blind 4-Way Sonnet Judge Wins (All 35)** | **{cs['cue_primer_on']['wins']} ({cs['cue_primer_on']['win_rate_pct']}%)** | "
+            f"{cs['persona_plus_primer']['wins']} ({cs['persona_plus_primer']['win_rate_pct']}%) | "
+            f"{cs['expert_persona']['wins']} ({cs['expert_persona']['win_rate_pct']}%) | "
+            f"{cs['baseline_off']['wins']} ({cs['baseline_off']['win_rate_pct']}%) |"
+        )
+        row_rig = f"| Blind Judge: Invariant Rigor (/5) | **{cs['cue_primer_on']['judge']['invariant_rigor']}** | {cs['persona_plus_primer']['judge']['invariant_rigor']} | {cs['expert_persona']['judge']['invariant_rigor']} | {cs['baseline_off']['judge']['invariant_rigor']} |"
+        row_act = f"| Blind Judge: Actionability (/5) | **{cs['cue_primer_on']['judge']['actionability']}** | {cs['persona_plus_primer']['judge']['actionability']} | {cs['expert_persona']['judge']['actionability']} | {cs['baseline_off']['judge']['actionability']} |"
+        row_sco = f"| Blind Judge: Scope Fidelity (/5) | **{cs['cue_primer_on']['judge']['scope_fidelity']}** | {cs['persona_plus_primer']['judge']['scope_fidelity']} | {cs['expert_persona']['judge']['scope_fidelity']} | {cs['baseline_off']['judge']['scope_fidelity']} |"
+        row_tot = f"| Blind Judge: Composite Score (/5) | **{cs['cue_primer_on']['judge']['mean_score']}** | {cs['persona_plus_primer']['judge']['mean_score']} | {cs['expert_persona']['judge']['mean_score']} | {cs['baseline_off']['judge']['mean_score']} |"
+        row_ter = f"| Downstream MLP Proxy: Novel Technical Terms | **{cs['cue_primer_on']['mean_novel_terms']}** | {cs['persona_plus_primer']['mean_novel_terms']} | {cs['expert_persona']['mean_novel_terms']} | {cs['baseline_off']['mean_novel_terms']} |"
+        row_wds = (
+            f"| Mean Response Words (Ratio vs Baseline) | **{cs['cue_primer_on']['mean_words']} ({cs['cue_primer_on']['length_ratio_vs_baseline']}x)** | "
+            f"{cs['persona_plus_primer']['mean_words']} ({cs['persona_plus_primer']['length_ratio_vs_baseline']}x) | "
+            f"{cs['expert_persona']['mean_words']} ({cs['expert_persona']['length_ratio_vs_baseline']}x) | "
+            f"{cs['baseline_off']['mean_words']} (1.00x) |"
+        )
+        table_rows = [hdr, sep, row_gt, row_win, row_rig, row_act, row_sco, row_tot, row_ter, row_wds]
+    else:
+        table_rows = [
+            "| Metric | `cue-primer ON` | `Expert Persona` | `Baseline OFF` |",
+            "| :--- | :---: | :---: | :---: |",
+            f"| **Ground-Truth Fact & Constraint Pass Rate** | **{cs['cue_primer_on']['ground_truth_pct']}%** | {cs['expert_persona']['ground_truth_pct']}% | {cs['baseline_off']['ground_truth_pct']}% |",
+            f"| **Blind Sonnet Judge Wins** | **{cs['cue_primer_on']['wins']} ({cs['cue_primer_on']['win_rate_pct']}%)** | {cs['expert_persona']['wins']} ({cs['expert_persona']['win_rate_pct']}%) | {cs['baseline_off']['wins']} ({cs['baseline_off']['win_rate_pct']}%) |",
+        ]
+
     lines = [
-        "# Archive-35 Real-World 3-Way Evaluation Report (`/cue-primer` Dynamic Skill)",
+        "# Archive-35 Real-World 4-Way Evaluation Report (`SPEAR` v0.4 + `Persona + Primer`)",
         "",
         f"- **Source:** 35 self-contained, genericized real prompts mined from ChatGPT, Perplexity, and Grok history (mean prompt length: **{summary['mean_prompt_words']} words**).",
-        f"- **Dynamic Primer Compiler:** `{summary['backend']}` (`{summary['model']}`, 100% dynamic `MOD-OFP` synthesis — zero static lexicon)",
-        "- **Full verbatim prompts & responses (all 35 × 3 = 105 runs, untruncated):** [ARCHIVE35_TRANSCRIPTS.md](ARCHIVE35_TRANSCRIPTS.md)",
+        f"- **Dynamic Primer Compiler:** `{summary['backend']}` (`{summary['model']}`, format=`{summary['primer_format']}`)",
+        "- **Full verbatim prompts & responses:** [ARCHIVE35_TRANSCRIPTS.md](ARCHIVE35_TRANSCRIPTS.md)",
         "",
-        "## Head-to-Head Summary",
+        "## 4-Way Head-to-Head Summary",
         "",
-        "| Metric | `cue-primer ON` | `Expert Persona` | `Baseline OFF` |",
-        "| :--- | :---: | :---: | :---: |",
-        f"| **Blind Sonnet Judge Wins (All 35)** | **{cs['cue_primer_on']['wins']} ({cs['cue_primer_on']['win_rate_pct']}%)** | {cs['expert_persona']['wins']} ({cs['expert_persona']['win_rate_pct']}%) | {cs['baseline_off']['wins']} ({cs['baseline_off']['win_rate_pct']}%) |",
-        f"| Blind Judge: Invariant Rigor (/5) | **{cs['cue_primer_on']['judge']['invariant_rigor']}** | {cs['expert_persona']['judge']['invariant_rigor']} | {cs['baseline_off']['judge']['invariant_rigor']} |",
-        f"| Blind Judge: Actionability (/5) | **{cs['cue_primer_on']['judge']['actionability']}** | {cs['expert_persona']['judge']['actionability']} | {cs['baseline_off']['judge']['actionability']} |",
-        f"| Blind Judge: Scope Fidelity (/5) | **{cs['cue_primer_on']['judge']['scope_fidelity']}** | {cs['expert_persona']['judge']['scope_fidelity']} | {cs['baseline_off']['judge']['scope_fidelity']} |",
-        f"| Downstream activation proxy: distinct new technical terms per answer | **{cs['cue_primer_on'].get('mean_novel_terms', '-')}** | {cs['expert_persona'].get('mean_novel_terms', '-')} | {cs['baseline_off'].get('mean_novel_terms', '-')} |",
-        f"| Mean Response Words (Ratio vs Baseline) | **{cs['cue_primer_on']['mean_words']} ({cs['cue_primer_on']['length_ratio_vs_baseline']}x)** | {cs['expert_persona']['mean_words']} ({cs['expert_persona']['length_ratio_vs_baseline']}x) | {cs['baseline_off']['mean_words']} (1.00x) |",
+        *table_rows,
         "",
-        f"*(Ties: {summary['ties']})*",
+        f"*(Ties: {summary['ties']} · Mean brief term uptake: {round(summary['mean_brief_uptake'] * 100, 1)}%)*",
         "",
-        "## All 35 Prompts — Exact Cues, Word Counts & Blind Judge Winner",
+        "## Per-Prompt Breakdown",
         "",
-        "| ID | Prompt Preview | Cues Injected (tok) | ON w | Persona w | OFF w | Blind Winner | Judge Rationale |",
-        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |",
+        "| ID | Prompt Preview | Ground Truth (ON / P+P / PE / OFF) | Words (ON / P+P / PE / OFF) | Blind Winner | Rationale |",
+        "| :--- | :--- | :---: | :---: | :---: | :--- |",
     ]
     for r in results:
-        cr = r["runs"]["cue_primer_on"]["cue_result"]
-        if cr["skipped"]:
-            cues_s = f"SKIPPED ({cr['skip_reason']})"
-        else:
-            arch = f"`{cr.get('archetype', 'tech')}` " if cr.get("archetype") else ""
-            shown = ", ".join(cr["cues"][:8])
-            more = f" (+{len(cr['cues']) - 8} more)" if len(cr["cues"]) > 8 else ""
-            cues_s = f"{arch}{shown}{more} ({cr['approx_tokens']}t)"
-        prev = r["prompt"].replace("\n", " ").replace("|", "/")[:64]
+        prev = r["prompt"].replace("\n", " ").replace("|", "/")[:58]
         rat = r["judge"]["rationale"].replace("|", "/")
-        lines.append(
-            f"| `{r['id']}` | {prev}… | {cues_s} | {r['runs']['cue_primer_on']['word_count']} | "
-            f"{r['runs']['expert_persona']['word_count']} | {r['runs']['baseline_off']['word_count']} | "
-            f"`{r['judge']['winner']}` | {rat} |"
+        gt_s = " / ".join(
+            f"{r['runs'][c]['invariant_hits']}/{r['runs'][c]['invariant_total']}"
+            for c in conditions
         )
+        wd_s = " / ".join(str(r["runs"][c]["word_count"]) for c in conditions)
+        lines.append(f"| `{r['id']}` | {prev}… | {gt_s} | {wd_s} | `{r['judge']['winner']}` | {rat} |")
     return "\n".join(lines) + "\n"
 
 
-def _render_transcripts(results: list[dict]) -> str:
-    lines = ["# Archive-35 Full Verbatim 3-Way Prompt & Response Transcripts", ""]
+def _render_transcripts(results: list[dict], conditions: tuple[str, ...] = CONDITIONS_4WAY) -> str:
+    lines = ["# Archive-35 Full Verbatim 4-Way Prompt & Response Transcripts", ""]
     for r in results:
         cr = r["runs"]["cue_primer_on"]["cue_result"]
         lines.append(f"## `{r['id']}` (source: `{r['source_platform']}`, {r['prompt_words']}w prompt)")
@@ -147,9 +221,9 @@ def _render_transcripts(results: list[dict]) -> str:
         lines.append(f"- **Blind Sonnet Judge Winner:** `{r['judge']['winner']}` — {r['judge']['rationale']}")
         lines.append(f"- **Blind Scores:** `{json.dumps(r['judge']['scores'])}`")
         lines.append("")
-        for cond in CONDITIONS:
+        for cond in conditions:
             rc = r["runs"][cond]
-            lines.append(f"### `{cond}` ({rc['word_count']} words)")
+            lines.append(f"### `{cond}` ({rc['word_count']} words · Ground Truth {rc['invariant_hits']}/{rc['invariant_total']} · Novel Tech Terms {rc.get('novel_terms', 0)})")
             lines.append("**EXACT PROMPT SENT:**")
             lines.append("```text")
             lines.append(rc["prompt_sent"])
@@ -169,12 +243,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--target-model", default="haiku")
     parser.add_argument("--judge-model", default="sonnet")
     parser.add_argument("--workers", type=int, default=3)
-    parser.add_argument("--format", choices=("brief", "mod-ofp"), default="brief")
-    parser.add_argument("--tag", default="", help="Suffix for output files, e.g. v32_r2 -> archive35_v32_r2_eval.json")
+    parser.add_argument("--format", choices=("spear", "brief", "mod-ofp"), default="spear")
+    parser.add_argument("--three-way", action="store_true", help="Run 3-way instead of 4-way")
+    parser.add_argument("--tag", default="", help="Suffix for output files")
     parser.add_argument("--how", default=None, help="Optional custom primer-writing instructions override")
-    parser.add_argument("--resume", action="store_true", help="Resume from archive35.partial.jsonl if present")
+    parser.add_argument("--resume", action="store_true", help="Resume from partial checkpoint if present")
     args = parser.parse_args(argv)
 
+    conditions = CONDITIONS_3WAY if args.three_way else CONDITIONS_4WAY
     cfg = load_config()
     cfg.backend = args.backend
     cfg.model = args.model
@@ -203,12 +279,15 @@ def main(argv: list[str] | None = None) -> int:
     pending = [item for item in prompts if item["id"] not in results_map]
     errors: list[str] = []
     print(
-        f"Running {len(pending)}/{len(prompts)} archive prompts x 3 conditions "
-        f"(extractor={cfg.backend}/{cfg.model}, target={args.target_model}, judge={args.judge_model}, workers={args.workers})...",
+        f"Running {len(pending)}/{len(prompts)} archive prompts x {len(conditions)} conditions "
+        f"(format={cfg.primer_format}, extractor={cfg.backend}/{cfg.model}, target={args.target_model}, judge={args.judge_model}, workers={args.workers})...",
         flush=True,
     )
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futs = {pool.submit(_eval_one, item, args.target_model, args.judge_model, cfg, args.how): item for item in pending}
+        futs = {
+            pool.submit(_eval_one, item, args.target_model, args.judge_model, cfg, args.how, conditions): item
+            for item in pending
+        }
         done = len(results_map)
         for fut in as_completed(futs):
             item = futs[fut]
@@ -222,11 +301,15 @@ def main(argv: list[str] | None = None) -> int:
             results_map[item["id"]] = res
             with partial.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(res) + "\n")
+            gt_on = res["runs"]["cue_primer_on"]["invariant_hits"]
+            gt_tot = res["runs"]["cue_primer_on"]["invariant_total"]
             on_w = res["runs"]["cue_primer_on"]["word_count"]
+            pp_w = res["runs"].get("persona_plus_primer", {}).get("word_count", 0)
             pe_w = res["runs"]["expert_persona"]["word_count"]
             of_w = res["runs"]["baseline_off"]["word_count"]
             print(
-                f"  [{done:2d}/{len(prompts)}] {item['id']:18s} ON={on_w:4d}w PE={pe_w:4d}w OFF={of_w:4d}w win={res['judge']['winner']}",
+                f"  [{done:2d}/{len(prompts)}] {item['id']:18s} GT_ON={gt_on}/{gt_tot} "
+                f"ON={on_w:4d}w P+P={pp_w:4d}w PE={pe_w:4d}w OFF={of_w:4d}w win={res['judge']['winner']}",
                 flush=True,
             )
 
@@ -235,15 +318,15 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     ordered = [results_map[item["id"]] for item in prompts]
-    summary = _build_summary(ordered, cfg)
+    summary = _build_summary(ordered, cfg, conditions)
     (out_dir / f"archive35{sfx}_eval.json").write_text(json.dumps(ordered, indent=2) + "\n", encoding="utf-8")
     (out_dir / f"archive35{sfx}_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    (out_dir / f"ARCHIVE35{sfx.upper()}_REPORT.md").write_text(_render_report(ordered, summary), encoding="utf-8")
-    (out_dir / f"ARCHIVE35{sfx.upper()}_TRANSCRIPTS.md").write_text(_render_transcripts(ordered), encoding="utf-8")
+    (out_dir / f"ARCHIVE35{sfx.upper()}_REPORT.md").write_text(_render_report(ordered, summary, conditions), encoding="utf-8")
+    (out_dir / f"ARCHIVE35{sfx.upper()}_TRANSCRIPTS.md").write_text(_render_transcripts(ordered, conditions), encoding="utf-8")
     if partial.exists():
         partial.unlink()
 
-    print("\nWrote ARCHIVE35_REPORT.md and ARCHIVE35_TRANSCRIPTS.md")
+    print(f"\nWrote ARCHIVE35{sfx.upper()}_REPORT.md and ARCHIVE35{sfx.upper()}_TRANSCRIPTS.md")
     print(json.dumps(summary, indent=2))
     return 0
 
