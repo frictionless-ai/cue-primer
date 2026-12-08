@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prompt-primer"
-version = "0.9.0"
+version = "1.0.0"
 description = "Dynamic prompt-engineering & context-priming CLI/skill (/prompt-primer) that compiles knowledge-graph link-hopped domain specs, invariants & MLP feature activators ahead of LLM execution."
 readme = "README.md"
 license = { text = "MIT" }

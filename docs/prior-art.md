@@ -12,11 +12,14 @@ Key points from that thesis:
 3. Static system-prompt personas dilute over long multi-turn contexts.
 4. Replacing roleplay fluff with explicit domain standards, operational invariants, failure conditions, and verification criteria (e.g., `Argon2id` for password storage, `idempotency` for distributed requests, `RACI` for ownership) gives the model concrete anchors in every turn.
 
-## 2. Mechanistic & Academic Foundations
+## 2. Mechanistic & Academic Foundations (arXiv & Hugging Face Consensus, 2021–2026)
 
-- **MLPs as Key–Value Memories** (Geva et al., 2021): Transformer feed-forward (MLP) layers store factual associations and domain patterns keyed by specific contextual triggers. Precise domain terms act as higher-specificity keys than generic job titles.
-- **Relative Attention Invariance** (Petrov et al., ICLR 2024): Prepending prefix tokens can preserve relative attention relationships among existing content tokens in early layers while altering prefix attention allocation—explaining why generic persona prefixes do not create new reasoning primitives.
-- **Step-Back Prompting** (Zheng et al., 2023) & **Rephrase and Respond** (Deng et al., 2023): Abstracting underlying principles or clarifying underspecified queries improves accuracy, though doing so inline adds heavy token overhead per turn.
+- **Personas Do Not Improve Objective Performance** (Zheng et al., EMNLP 2024, `arXiv:2311.10054`; *Prompting Science Report 4*, Dec 2025; *When Does Persona Prompting Actually Help?*, May 2026): Across 162 roles, GPQA Diamond, and MMLU-Pro, expert persona prefixes fail to improve factual accuracy and trade away clarity for perceived stylistic authority.
+- **Implicit MLP Weight Updates from In-Context Tokens** (Geva et al., 2021; *Learning without training: The implicit dynamics of in-context learning*, arXiv 2025/2026): Self-attention + MLP transforms context tokens into an implicit low-rank weight update $\Delta W_{\text{MLP}}$ without gradient steps—meaning low-information fluff injects interference, whereas orthogonal high-IC domain subspaces yield clean signal-to-noise.
+- **Self-Discover Dynamic Reasoning Structures** (Zhou et al., NeurIPS 2024, `arXiv:2402.03620`): Dynamically selecting and adapting atomic reasoning modules (`prompt_primer/reasoning_modules.py`) into a task-specific blueprint outperforms rigid Chain-of-Thought across diverse domains.
+- **Step-Back Abstraction** (Zheng et al., ICLR 2024, `arXiv:2310.06117`): Abstracting governing first principles (`FIRST_PRINCIPLES`) before concrete execution grounds downstream reasoning.
+- **Chain-of-Verification (CoVe)** (Dhuliawala et al., ACL 2024, `arXiv:2309.11495`) & **Bookended Recency Anchoring** (Liu et al., TACL 2024 *Lost in the Middle*; Chroma *Context Rot* 2025): Synthesizing falsifiable pre-flight verification probes (`VERIFICATION_PROBES`) and bookending them in `<verification_anchor>` after `<user_request>` catches hallucinations and prevents long-context constraint decay.
+- **Adaptive Priming Density** (*Revisiting LLMs as Context Engineers*, arXiv Nov 2026): Calibrating priming regimes (`micro` / `standard` / `deep`) by task entropy prevents over-priming surgical asks while giving complex multi-constraint tasks full depth.
 
 ## 3. Existing Open-Source Tooling & Where `prompt-primer` Differs
 

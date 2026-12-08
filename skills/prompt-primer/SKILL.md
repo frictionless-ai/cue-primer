@@ -1,16 +1,16 @@
 ---
 name: prompt-primer
-description: "Dynamically compile a knowledge-graph link-hopped SPEAR v0.9 operational or diegetic-character primer tailored to a prompt before answering it: 2-hop Wikipedia/WordNet Personalized PageRank domain recall (`wordfreq` corpus IC, zero static wordlists), adversarial cross-clause invariant synthesis, zero-stub completeness gates for large web apps/games/SVGs (`monumental_artifact`), and root-relative layered build-verify loops for 30+ tool-call workspace missions (`agentic_multitool_mission`). Invoke explicitly via /prompt-primer."
+description: "Dynamically compile a universal v1.0 SPEAR operational or diegetic-character primer tailored to any prompt before answering: Self-Discover atomic reasoning modules (arXiv:2402.03620), Step-Back first principles (arXiv:2310.06117), 2-hop Wikipedia/WordNet Personalized PageRank domain recall (wordfreq corpus IC, zero static wordlists), adversarial cross-clause invariants, and bookended Chain-of-Verification (CoVe, arXiv:2309.11495) pre-flight probes. Invoke explicitly via /prompt-primer."
 argument-hint: "[optional: [primer: <custom instructions>] | --how \"<instructions>\" | --session <id> | --with-persona | --primer-only | --quiet] <prompt>"
 ---
 
-# Dynamic Knowledge-Graph & Adversarial Invariant Primer (`/prompt-primer` v0.9)
+# Universal Research-Backed Context & Reasoning Primer (`/prompt-primer` v1.0)
 
-**Core Principle:** Unpack what terse, lazy, or persona-wrapped prompts leave implicit—using dynamic 2-hop semantic link-hopping (`wordfreq` Zipf self-information + Wikipedia lead-paragraph `[[Hyperlinks]]` + offline WordNet `oewn:2024` + `networkx` Personalized PageRank) and adversarial cross-clause invariant synthesis, with zero static keyword tables and zero prompt re-paraphrasing:
+**Core Principle:** Unpack what terse, complex, or persona-wrapped prompts leave implicit across **all domains** (software, systems, science, clinical triage, legal/SaaS contracts, formal math, strategy, and character/game simulations) using peer-reviewed prompting & context-engineering mechanisms—with zero hardcoded keyword tables and zero prompt re-paraphrasing:
 
-- **For Monumental Single-Shot Apps, Persona Games & Vector SVGs (`monumental_artifact`)**: Enforces complete zero-stub implementation, unified live-render & file-export pipelines, independent state-reducer guards, polyphonic/numeric headroom, gesture-gated browser APIs, async generation cancellation on Stop/Restart, and diegetic psychology-to-mechanics binding.
-- **For Multi-Tool Agentic Engineering Missions (`agentic_multitool_mission`, 25–60+ tool calls)**: Enforces exact root-relative workspace paths, upfront schema/ephemeral-port (`--port 0`) locking, XML/HTML entity escaping, bounded (`<10s`) in-memory fuzzing + live loopback HTTP verification, and a post-prompt `<execution_anchor>` so verification never washes out across dozens of tool calls.
-- **For Cognitive Stances (`cognitive_stance`) vs Fictional Roleplay (`persona_character`)**: Separates analytical/Socratic/critic/negotiator/coach workflows (zero theatrical stage directions) from diegetic NPCs/GMs (lived craft lexicon, voice cadence, total sentence-unit caps, and player-agency locks).
+- **Self-Discover Reasoning Adaptation (`arXiv:2402.03620`) + Adaptive Priming Regime**: Dynamically selects and adapts 3–4 of 18 domain-agnostic atomic reasoning modules and calibrates density (`micro` / `standard` / `deep`) for high implicit-MLP signal-to-noise.
+- **Step-Back First Principles (`arXiv:2310.06117`) + 2-Hop Knowledge-Graph Link-Hopping**: Grounds every primer in invariant domain laws plus 2-hop Wikipedia/WordNet Personalized PageRank concepts (`wordfreq` Zipf self-information).
+- **Adversarial Cross-Clause Invariants + Bookended CoVe Verification (`arXiv:2309.11495`)**: Blocks interacting failure modes upfront and appends a post-prompt `<verification_anchor>` / `<execution_anchor>` with falsifiable pre-flight probes to defeat *Lost in the Middle* / *Context Rot* decay.
 
 ## Step 1: Parse Optional Arguments & Target Prompt
 

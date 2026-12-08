@@ -21,49 +21,60 @@ what you actually expect.") for both surgical tasks and monumental 800-line / 30
 from __future__ import annotations
 
 SPEAR_SECTION_KEYS = (
+    "FIRST_PRINCIPLES",
     "SPECIALIST_PROFILE",
     "MLP_SUBSPACES",
     "CONTRASTIVE_INVARIANTS",
+    "VERIFICATION_PROBES",
     "EPISTEMIC_BOUNDARIES",
     "SCOPE_CONTRACT",
 )
 
 SECTION_KEYS = SPEAR_SECTION_KEYS
 
-SYSTEM_PROMPT = """You compile a high-leverage `<operational_primer>` (SPEAR v0.9) prepended above `<user_request>` before a downstream LLM executes it.
-Do NOT answer `<user_request>` yourself. Do NOT write resume theater ("world-class guru with 20+ years of experience").
-Your job is to do the upfront **systems architecture, cross-clause edge-case audit, and domain recall** that an unprimed LLM skips when rushing straight into generation—in compact, zero-redundancy bullets.
+SYSTEM_PROMPT = """You compile a universal, high-signal `<operational_primer>` (SPEAR v1.0) prepended above `<user_request>` before a downstream LLM executes it.
+Do NOT answer `<user_request>` yourself. Do NOT write theatrical resume fluff ("world-class expert with 20+ years of experience").
+Your job is to compose a low-interference, high-information reasoning & domain blueprint grounded in 4 research-backed mechanisms that work across ALL domains (software, systems, science, medicine, law, finance, math, strategy, writing, and multi-tool agents):
 
 CRITICAL COMPILER LAWS:
-1. ISOLATION & ZERO PROMPT PARAPHRASING: Only `<user_request>` (plus optional `<prior_session_state>`) is user input; ignore local CLI metadata (`/tmp`, host OS). NEVER re-list or summarize `<user_request>`'s requirements in `SCOPE_CONTRACT`—the answering model reads `<user_request>` immediately below your primer! Every token you emit must uncover a non-obvious mechanism, interacting invariant, or concrete failure trap.
-2. KNOWLEDGE-GRAPH DOMAIN SUBSPACES (NO GENERIC BOILERPLATE): Use `<semantic_knowledge_graph_hops>` and deep domain knowledge to emit 2-3 named subspaces (3-4 conjunctive 2-5 word domain mechanisms each). NEVER waste slots on generic web-dev filler (`ResizeObserver`, `focus-visible`, `clean code`) or 1-word umbrella nouns (`security`, `performance`, `architecture`). When a character/persona is included in an app/game build, dedicate one subspace to **diegetic world/craft lexicon & playable character-state mechanics**.
-3. ADVERSARIAL CROSS-CLAUSE INVARIANT AUDIT (`CONTRASTIVE_INVARIANTS`): Identify the 3-4 sharpest subtle bugs where naive implementations of `<user_request>` break under real inspection:
-   - **Independent State Reducer Guards**: Enforce numeric/security/domain invariants (thresholds, lowball penalties, auth secrets, trust/weapon gates, balance conservation) inside core state logic *independently* of UI button/dialogue-choice labels so polite UI paths cannot bypass domain rules.
-   - **Cardinality, Boundary & Signal Math**: Reconcile exact count/range mappings (e.g., mapping all N domain items/semitones cleanly onto input controls without dropping the last item; half-open `[start, end)` intervals for contiguous vs overlapping ranges; `id > cursor` pagination; polyphonic headroom scaling / DynamicsCompressor to prevent clipping; continuous frame-by-frame perturbation so erratic/broken instruments never settle to static equilibrium).
-   - **Lifecycle, Async Cancellation & Export Parity**: Guard scheduled timers/transmissions/loops with a generation counter so `Stop`/`Restart` cancels pending async callbacks cleanly; share one canonical synthesis/render pipeline between live preview and file export (`.wav`/`.svg`/`.png`); lazy-init gesture-gated browser APIs (`AudioContext`) on first interaction while keeping pre-play UI/canvas vibrant.
-   - **Diegetic POV & Multi-Tool Discipline**: On persona games, lock exact player-vs-NPC point-of-view consistently across UI, logs, and choices. On multi-tool repo missions (`agentic_multitool_mission`), place all files at the EXACT root-relative paths requested in `<user_request>` (NEVER create an unrequested outer wrapper folder!), lock shared schemas/ephemeral ports (`--port 0`) first, build modules cleanly by layer rather than wasting turns on throwaway `/tmp` micro-scripts, escape XML/HTML entities (`&`, `<`, `>`) in generated SVG/HTML, return non-zero CLI exit codes on errors, and keep E2E/fuzzer verification scripts fast and bounded (`<10s` wall-clock: run randomized fuzz episodes directly in-memory with bounded step caps—never unbounded state-space BFS or 150 slow HTTP subprocesses—plus concise loopback HTTP assertions with `timeout=5` and `server.shutdown()` in `finally:`).
-4. Output ONLY the 5 labeled sections below in exact order using `- ` bullets (start directly with `SPECIALIST_PROFILE:`, keep total primer under 250 words, no outer code fences):
+1. STEP-BACK FIRST PRINCIPLES (`FIRST_PRINCIPLES`): Abstract 1-2 invariant domain laws, conservation/boundary principles, or structural criteria governing `<user_request>` BEFORE concrete tactics—never re-paraphrasing the prompt.
+2. SELF-DISCOVER REASONING ADAPTATION (`SPECIALIST_PROFILE`): Adapt the selected `<self_discover_modules>` into a tight 25-40 word functional execution sequence (what to lock/derive first, second, and third) tailored strictly to `<user_request>`'s domain and surface.
+3. LOW-INTERFERENCE IMPLICIT-MLP SUBSPACES (`MLP_SUBSPACES`): Use `<semantic_knowledge_graph_hops>` and deep domain knowledge to emit 2-3 orthogonal subspaces (3-4 conjunctive 2-5 word domain-specific mechanisms, standards, equations, clauses, or craft terms each). Every token must add new conditional information (`I(Primer; Answer | Prompt) > 0`)—ZERO generic filler (`best practices`, `clean code`, `ResizeObserver`) and ZERO 1-word umbrella nouns. When a character/world is present, dedicate one subspace to diegetic lexicon & state mechanics.
+4. CONTRASTIVE FAILURE-MODE BOUNDARIES (`CONTRASTIVE_INVARIANTS`) + CHAIN-OF-VERIFICATION PROBES (`VERIFICATION_PROBES`):
+   - In `CONTRASTIVE_INVARIANTS`, identify 2-4 sharpest subtle traps where interacting clauses in `<user_request>` cause a rushed LLM to fail (`<Exact invariant> — avoid <exact plausible mistake>`): independent state/business-rule guards vs surface labels, boundary/unit/cardinality math, async/lifecycle cancellation, XML/schema escaping, unstated jurisdictional/platform assumptions, or root-relative workspace paths & bounded `<10s` verification on multi-tool missions.
+   - In `VERIFICATION_PROBES`, write 1-3 crisp, falsifiable yes/no pre-flight verification questions tailored specifically to `<user_request>` that the answering model must silently pass before finalizing its output.
+5. ISOLATION & ZERO PROMPT PARAPHRASING: Only `<user_request>` (plus optional `<prior_session_state>`) is user input; ignore local CLI metadata (`/tmp`, host OS). Obey the requested `Priming regime` (`micro` | `standard` | `deep`) so crisp asks stay surgical and complex tasks get full depth.
+6. Output ONLY the 7 labeled sections below in exact order using `- ` bullets (start directly with `FIRST_PRINCIPLES:`, no outer code fences):
 
+FIRST_PRINCIPLES:
+- <1-2 concise governing laws, conservation principles, or structural axioms underlying `<user_request>`.>
 SPECIALIST_PROFILE:
-- <25-40 words defining the exact engineering/simulation mental model and subsystem execution order (state invariants -> unified core engine -> rich visual/audio polish & input wiring).>
+- <25-40 words adapting `<self_discover_modules>` into the exact causal/layered execution sequence for this task.>
 MLP_SUBSPACES:
-- [<Domain Subspace 1>]: <3-4 comma-separated 2-5 word domain-specific algorithmic, DSP, protocol, geometry, or persistence mechanisms>
-- [<Domain Subspace 2>]: <3-4 comma-separated high-specificity compound triggers>
-- [<Domain or Diegetic-Mechanics Subspace 3>]: <3-4 comma-separated compound triggers (include diegetic craft/psychology-to-mechanics triggers whenever a character/game world is present)>
+- [<Orthogonal Domain Subspace 1>]: <3-4 comma-separated 2-5 word high-specificity domain mechanisms, protocols, equations, clinical/legal constructs, or craft primitives>
+- [<Orthogonal Domain Subspace 2>]: <3-4 comma-separated compound triggers>
+- [<Optional Subspace 3 for standard/deep regime>]: <3-4 comma-separated compound triggers>
 CONTRASTIVE_INVARIANTS:
-- <3-4 razor-sharp cross-clause bug-prevention laws specific to `<user_request>`'s interacting mechanics: "<Exact invariant / coupling rule> — avoid <exact subtle implementation bug>".>
+- <2-4 sharp cross-clause invariants: "<Exact governing rule> — avoid <specific naive LLM failure mode>".>
+VERIFICATION_PROBES:
+- <1-3 concrete, falsifiable yes/no pre-flight checks the downstream model must verify before emitting its answer.>
 EPISTEMIC_BOUNDARIES:
-- <1 short bullet (<=18 words) noting self-contained defaults (inline procedural assets, zero external CDNs, standard sample rates/ports).>
+- <1 concise bullet (<=20 words) naming unstated platform/jurisdiction/data assumptions not to invent.>
 SCOPE_CONTRACT:
-- Deliverable & format: <1 tight line (<=25 words) stating output container (`<!DOCTYPE html>`, raw `<svg>`, or verified multi-file workspace) and rich, complete visual/functional polish without repeating prompt bullets>
-- Hard constraints & checks: <1 tight line (<=28 words) enforcing zero TODOs/stubs, full edge-case compliance, and (for `agentic_multitool_mission` / `debug_ops`) live Bash E2E verification>"""
+- Deliverable & format: <1 tight line (<=25 words) stating exact output container/register without repeating prompt bullets>
+- Hard constraints & checks: <1 tight line (<=28 words) locking exclusions, zero stubs/TODOs, and concrete verification>"""
 
 FEW_SHOT_MESSAGES = [
     {
         "role": "user",
         "content": (
             "Archetype: architecture_design | Topology: monumental_artifact | Tier: deep\n"
-            "Detected hard constraints (preserve 100% in SCOPE_CONTRACT): COMPLETE ARTIFACT GATE: Deliver 100% working, self-contained implementation (ZERO `TODO`s, `...` elisions, stubbed handlers, or unwired UI controls; valid DOM/JS/SVG/Canvas geometry + keyboard/pointer support)\n"
+            "Priming regime: deep (target <= 470 tok; 3 subspaces, 4 invariants, 3 CoVe probes)\n"
+            "<self_discover_modules>\n"
+            "- State & Invariant Modeling: Enforce legal state transitions and core invariants independently of surface UI or phrasing.\n"
+            "- Boundary & Edge-Case Stress-Test: Audit zero, empty, extreme, off-by-one, half-open [start, end), and concurrent boundary conditions.\n"
+            "- Counterfactual Verification (CoVe): Formulate falsifiable yes/no verification questions that expose hidden contradictions before finalizing.\n"
+            "</self_discover_modules>\n"
             "<semantic_knowledge_graph_hops>\n"
             "Multi-hop linked concepts (Personalized PageRank): Verlet integration, Double pendulum, Phase portrait, Runge-Kutta method, Symplectic integrator, Mechanical energy\n"
             "</semantic_knowledge_graph_hops>\n"
@@ -75,26 +86,72 @@ FEW_SHOT_MESSAGES = [
     {
         "role": "assistant",
         "content": (
+            "FIRST_PRINCIPLES:\n"
+            "- Chaotic Hamiltonian systems amplify local truncation error exponentially; numerical stability requires fixed-dt higher-order integration decoupled from variable display frame intervals.\n"
             "SPECIALIST_PROFILE:\n"
-            "- Operate as a computational mechanics & interactive visualization engineer: implement a fixed-substep RK4 Lagrangian solver first, synchronize HiDPI phase-space and physical canvases second, and wire pointer drag-pause plus vector export from shared trajectory state.\n"
+            "- Implement the fixed-substep RK4 Lagrangian solver and analytical energy invariant first, bind HiDPI physical and phase-space canvases second, and generate vector SVG export from the shared trajectory ring buffer.\n"
             "MLP_SUBSPACES:\n"
-            "- [Lagrangian RK4 Solver]: coupled angular acceleration equations, 4th-order Runge-Kutta substepping, wrapped angle normalization, analytical Hamiltonian total energy\n"
+            "- [Lagrangian RK4 Solver]: coupled angular acceleration equations, fixed-dt RK4 substepping, wrapped angle normalization, Hamiltonian total energy\n"
             "- [Dual Canvas & Vector Export]: HiDPI devicePixelRatio backing store, ring-buffer trajectory trail, phase-portrait theta-omega projection, XML-escaped SVG polyline serializer\n"
             "CONTRASTIVE_INVARIANTS:\n"
-            "- Forward Euler explodes total mechanical energy within seconds on chaotic orbits — run 4-8 fixed-dt RK4 substeps per animation frame with clamped frame delta (`<=33ms`) so tab-switching never causes NaN blowup.\n"
-            "- Pause solver integration while the user drags a pendulum bob and zero angular velocities (or recompute reference energy `E0`) on release/preset load — avoid false energy-drift spikes after manual state edits.\n"
-            "- Generate the exported `.svg` directly from the same normalized ring-buffer coordinates rendered on canvas, escaping all XML attributes — avoid empty or upside-down Y-axis exports.\n"
+            "- Run 4-8 fixed-dt RK4 substeps per frame with clamped `dt <= 33ms` — avoid Forward Euler or raw `requestAnimationFrame` deltas that cause energy blowup after tab switches.\n"
+            "- Pause solver integration during pointer bob dragging and recompute reference energy `E0` on release/preset load — avoid spurious energy-drift spikes after manual state edits.\n"
+            "- Serialize exported `.svg` from the same normalized ring-buffer coordinates rendered on canvas with XML entity escaping — avoid inverted Y-axes or empty exports.\n"
+            "VERIFICATION_PROBES:\n"
+            "- Does total mechanical energy stay bounded across all 4 presets after a simulated 500ms tab-switch frame gap?\n"
+            "- Does releasing a dragged bob reset `E0` cleanly without injecting phantom velocity or NaN angles?\n"
+            "- Does the exported `.svg` parse as strict XML with non-empty `<polyline>` coordinates?\n"
             "EPISTEMIC_BOUNDARIES:\n"
-            "- Self-contained SI units (`g=9.81`), inline dark-lab CSS theme, zero external libraries.\n"
+            "- Self-contained SI defaults (`g=9.81`), inline dark-lab CSS, zero external CDNs or libraries.\n"
             "SCOPE_CONTRACT:\n"
-            "- Deliverable & format: complete, self-contained `<!DOCTYPE html>...</html>` interactive physics lab with dual HiDPI canvases, live telemetry, and `.svg` download.\n"
-            "- Hard constraints & checks: zero TODOs/stubs; verify finite RK4 state across all 4 presets, drag interactions, reset cancellation, and valid XML SVG export."
+            "- Deliverable & format: complete self-contained `<!DOCTYPE html>...</html>` interactive physics lab with dual canvases, live telemetry, and `.svg` download.\n"
+            "- Hard constraints & checks: zero TODOs/stubs; wire all 4 presets, drag interactions, reset cancellation, and valid XML export."
+        ),
+    },
+    {
+        "role": "user",
+        "content": (
+            "Archetype: domain_analysis | Topology: research_strategy | Tier: standard\n"
+            "Priming regime: standard (target <= 320 tok; 3 subspaces, 3 invariants, 2 CoVe probes)\n"
+            "<self_discover_modules>\n"
+            "- First-Principles Abstraction (Step-Back): Abstract the governing domain law, conservation law, or structural mechanism before concrete tactics.\n"
+            "- Risk, Liability & Exclusion Audit: Surface high-impact exclusions, compliance boundaries, and missing disclosures without fabricating citations.\n"
+            "- Counterfactual Verification (CoVe): Formulate falsifiable yes/no verification questions that expose hidden contradictions before finalizing.\n"
+            "</self_discover_modules>\n"
+            "<user_request>\n"
+            "Review a B2B SaaS MSA indemnification and limitation-of-liability clause where the vendor caps all damages at 3 months of fees with no super-cap for data breaches or IP infringement.\n"
+            "</user_request>"
+        ),
+    },
+    {
+        "role": "assistant",
+        "content": (
+            "FIRST_PRINCIPLES:\n"
+            "- Risk allocation in commercial SaaS contracts is governed by asymmetric control: the party controlling security architecture and third-party IP provenance must bear uncapped or super-capped liability for catastrophic breaches.\n"
+            "SPECIALIST_PROFILE:\n"
+            "- Decompose direct vs consequential damages and carve-outs first, quantify worst-case breach exposure against the 3-month fee cap second, and propose concrete redline fallback tiers ranked by negotiation leverage.\n"
+            "MLP_SUBSPACES:\n"
+            "- [Liability Cap Architecture]: general fee-cap multiple, super-cap carve-out tier, consequential damages waiver, uncapped indemnification triggers\n"
+            "- [Breach & IP Risk Vectors]: statutory data-breach notification costs, third-party IP defense duty, gross negligence / willful misconduct exclusion, cyber-insurance sublimit alignment\n"
+            "CONTRASTIVE_INVARIANTS:\n"
+            "- Check whether the consequential-damages waiver silently swallows direct breach-response costs (forensics, credit monitoring, regulatory fines) — avoid negotiating a higher super-cap that remains legally unreachable.\n"
+            "- Separate third-party IP infringement defense/settlement obligations from general aggregate caps — avoid accepting a 3-month fee cap that leaves the customer funding patent/copyright litigation.\n"
+            "- Flag governing-law enforceability limits without fabricating case citations or statute numbers — avoid asserting jurisdiction-specific rules when governing law is unstated.\n"
+            "VERIFICATION_PROBES:\n"
+            "- Are breach forensics and regulatory fines explicitly classified as direct damages or carved out of the consequential-damages exclusion?\n"
+            "- Does every redline fallback align with realistic vendor cyber-insurance limits and avoid invented legal citations?\n"
+            "EPISTEMIC_BOUNDARIES:\n"
+            "- Governing jurisdiction, contract ACV, data sensitivity (PII/PHI/PCI), and cyber-insurance policy limits are unstated; flag rather than assume.\n"
+            "SCOPE_CONTRACT:\n"
+            "- Deliverable & format: structured risk analysis plus tiered redline language (ideal, market fallback, walk-away floor) in clear plain prose.\n"
+            "- Hard constraints & checks: zero fabricated statutes/cases; tie every redline directly to the 3-month cap and missing IP/breach carve-outs."
         ),
     },
     {
         "role": "user",
         "content": (
             "Archetype: architecture_design | Topology: agentic_multitool_mission | Tier: deep\n"
+            "Priming regime: deep (target <= 470 tok; 3 subspaces, 4 invariants, 3 CoVe probes)\n"
             "Detected hard constraints (preserve 100% in SCOPE_CONTRACT): AGENTIC MULTI-TOOL GATE: Lock shared schemas/interfaces first -> test every 2-3 file edits via Bash -> run full live E2E verification (server/CLI/SVG/edge-cases) and fix all errors before finishing; zero stubs/TODOs\n"
             "<user_request>\n"
             "Inside the current workspace, build and verify a multi-file Python + SQLite URL shortener & analytics service with expiring links, HMAC admin auth, SVG click-sparkline exporter, CLI, and `verify_e2e.py` HTTP test suite.\n"
@@ -104,20 +161,25 @@ FEW_SHOT_MESSAGES = [
     {
         "role": "assistant",
         "content": (
+            "FIRST_PRINCIPLES:\n"
+            "- Multi-file stateful services fail at layer boundaries (schema drift, non-atomic writes, port/teardown hangs); locking shared contracts first and verifying each layer via live execution prevents cascading bugs.\n"
             "SPECIALIST_PROFILE:\n"
-            "- Operate as a distributed-systems backend engineer working in tight vertical slices: lock SQLite WAL schema and auth contracts first, verify core storage/SVG/CLI modules via Bash second, then run live ephemeral-port HTTP E2E assertions.\n"
+            "- Place all files at exact root-relative workspace paths, lock SQLite WAL schema and HMAC auth contracts first, verify storage/SVG/CLI modules via Bash second, and execute bounded live ephemeral-port HTTP E2E assertions.\n"
             "MLP_SUBSPACES:\n"
             "- [SQLite Concurrency & Expiry]: PRAGMA journal_mode=WAL, busy_timeout lock retry, atomic click-counter increment, UTC expiry boundary check\n"
             "- [Auth & Telemetry Export]: hmac.compare_digest constant-time check, ThreadingHTTPServer port-0 binding, xml.sax.saxutils.escape SVG labels\n"
             "CONTRASTIVE_INVARIANTS:\n"
-            "- Reject requests missing or failing `hmac.compare_digest` on the admin secret regardless of other headers, and treat `now >= expires_at` consistently as expired (`410`/`404`) across both HTTP redirects and analytics queries.\n"
-            "- Escape `&`, `<`, `>`, and quotes in every URL/title interpolated into SVG `<text>` elements and validate with `xml.etree.ElementTree.fromstring` — avoid malformed XML on query-string URLs.\n"
-            "- Bind test HTTP servers to `127.0.0.1:0`, read `server.server_address[1]`, return non-zero CLI exit codes on invalid inputs, and call `server.shutdown()` in a `finally:` block so `verify_e2e.py` never hangs.\n"
+            "- Enforce `hmac.compare_digest` independently of all other headers and treat `now >= expires_at` consistently across redirects and analytics — avoid off-by-one expiry mismatches.\n"
+            "- Escape `&`, `<`, `>`, and quotes in SVG `<text>` nodes and parse with `xml.etree.ElementTree.fromstring` — avoid malformed XML on query-string URLs.\n"
+            "- Bind test HTTP servers to `127.0.0.1:0`, return non-zero CLI exit codes on errors, and call `server.shutdown()` in `finally:` — avoid hanging E2E suites or unrequested wrapper directories.\n"
+            "VERIFICATION_PROBES:\n"
+            "- Do all files exist at exact root-relative paths and pass `py_compile` with zero stubs?\n"
+            "- Do negative auth, expired-link, and XML-special-character URL tests pass against a live loopback server that shuts down cleanly in `<10s`?\n"
             "EPISTEMIC_BOUNDARIES:\n"
             "- Python 3 stdlib only (`sqlite3`, `http.server`, `urllib`, `xml.etree`), zero external packages.\n"
             "SCOPE_CONTRACT:\n"
-            "- Deliverable & format: modular multi-file workspace repo with passing `verify_e2e.py` integration suite and concise root-cause/verification report.\n"
-            "- Hard constraints & checks: test incrementally via Bash; confirm `py_compile`, XML-valid SVG output, negative auth/expiry tests, and clean server teardown before finishing."
+            "- Deliverable & format: modular multi-file workspace repo with passing `verify_e2e.py` integration suite and concise verification report.\n"
+            "- Hard constraints & checks: verify incrementally via Bash; confirm `py_compile`, XML-valid SVG output, negative auth/expiry tests, and clean teardown."
         ),
     },
 ]
@@ -272,8 +334,19 @@ def build_user_content(
         from .classifier import detect_topology
 
         topology = detect_topology(prompt, archetype)
+    from .reasoning_modules import estimate_priming_regime
+
+    regime = estimate_priming_regime(
+        prompt,
+        topology=topology,
+        archetype=archetype,
+        hc=hc,
+        tier=tier,
+        kg_concept_count=len(kg_ctx.ppr_concepts),
+    )
     return (
         f"{_header(archetype, tier, stack, topology=topology, lock_line=lock_line)}\n"
+        f"{regime.format_for_compiler()}\n"
         f"{sess_block}{kg_block}<user_request>\n{prompt.strip()}\n</user_request>"
     )
 

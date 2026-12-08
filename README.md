@@ -8,17 +8,20 @@
 
 ---
 
-## Why `prompt-primer`? (Prompt Engineering vs Context Priming)
+## Why `prompt-primer`? (v1.0 Research-Backed Universal Context Priming)
 
-Operationalizes `u/th3w1zard1`'s thesis: **"Stop telling LLMs who to pretend to be. Tell them what you actually expect."** ([r/PromptEngineering](https://www.reddit.com/r/PromptEngineering/comments/1yc97i3/stop_telling_llms_who_to_pretend_to_be_tell_them/) · [r/LocalLLM](https://www.reddit.com/r/LocalLLM/comments/1yd5kn3/stop_telling_llms_who_to_pretend_to_be_tell_them/)).
+Operationalizes `u/th3w1zard1`'s thesis (*"Stop telling LLMs who to pretend to be. Tell them what you actually expect."*) alongside **2024–2026 arXiv & Hugging Face consensus** ([docs/prior-art.md](docs/prior-art.md)):
 
-1. **Zero Hardcoded Wordlists via Dynamic 2-Hop Knowledge-Graph Link-Hopping (`prompt_primer/semantic_graph.py`)**:
+1. **Universal Self-Discover Reasoning Modules & Adaptive Density (`prompt_primer/reasoning_modules.py`)**:
+   - Dynamically **SELECTS & ADAPTS** 3–4 of 18 domain-agnostic atomic reasoning modules (*Self-Discover*, NeurIPS 2024, `arXiv:2402.03620`) across **all domains** (software, systems, clinical triage, legal/SaaS contracts, formal math, strategy, and character/game simulations).
+   - Calibrates priming regime (`micro` / `standard` / `deep`) by task entropy and clause-interaction complexity (*Revisiting LLMs as Context Engineers*, 2026; *Implicit MLP In-Context Weight Updates*, 2025/2026) so surgical asks stay crisp and complex tasks get full depth.
+2. **Step-Back First Principles + Chain-of-Verification Bookends (`prompt_primer/prompt_template.py` & `prompt_primer/engine.py`)**:
+   - Extracts invariant governing laws (`FIRST_PRINCIPLES`, *Step-Back Prompting*, ICLR 2024, `arXiv:2310.06117`) and falsifiable pre-flight yes/no checks (`VERIFICATION_PROBES`, *CoVe*, ACL 2024, `arXiv:2309.11495`), mirrored in a post-prompt `<verification_anchor>` to defeat *Lost in the Middle* / *Context Rot* attention decay.
+3. **Zero Hardcoded Wordlists via Dynamic 2-Hop Knowledge-Graph Link-Hopping (`prompt_primer/semantic_graph.py`)**:
    - Uses **`wordfreq`** (`zipf_frequency`) to compute continuous Shannon self-information from multi-billion-word corpora—eliminating static `_STOPWORDS` and `BROAD_UMBRELLA_TERMS` lists completely.
-   - Extracts high-information domain and character/role noun concepts from the prompt, traverses **2 hops of inline lead-paragraph `[[Hyperlinks]]` and definitional sentences** across Wikipedia (cached locally in `~/.cache/prompt-primer/semantic_kg_v2.sqlite` with disambiguation and topical-coherence filtering) plus offline Open English WordNet (`wn` `oewn:2024`) noun synsets, and ranks converging methodological bridge concepts via **`networkx` Personalized PageRank (`nx.pagerank`)**.
-2. **Adversarial Cross-Clause Invariant Synthesis (`prompt_primer/prompt_template.py`)**:
-   - Audits where interacting clauses in a specification collide when an unprimed LLM rushes straight into coding (independent state-reducer guards vs UI labels, cardinality/range mappings, `[start, end)` boundary checks, polyphonic/numeric headroom, gesture-gated browser APIs, async generation-token cancellation on Stop/Restart, unified live-render & offline-export pipelines, exact root-relative workspace paths, and bounded `<10s` in-memory fuzzers).
-3. **Multi-Topology Routing (`prompt_primer/classifier.py` & `prompt_primer/precision.py`)**:
-   - Routes seamlessly across **`monumental_artifact`** (500–1,250+ line self-contained Web Apps, Playable Persona HTML5 Games & Standalone Vector SVGs), **`agentic_multitool_mission`** (25–60+ tool-call multi-file repositories with a post-prompt `<execution_anchor>`), **`cognitive_stance`** (zero theatrical stage directions), **`persona_character`** (`SPEAR-Persona` total sentence-unit accounting & player-agency locks), and surgical technical tasks.
+   - Traverses **2 hops of inline lead-paragraph `[[Hyperlinks]]` and definitional sentences** across Wikipedia (cached locally in `~/.cache/prompt-primer/semantic_kg_v2.sqlite`) plus offline Open English WordNet (`wn` `oewn:2024`) noun synsets, ranked via **`networkx` Personalized PageRank (`nx.pagerank`)**.
+4. **Multi-Topology & Adversarial Cross-Clause Invariant Synthesis (`prompt_primer/classifier.py` & `prompt_primer/precision.py`)**:
+   - Routes seamlessly across **`monumental_artifact`** (500–1,250+ line Web Apps, Playable HTML5 Games & Vector SVGs), **`agentic_multitool_mission`** (25–60+ tool-call multi-file repos), **`cognitive_stance`**, **`persona_character`** (`SPEAR-Persona`), clinical/legal/scientific analysis, and surgical technical tasks.
 
 See [docs/architecture.md](docs/architecture.md), [docs/quickstart-personas.md](docs/quickstart-personas.md), and [docs/prior-art.md](docs/prior-art.md).
 

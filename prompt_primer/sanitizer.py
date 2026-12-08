@@ -68,9 +68,11 @@ PERSONA_BANNED_RE = re.compile(
 SOLE_ROLE_NOUN_RE = re.compile(r"^(?:expert|specialist|senior|principal|veteran)s?$", re.IGNORECASE)
 
 SECTION_CAPS = {
+    "FIRST_PRINCIPLES": 2,
     "SPECIALIST_PROFILE": 2,
     "MLP_SUBSPACES": 5,
     "CONTRASTIVE_INVARIANTS": 5,
+    "VERIFICATION_PROBES": 3,
     "EPISTEMIC_BOUNDARIES": 3,
     "SCOPE_CONTRACT": 3,
     # v3 compat caps
@@ -86,6 +88,8 @@ SECTION_CAPS = {
 
 TRIM_ORDER = (
     ("EPISTEMIC_BOUNDARIES", 1),
+    ("VERIFICATION_PROBES", 1),
+    ("FIRST_PRINCIPLES", 1),
     ("CONTRASTIVE_INVARIANTS", 3),
     ("MLP_SUBSPACES", 3),
     ("CONTRASTIVE_INVARIANTS", 2),
@@ -256,6 +260,8 @@ def sanitize_cues(
 def _clean_bullet(text: str) -> str:
     b = BULLET_PREFIX_RE.sub("", _strip_theatrical_phrases(text)).strip()
     b = b.strip("*_ ").rstrip()
+    if b.count("`") % 2 == 1:
+        b = b.replace("`", "")
     words = b.split()
     if len(words) > MAX_BULLET_WORDS:
         head = " ".join(words[:MAX_BULLET_WORDS])
@@ -296,16 +302,22 @@ def serialize_brief(spec: OperationalSpec, is_persona: bool = False) -> str:
                 out.extend(f"- {b}" for b in s["SCOPE_CONTRACT"])
             return "\n".join(out)
 
+        if s.get("FIRST_PRINCIPLES"):
+            out.append("Step-Back First Principles:")
+            out.extend(f"- {b}" for b in s["FIRST_PRINCIPLES"])
         if s.get("SPECIALIST_PROFILE"):
-            out.append("Specialist Identity & Working Practice: " + " ".join(s["SPECIALIST_PROFILE"]))
+            out.append("Adapted Reasoning Blueprint: " + " ".join(s["SPECIALIST_PROFILE"]))
         if s.get("MLP_SUBSPACES"):
-            out.append("Downstream Technical Subspaces & Activators:")
+            out.append("Downstream Domain Subspaces & Activators:")
             out.extend(f"- {b}" for b in s["MLP_SUBSPACES"])
         elif spec.primitives:
-            out.append("Downstream Technical Activators: " + ", ".join(spec.primitives))
+            out.append("Downstream Domain Activators: " + ", ".join(spec.primitives))
         if s.get("CONTRASTIVE_INVARIANTS"):
             out.append("Governing Invariants & Contrastive Traps:")
             out.extend(f"- {b}" for b in s["CONTRASTIVE_INVARIANTS"])
+        if s.get("VERIFICATION_PROBES"):
+            out.append("Pre-Flight Verification Probes (CoVe):")
+            out.extend(f"- {b}" for b in s["VERIFICATION_PROBES"])
         if s.get("EPISTEMIC_BOUNDARIES"):
             out.append("Epistemic Boundaries:")
             out.extend(f"- {b}" for b in s["EPISTEMIC_BOUNDARIES"])

@@ -115,22 +115,27 @@ def format_operational_primer(
 
 
 def format_recap(spec: OperationalSpec) -> str:
-    """Emit a compact post-prompt `<execution_anchor>` for heavy implementations & 30+ tool-call missions."""
+    """Emit a compact bookended post-prompt `<verification_anchor>` (CoVe + Lost-in-the-Middle recency anchor)."""
     if spec.is_empty():
         return ""
     lock = spec.hard_constraint_lock or ""
+    probes = spec.sections.get("VERIFICATION_PROBES", [])[:2]
+    probe_clause = (" Check silently: " + " | ".join(probes)) if probes else ""
+
     if "AGENTIC MULTI-TOOL GATE:" in lock:
         return (
             "<execution_anchor>Before finishing: verify every module, endpoint, CLI path, and generated SVG/HTML "
-            "via live Bash commands, repair any failure, leave zero TODOs/stubs, and stop background servers cleanly.</execution_anchor>"
+            f"via live Bash commands, repair any failure, leave zero TODOs/stubs, and stop background servers cleanly.{probe_clause}</execution_anchor>"
         )
     if "COMPLETE ARTIFACT GATE:" in lock:
         return (
             "<execution_anchor>Deliver 100% complete, self-contained runnable code with zero TODOs, zero `...` elisions, "
-            "wired interactive handlers, and valid syntax/geometry.</execution_anchor>"
+            f"wired interactive handlers, and valid syntax/geometry.{probe_clause}</execution_anchor>"
         )
     if spec.mode == "custom":
         return ""
+    if probes:
+        return "<verification_anchor>Before finalizing, verify silently: " + " | ".join(probes) + "</verification_anchor>"
     dels = spec.sections.get("DELIVERABLES", [])[:3]
     if not dels:
         return ""
@@ -224,7 +229,7 @@ def prime_prompt(
     stack = detect_stack(cwd) if cfg.detect_workspace_stack else []
     cue_cache = cache or (CueCache() if cfg.cache_enabled else None)
     cache_key = make_cache_key(
-        f"v0.9:{cfg.primer_format}:{cls.topology}:{int(use_persona)}:{session_compiler_ctx}:{cls.tier}:{prompt}",
+        f"v1.0:{cfg.primer_format}:{cls.topology}:{int(use_persona)}:{session_compiler_ctx}:{cls.tier}:{prompt}",
         stack,
         cfg.backend,
         cfg.model,
