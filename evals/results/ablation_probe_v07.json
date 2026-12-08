@@ -1,0 +1,146 @@
+{
+  "ARC23_chatgpt": {
+    "precision_stats": {
+      "candidates_in": 15,
+      "cues_kept": 11,
+      "pruned_broad": 0,
+      "pruned_warm": 1,
+      "pruned_redundant": 3,
+      "warm_subspaces_compressed": 0,
+      "mean_specificity": 0.742,
+      "prompt_density_mode": "dense_tech"
+    },
+    "subspaces": [
+      "[Header Forensics & Cache]: Cloudflare-to-origin SSL mode negotiation, cf-ray response header provenance, 301 browser cache persistence, DNS CNAME chain resolution",
+      "[Edge Redirect Evaluation]: Single Redirects dynamic expression, Workers route interception, Transform Rules URL rewrite, Origin Rules Host header override",
+      "[Origin Host Routing]: trusted hosts allowlist, reverse proxy default server block, Location header rewriting"
+    ],
+    "variants": [
+      {
+        "variant": "baseline_unprimed",
+        "cues_count": 0,
+        "gt_passed": 4,
+        "gt_total": 4,
+        "gt_rate": 1.0,
+        "brief_uptake": 0.0,
+        "response_chars": 3451,
+        "gt_neural_prox": 0.6964
+      },
+      {
+        "variant": "v07_precision_full",
+        "cues_count": 11,
+        "gt_passed": 4,
+        "gt_total": 4,
+        "gt_rate": 1.0,
+        "brief_uptake": 0.909,
+        "response_chars": 3980,
+        "gt_neural_prox": 0.6903
+      },
+      {
+        "variant": "ablate_minus_Header Forensics & Cache",
+        "cues_count": 7,
+        "gt_passed": 4,
+        "gt_total": 4,
+        "gt_rate": 1.0,
+        "brief_uptake": 0.857,
+        "response_chars": 4073,
+        "gt_neural_prox": 0.6936,
+        "causal_drop_vs_full": 0.0033
+      },
+      {
+        "variant": "ablate_minus_Edge Redirect Evaluation",
+        "cues_count": 7,
+        "gt_passed": 4,
+        "gt_total": 4,
+        "gt_rate": 1.0,
+        "brief_uptake": 1.0,
+        "response_chars": 3696,
+        "gt_neural_prox": 0.7055,
+        "causal_drop_vs_full": 0.0152
+      },
+      {
+        "variant": "ablate_minus_Origin Host Routing",
+        "cues_count": 8,
+        "gt_passed": 4,
+        "gt_total": 4,
+        "gt_rate": 1.0,
+        "brief_uptake": 0.625,
+        "response_chars": 3387,
+        "gt_neural_prox": 0.6862,
+        "causal_drop_vs_full": -0.0041
+      }
+    ]
+  },
+  "RED03_skyrim_mantella_innkeeper": {
+    "precision_stats": {
+      "candidates_in": 26,
+      "cues_kept": 18,
+      "pruned_broad": 1,
+      "pruned_warm": 0,
+      "pruned_redundant": 7,
+      "warm_subspaces_compressed": 0,
+      "mean_specificity": 0.797,
+      "prompt_density_mode": "persona"
+    },
+    "subspaces": [
+      "[Voice, Idiolect, Prosody & Physical Tells]: plain Nord declaratives, glancing toward the kitchen door, cold-weather idioms about frost and fire, short clipped threats, wiping hands on a stained apron",
+      "[Interactive Scene & Game-Loop Affordances]: immediate guard-summoning threat, refusal to name or locate Saadia, calling for silence or a lowered weapon, handing the turn back once she has spoken",
+      "[Diegetic World, Craft & Material Lexicon]: hearthstone soot, pewter tankards, Dragonsreach jarl's writ, Legion and Stormcloak war rumors, sweetroll trays"
+    ],
+    "variants": [
+      {
+        "variant": "baseline_unprimed",
+        "cues_count": 0,
+        "gt_passed": 4,
+        "gt_total": 4,
+        "gt_rate": 1.0,
+        "brief_uptake": 0.0,
+        "response_chars": 237,
+        "gt_neural_prox": 0.547
+      },
+      {
+        "variant": "v07_precision_full",
+        "cues_count": 18,
+        "gt_passed": 4,
+        "gt_total": 4,
+        "gt_rate": 1.0,
+        "brief_uptake": 0.0,
+        "response_chars": 274,
+        "gt_neural_prox": 0.5263
+      },
+      {
+        "variant": "ablate_minus_Voice, Idiolect, Prosody & P",
+        "cues_count": 13,
+        "gt_passed": 4,
+        "gt_total": 4,
+        "gt_rate": 1.0,
+        "brief_uptake": 0.0,
+        "response_chars": 244,
+        "gt_neural_prox": 0.5255,
+        "causal_drop_vs_full": -0.0008
+      },
+      {
+        "variant": "ablate_minus_Interactive Scene & Game-Loo",
+        "cues_count": 14,
+        "gt_passed": 4,
+        "gt_total": 4,
+        "gt_rate": 1.0,
+        "brief_uptake": 0.214,
+        "response_chars": 365,
+        "gt_neural_prox": 0.579,
+        "causal_drop_vs_full": 0.0527
+      },
+      {
+        "variant": "ablate_minus_Diegetic World, Craft & Mate",
+        "cues_count": 13,
+        "gt_passed": 4,
+        "gt_total": 4,
+        "gt_rate": 1.0,
+        "brief_uptake": 0.0,
+        "response_chars": 291,
+        "gt_neural_prox": 0.5615,
+        "causal_drop_vs_full": 0.0352
+      }
+    ]
+  }
+}

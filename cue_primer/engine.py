@@ -205,7 +205,7 @@ def prime_prompt(
     stack = detect_stack(cwd) if cfg.detect_workspace_stack else []
     cue_cache = cache or (CueCache() if cfg.cache_enabled else None)
     cache_key = make_cache_key(
-        f"v0.5:{cfg.primer_format}:{cls.topology}:{int(use_persona)}:{session_compiler_ctx}:{cls.tier}:{prompt}",
+        f"v0.7:{cfg.primer_format}:{cls.topology}:{int(use_persona)}:{session_compiler_ctx}:{cls.tier}:{prompt}",
         stack,
         cfg.backend,
         cfg.model,

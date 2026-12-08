@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from .precision import gate_subspaces
 from .prompt_template import SPEAR_SECTION_KEYS
 
 ALL_KNOWN_KEYS = (
@@ -28,7 +29,7 @@ LEADING_LABEL_RE = re.compile(
     r"primer:|domain\s+cues?:|cues?:|tags?:|keywords?:|output:)\s*",
     re.IGNORECASE,
 )
-BULLET_PREFIX_RE = re.compile(r"^\s*(?:[-*•]+|\d+[.)])\s*")
+BULLET_PREFIX_RE = re.compile(r"^\s*(?:[-*•]+\s*|\d+[.)]\s+)")
 NON_WORD_RE = re.compile(r"[^a-z0-9]+")
 SUBSPACE_LINE_RE = re.compile(r"^\s*\[([^\]]{2,48})\]\s*:\s*(.+)$")
 
@@ -107,6 +108,7 @@ class OperationalSpec:
     primitives: list[str] = field(default_factory=list)
     density_score: float = 0.0
     leak_lines_removed: int = 0
+    precision_stats: dict = field(default_factory=dict)
 
     def is_empty(self) -> bool:
         if self.mode == "custom":
@@ -115,7 +117,7 @@ class OperationalSpec:
         return filled < 2 and len(self.primitives) < 3
 
     def to_dict(self) -> dict:
-        return {
+        out = {
             "mode": self.mode,
             "custom_instructions": self.custom_instructions,
             "custom_body": self.custom_body,
@@ -124,6 +126,9 @@ class OperationalSpec:
             "density_score": round(self.density_score, 3),
             "leak_lines_removed": self.leak_lines_removed,
         }
+        if self.precision_stats:
+            out["precision_stats"] = self.precision_stats
+        return out
 
     @classmethod
     def from_dict(cls, data: dict) -> OperationalSpec:
@@ -135,6 +140,7 @@ class OperationalSpec:
             primitives=[str(x) for x in data.get("primitives", [])],
             density_score=float(data.get("density_score", 0.0)),
             leak_lines_removed=int(data.get("leak_lines_removed", 0)),
+            precision_stats=dict(data.get("precision_stats") or {}),
         )
 
 
@@ -416,25 +422,42 @@ def parse_and_sanitize_spec(
     seen: list[set[str]] = []
 
     # Extract flat primitive list from MLP_SUBSPACES or legacy STANDARDS_AND_MECHANISMS
+    is_persona = archetype == "character_persona_simulation"
     if raw_sections.get("MLP_SUBSPACES"):
-        sub_terms: list[str] = []
-        clean_sub_lines: list[str] = []
+        parsed_subspaces: list[tuple[str, list[str]]] = []
         for ln in raw_sections["MLP_SUBSPACES"]:
             b = BULLET_PREFIX_RE.sub("", ln).strip()
             m_sub = SUBSPACE_LINE_RE.match(b)
             if m_sub:
                 sub_name = m_sub.group(1).strip()
-                cues = sanitize_cues(m_sub.group(2), user_prompt, max_cues=8, max_tokens=70)
+                cues = sanitize_cues(m_sub.group(2), user_prompt, max_cues=8, max_tokens=80)
                 if cues:
-                    clean_sub_lines.append(f"[{sub_name}]: {', '.join(cues)}")
-                    sub_terms.extend(cues)
+                    parsed_subspaces.append((sub_name, cues))
             else:
-                cues = sanitize_cues(b, user_prompt, max_cues=8, max_tokens=70)
+                cues = sanitize_cues(b, user_prompt, max_cues=8, max_tokens=80)
                 if cues:
-                    clean_sub_lines.append(", ".join(cues))
-                    sub_terms.extend(cues)
-            if len(clean_sub_lines) >= SECTION_CAPS["MLP_SUBSPACES"]:
+                    parsed_subspaces.append(("", cues))
+            if len(parsed_subspaces) >= SECTION_CAPS["MLP_SUBSPACES"]:
                 break
+
+        # v0.7 Compile-time Compound Specificity + Prompt-Deficit + Submodular MMR Gate
+        gated_subspaces, p_stats = gate_subspaces(
+            parsed_subspaces,
+            user_prompt=user_prompt,
+            is_persona=is_persona,
+            max_total_cues=max_cues,
+        )
+        spec.precision_stats = p_stats.to_dict()
+
+        clean_sub_lines: list[str] = []
+        sub_terms: list[str] = []
+        for sub_name, cues in gated_subspaces:
+            if sub_name:
+                clean_sub_lines.append(f"[{sub_name}]: {', '.join(cues)}")
+            else:
+                clean_sub_lines.append(", ".join(cues))
+            sub_terms.extend(cues)
+
         if clean_sub_lines:
             spec.sections["MLP_SUBSPACES"] = clean_sub_lines
         # Deduplicate flat primitives across subspaces
@@ -447,6 +470,10 @@ def parse_and_sanitize_spec(
                 dedup_prims.append(t)
                 seen.append(_norm_tokens(t))
         spec.primitives = dedup_prims[:max_cues]
+
+        # On already-dense technical prompts, cap total primer budget tightly to avoid attention dilution
+        if p_stats.prompt_density_mode == "dense_tech":
+            token_budget = min(token_budget, 310)
     elif raw_sections.get("STANDARDS_AND_MECHANISMS"):
         std_raw = ", ".join(raw_sections["STANDARDS_AND_MECHANISMS"])
         spec.primitives = sanitize_cues(std_raw, user_prompt, max_cues=max_cues, max_tokens=180)
