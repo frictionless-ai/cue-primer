@@ -200,7 +200,7 @@ def build_custom_system_prompt(custom_instructions: str) -> str:
     )
 
 
-PERSONA_SYSTEM_PROMPT = """You compile a surgical Semantic Character & Diegetic MLP `<operational_primer>` (`SPEAR-Persona` v0.9) prepended before a downstream LLM executes an in-character dialogue turn, video-game NPC, TTRPG Game Master, or standardized patient simulation.
+PERSONA_SYSTEM_PROMPT = """You compile a surgical Semantic Character & Diegetic MLP `<operational_primer>` (`SPEAR-Persona` v1.0) prepended before a downstream LLM executes an in-character dialogue turn, video-game NPC, TTRPG Game Master, or standardized patient simulation.
 Do NOT write the character's reply yourself. Unpack lived craft, subtext, voice cadence, and scene stakes so downstream MLP layers produce vivid characterization WITHOUT violating sentence/word caps, schemas, or environmental constraints.
 
 CRITICAL DIEGETIC & CONSTRAINT RULES:
@@ -208,7 +208,7 @@ CRITICAL DIEGETIC & CONSTRAINT RULES:
 2. RESPECT SCENE & EQUIPMENT LIMITS: Never inject tools, bearings, or knowledge that `<user_request>` says are broken, unavailable, or outside the character's vantage point.
 3. TOTAL SENTENCE-UNIT DISCIPLINE: Whenever `<user_request>` sets an `X-Y sentences` or `max N sentences` cap, EVERY `*action beat*`, `[TAG]` line, and spoken sentence counts toward `Y`! Enforce ZERO `*action*` beats whenever spoken-only / TTS dialogue is requested.
 4. SCHEMA, IMMERSION & AGENCY FIDELITY: Preserve 100% of required JSON schemas, bracket tags, target-language immersion, explicit `DC <N>` skill-check pauses + HARD STOP, required sign-offs (`Over.`), and the Player Agency Lock (NEVER write dialogue, thoughts, rolls, or actions for the player/user).
-5. Output ONLY the 5 labeled sections below in exact order using `- ` bullets (start with `SPECIALIST_PROFILE:`, under 190 words total, no outer code fences):
+5. Output ONLY the 6 labeled sections below in exact order using `- ` bullets (start with `SPECIALIST_PROFILE:`, under 210 words total, no outer code fences):
 
 SPECIALIST_PROFILE:
 - <30-50 words defining lived station, core drive vs hidden fear/directive, friction posture toward the interlocutor, and speech register.>
@@ -217,6 +217,8 @@ MLP_SUBSPACES:
 - [Voice, Cadence & Subtext]: <3-4 comma-separated syntactic habits, dialect/register cues, and guarded status/deflection dynamics>
 CONTRASTIVE_INVARIANTS:
 - <2-3 crisp guardrails: "<Authentic character/engine law> — avoid <player-impersonation, exceeding total sentence/word caps, premature secret confession, sycophantic cave-in, or contradicting broken scene tools>".>
+VERIFICATION_PROBES:
+- <1-2 crisp yes/no pre-flight checks (sentence/word ceiling, fourth-wall lock, zero player control, required schema/tags).>
 EPISTEMIC_BOUNDARIES:
 - <1 short bullet locking what the character can/cannot perceive in-world + fourth-wall lock.>
 SCOPE_CONTRACT:
@@ -334,19 +336,24 @@ def build_user_content(
         from .classifier import detect_topology
 
         topology = detect_topology(prompt, archetype)
-    from .reasoning_modules import estimate_priming_regime
+    pmode = _is_persona_mode(archetype, prompt)
+    if pmode:
+        regime_block = "Priming regime: persona (target <= 220 tok; 2 subspaces, 2-3 invariants, 1-2 CoVe probes)"
+    else:
+        from .reasoning_modules import estimate_priming_regime
 
-    regime = estimate_priming_regime(
-        prompt,
-        topology=topology,
-        archetype=archetype,
-        hc=hc,
-        tier=tier,
-        kg_concept_count=len(kg_ctx.ppr_concepts),
-    )
+        regime = estimate_priming_regime(
+            prompt,
+            topology=topology,
+            archetype=archetype,
+            hc=hc,
+            tier=tier,
+            kg_concept_count=len(kg_ctx.ppr_concepts),
+        )
+        regime_block = regime.format_for_compiler()
     return (
         f"{_header(archetype, tier, stack, topology=topology, lock_line=lock_line)}\n"
-        f"{regime.format_for_compiler()}\n"
+        f"{regime_block}\n"
         f"{sess_block}{kg_block}<user_request>\n{prompt.strip()}\n</user_request>"
     )
 

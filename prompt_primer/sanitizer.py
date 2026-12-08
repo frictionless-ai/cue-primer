@@ -30,7 +30,7 @@ LEADING_LABEL_RE = re.compile(
     r"primer:|domain\s+cues?:|cues?:|tags?:|keywords?:|output:)\s*",
     re.IGNORECASE,
 )
-BULLET_PREFIX_RE = re.compile(r"^\s*(?:[-*•]+\s*|\d+[.)]\s+)")
+BULLET_PREFIX_RE = re.compile(r"^\s*(?:[-*•]+\s+|\d+[.)]\s+)")
 NON_WORD_RE = re.compile(r"[^a-z0-9]+")
 SUBSPACE_LINE_RE = re.compile(r"^\s*\[([^\]]{2,48})\]\s*:\s*(.+)$")
 
@@ -42,9 +42,9 @@ ANSWER_LEAK_RE = re.compile(
     r"(?i)^\s*(?:-{3,}|real answer|here(?:'s| is) (?:the|my) answer|final answer:|solution:|step 1:)"
 )
 
-# Guard against CLI wrapper <env> leaks (e.g. "Working directory /tmp" or host fc42/fc44 kernel tags)
+# Guard against CLI wrapper <env> leaks (e.g. "Working directory /tmp", host kernel tags, or local home paths)
 CLI_ENV_LEAK_RE = re.compile(
-    r"(?i)\b(?:working\s+directory\s+/?tmp|fc4[0-9]\.x86_64|/home/brunner56)\b"
+    r"(?i)(?:\bworking\s+directory\s+/?tmp\b|\bfc4[0-9]\.x86_64\b|(?<!\w)/(?:home|Users)/[^/\s]+)"
 )
 
 # Theatrical resume-fluff stripper (strips generic "20+ years world-class expert" filler while preserving rich character/persona traits!)
@@ -171,7 +171,7 @@ def _jaccard(a: set[str], b: set[str]) -> float:
 def _strip_theatrical_phrases(text: str) -> str:
     cleaned = PERSONA_SENTENCE_RE.sub("", text)
     cleaned = re.sub(r"\b(?:world[- ]class|with\s+\d+\+?\s+years\s+of\s+experience)\b", "", cleaned, flags=re.IGNORECASE)
-    return re.sub(r"\s{2,}", " ", cleaned).strip(" ,;:-")
+    return re.sub(r"\s{2,}", " ", cleaned).strip(" ,;:")
 
 
 def _clean_raw(raw_text: str) -> str:
@@ -219,7 +219,7 @@ def sanitize_cues(
     result: list[str] = []
     seen: set[str] = set()
     used = 0
-    parts = re.split(r"[;\n|]+|,(?![^()]*\))", cleaned)
+    parts = re.split(r"[;\n]+|,(?![^()]*\))", cleaned)
     for part in parts:
         cand = BULLET_PREFIX_RE.sub("", part).strip()
         m_sub = SUBSPACE_LINE_RE.match(cand)
@@ -228,7 +228,14 @@ def sanitize_cues(
             for sub_part in re.split(r",(?![^()]*\))", m_sub.group(2)):
                 parts.append(sub_part)
             continue
-        cand = cand.strip("*_`\"'.").strip()
+        # Preserve leading `.`, `_`, `*` in valid identifiers (`.svg`, `__init__`, `*.py`); strip wrapping quotes/backticks/trailing periods
+        cand = cand.strip().strip("\"'")
+        if cand.startswith("`") and cand.endswith("`") and len(cand) >= 2:
+            cand = cand[1:-1].strip()
+        elif cand.count("`") % 2 == 1:
+            idx = cand.rfind("`")
+            cand = (cand[:idx] + cand[idx + 1 :]).strip()
+        cand = cand.rstrip(".").strip()
         if not cand:
             continue
         lower = cand.lower()
@@ -259,15 +266,17 @@ def sanitize_cues(
 
 def _clean_bullet(text: str) -> str:
     b = BULLET_PREFIX_RE.sub("", _strip_theatrical_phrases(text)).strip()
-    b = b.strip("*_ ").rstrip()
-    if b.count("`") % 2 == 1:
-        b = b.replace("`", "")
+    if b.startswith("**") and b.endswith("**") and len(b) > 4:
+        b = b[2:-2].strip()
     words = b.split()
     if len(words) > MAX_BULLET_WORDS:
         head = " ".join(words[:MAX_BULLET_WORDS])
         cut = max(head.rfind(". "), head.rfind("; "), head.rfind(", "))
         b = head[: cut + 1].rstrip(",; ") if cut > len(head) // 2 else head
-    return b
+    if b.count("`") % 2 == 1:
+        idx = b.rfind("`")
+        b = b[:idx] + b[idx + 1 :]
+    return b.rstrip()
 
 
 def _compute_density_from_text(blob: str) -> float:
@@ -284,6 +293,9 @@ def serialize_brief(spec: OperationalSpec, is_persona: bool = False) -> str:
 
     if any(s.get(k) for k in SPEAR_SECTION_KEYS):
         if is_persona:
+            if s.get("FIRST_PRINCIPLES"):
+                out.append("Diegetic First Principles:")
+                out.extend(f"- {b}" for b in s["FIRST_PRINCIPLES"])
             if s.get("SPECIALIST_PROFILE"):
                 out.append("Character Ontology, Psychology & Diegetic Identity: " + " ".join(s["SPECIALIST_PROFILE"]))
             if s.get("MLP_SUBSPACES"):
@@ -294,6 +306,9 @@ def serialize_brief(spec: OperationalSpec, is_persona: bool = False) -> str:
             if s.get("CONTRASTIVE_INVARIANTS"):
                 out.append("Behavioral Invariants & Anti-Cliché Guardrails:")
                 out.extend(f"- {b}" for b in s["CONTRASTIVE_INVARIANTS"])
+            if s.get("VERIFICATION_PROBES"):
+                out.append("Pre-Flight Diegetic Checks (CoVe):")
+                out.extend(f"- {b}" for b in s["VERIFICATION_PROBES"])
             if s.get("EPISTEMIC_BOUNDARIES"):
                 out.append("Diegetic Knowledge Horizon & Fourth-Wall Lock:")
                 out.extend(f"- {b}" for b in s["EPISTEMIC_BOUNDARIES"])
@@ -403,8 +418,10 @@ def parse_and_sanitize_spec(
     max_cues: int = 26,
     token_budget: int = 520,
     custom_instructions: str | None = None,
+    topology: str = "",
+    tier: str = "standard",
 ) -> OperationalSpec:
-    """Parse SPEAR 5-block output (or v3 9-section / custom output) with leak protection & Jaccard dedup."""
+    """Parse SPEAR v1.0 7-block output (or v3 / custom output) with leak protection, regime caps & Jaccard dedup."""
     if custom_instructions and custom_instructions.strip():
         return parse_and_sanitize_custom_spec(
             raw_text, user_prompt, custom_instructions, max_cues=min(max_cues, 12), token_budget=min(token_budget, 280)
@@ -419,7 +436,11 @@ def parse_and_sanitize_spec(
     matches = list(SECTION_HEADER_RE.finditer(cleaned))
     if not matches:
         prims = sanitize_cues(cleaned, user_prompt, max_cues=max_cues)
-        return OperationalSpec(primitives=prims, density_score=_compute_density_from_text(" ".join(prims)))
+        return OperationalSpec(
+            primitives=prims,
+            density_score=_compute_density_from_text(" ".join(prims)),
+            hard_constraint_lock=lock_line,
+        )
 
     raw_sections: dict[str, list[str]] = {}
     leaks = 0
@@ -449,8 +470,24 @@ def parse_and_sanitize_spec(
     spec = OperationalSpec(leak_lines_removed=leaks, hard_constraint_lock=lock_line)
     seen: list[set[str]] = []
 
-    # Extract flat primitive list from MLP_SUBSPACES or legacy STANDARDS_AND_MECHANISMS
-    is_persona = archetype == "character_persona_simulation"
+    is_persona = archetype == "character_persona_simulation" or topology == "persona_character"
+    kg_ctx = expand_prompt_semantic_graph(user_prompt)
+    from .reasoning_modules import estimate_priming_regime
+
+    regime = estimate_priming_regime(
+        user_prompt,
+        topology=topology or ("persona_character" if is_persona else "research_strategy"),
+        archetype=archetype,
+        hc=hc,
+        tier=tier,
+        kg_concept_count=len(kg_ctx.ppr_concepts),
+    )
+    token_budget = min(token_budget, regime.token_budget)
+    effective_caps = dict(SECTION_CAPS)
+    effective_caps["MLP_SUBSPACES"] = min(effective_caps["MLP_SUBSPACES"], regime.subspace_cap)
+    effective_caps["CONTRASTIVE_INVARIANTS"] = min(effective_caps["CONTRASTIVE_INVARIANTS"], regime.invariant_cap)
+    effective_caps["VERIFICATION_PROBES"] = min(effective_caps["VERIFICATION_PROBES"], regime.probe_cap)
+
     if raw_sections.get("MLP_SUBSPACES"):
         parsed_subspaces: list[tuple[str, list[str]]] = []
         for ln in raw_sections["MLP_SUBSPACES"]:
@@ -465,11 +502,10 @@ def parse_and_sanitize_spec(
                 cues = sanitize_cues(b, user_prompt, max_cues=8, max_tokens=80)
                 if cues:
                     parsed_subspaces.append(("", cues))
-            if len(parsed_subspaces) >= SECTION_CAPS["MLP_SUBSPACES"]:
+            if len(parsed_subspaces) >= effective_caps["MLP_SUBSPACES"]:
                 break
 
-        # v0.9 Dynamic Corpus-IC + PageRank Graph-Resonance + Prompt-Deficit + Surgical/Heavy MMR Gate
-        kg_ctx = expand_prompt_semantic_graph(user_prompt)
+        # v1.0 Dynamic Corpus-IC + PageRank Graph-Resonance + Prompt-Deficit + Surgical/Heavy MMR Gate
         is_heavy = hc.full_runnable_artifact or hc.multitool_repo_mission
         gated_subspaces, p_stats = gate_subspaces(
             parsed_subspaces,
@@ -480,6 +516,7 @@ def parse_and_sanitize_spec(
             heavy_build=is_heavy,
             kg_score_map=kg_ctx.concept_score_map(),
         )
+        gated_subspaces = gated_subspaces[: effective_caps["MLP_SUBSPACES"]]
         spec.precision_stats = p_stats.to_dict()
 
         clean_sub_lines: list[str] = []
@@ -504,7 +541,7 @@ def parse_and_sanitize_spec(
         spec.primitives = dedup_prims[:max_cues]
 
         if p_stats.prompt_density_mode == "surgical":
-            token_budget = min(token_budget, 205)
+            token_budget = min(token_budget, 180)
         elif p_stats.prompt_density_mode == "dense_tech":
             token_budget = min(token_budget, 260)
     elif raw_sections.get("STANDARDS_AND_MECHANISMS"):
@@ -527,32 +564,51 @@ def parse_and_sanitize_spec(
             if any(_jaccard(toks, p) >= 0.65 for p in pool + [_norm_tokens(x) for x in items]):
                 continue
             items.append(b)
-            if len(items) >= SECTION_CAPS.get(key, 5):
+            if len(items) >= effective_caps.get(key, 5):
                 break
         if key not in {"SCOPE_CONTRACT", "SITUATION", "DELIVERABLES"}:
             seen.extend(_norm_tokens(x) for x in items)
         if items:
             spec.sections[key] = items
 
-    # Account for ~45-token `<operational_primer>` wrapper + optional constraint-lock header
-    wrapper_overhead = 45 + (estimate_tokens(spec.hard_constraint_lock) if spec.hard_constraint_lock else 0)
-    body_budget = max(115, token_budget - wrapper_overhead)
+    # Enforce strict adaptive regime budget accounting for `<operational_primer>` wrapper + constraint lock
+    wrapper_overhead = 52 + (estimate_tokens(spec.hard_constraint_lock) if spec.hard_constraint_lock else 0)
+    body_budget = max(75, token_budget - wrapper_overhead)
+    is_micro = regime.regime == "micro"
+    trim_ladder = (
+        ("EPISTEMIC_BOUNDARIES", 1),
+        ("VERIFICATION_PROBES", 1),
+        ("FIRST_PRINCIPLES", 1),
+        ("CONTRASTIVE_INVARIANTS", 3),
+        ("MLP_SUBSPACES", 3),
+        ("CONTRASTIVE_INVARIANTS", 2),
+        ("MLP_SUBSPACES", 2),
+        ("EPISTEMIC_BOUNDARIES", 0),
+        ("SCOPE_CONTRACT", 1),
+        ("FIRST_PRINCIPLES", 0 if is_micro else 1),
+        ("CONTRASTIVE_INVARIANTS", 1),
+        ("MLP_SUBSPACES", 1),
+        ("VERIFICATION_PROBES", 0 if is_micro else 1),
+        ("SPECIALIST_PROFILE", 0 if is_micro else 1),
+        # v3 compat floors
+        ("UNCERTAINTY", 1),
+        ("VERIFICATION", 1),
+        ("FAILURE_CONDITIONS", 2),
+        ("INVARIANTS", 2),
+        ("EXPERT_METHOD", 2),
+        ("DISCIPLINES", 2),
+    )
     guard = 0
-    while estimate_tokens(serialize_brief(spec, is_persona=is_persona)) > body_budget and guard < 60:
+    while estimate_tokens(serialize_brief(spec, is_persona=is_persona)) > body_budget and guard < 80:
         guard += 1
         dropped = False
-        for key, floor in (
-            ("EPISTEMIC_BOUNDARIES", 0 if hc.is_surgical else 1),
-            ("CONTRASTIVE_INVARIANTS", 2),
-            ("MLP_SUBSPACES", 2),
-            *TRIM_ORDER,
-        ):
+        for key, floor in trim_ladder:
             if len(spec.sections.get(key, [])) > floor:
                 spec.sections[key].pop()
                 dropped = True
                 break
         if not dropped:
-            if len(spec.primitives) > 6:
+            if len(spec.primitives) > 4:
                 spec.primitives.pop()
             else:
                 break

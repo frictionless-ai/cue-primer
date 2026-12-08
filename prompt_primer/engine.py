@@ -61,11 +61,12 @@ def format_operational_primer(
     tier: str = "deep",
     session_banner: str = "",
     combine_persona: bool = False,
+    topology: str = "",
 ) -> str:
-    """Stage 5: wrap the validated SPEAR v0.9 primer with surgical header & deterministic constraint lock."""
+    """Stage 5: wrap the validated SPEAR v1.0 primer with surgical header & deterministic constraint lock."""
     if spec.is_empty():
         return ""
-    is_persona = archetype == "character_persona_simulation"
+    is_persona = archetype == "character_persona_simulation" or topology == "persona_character"
     body = serialize_brief(spec, is_persona=is_persona) if is_persona else _serialize_spec_lines(spec)
     if not body:
         return ""
@@ -114,17 +115,21 @@ def format_operational_primer(
     )
 
 
+def _safe_anchor_text(text: str) -> str:
+    return text.replace("<", "`").replace(">", "`").strip()
+
+
 def format_recap(spec: OperationalSpec) -> str:
     """Emit a compact bookended post-prompt `<verification_anchor>` (CoVe + Lost-in-the-Middle recency anchor)."""
-    if spec.is_empty():
+    if spec.is_empty() or spec.mode == "custom":
         return ""
     lock = spec.hard_constraint_lock or ""
-    probes = spec.sections.get("VERIFICATION_PROBES", [])[:2]
+    probes = [_safe_anchor_text(p) for p in spec.sections.get("VERIFICATION_PROBES", [])[:2] if p.strip()]
     probe_clause = (" Check silently: " + " | ".join(probes)) if probes else ""
 
     if "AGENTIC MULTI-TOOL GATE:" in lock:
         return (
-            "<execution_anchor>Before finishing: verify every module, endpoint, CLI path, and generated SVG/HTML "
+            "<execution_anchor>Before finishing: verify every module, endpoint, CLI path, and generated artifact "
             f"via live Bash commands, repair any failure, leave zero TODOs/stubs, and stop background servers cleanly.{probe_clause}</execution_anchor>"
         )
     if "COMPLETE ARTIFACT GATE:" in lock:
@@ -132,11 +137,9 @@ def format_recap(spec: OperationalSpec) -> str:
             "<execution_anchor>Deliver 100% complete, self-contained runnable code with zero TODOs, zero `...` elisions, "
             f"wired interactive handlers, and valid syntax/geometry.{probe_clause}</execution_anchor>"
         )
-    if spec.mode == "custom":
-        return ""
     if probes:
         return "<verification_anchor>Before finalizing, verify silently: " + " | ".join(probes) + "</verification_anchor>"
-    dels = spec.sections.get("DELIVERABLES", [])[:3]
+    dels = [_safe_anchor_text(d) for d in spec.sections.get("DELIVERABLES", [])[:3] if d.strip()]
     if not dels:
         return ""
     return "<brief_recap>Deliver: " + " | ".join(dels) + "</brief_recap>"
@@ -228,8 +231,24 @@ def prime_prompt(
 
     stack = detect_stack(cwd) if cfg.detect_workspace_stack else []
     cue_cache = cache or (CueCache() if cfg.cache_enabled else None)
+    offline_kg = (os.environ.get("PROMPT_PRIMER_OFFLINE_KG") or os.environ.get("CUE_PRIMER_OFFLINE_KG") or "0") == "1"
+    cache_payload = json.dumps(
+        {
+            "v": "1.0.1",
+            "fmt": cfg.primer_format,
+            "arch": cls.archetype,
+            "top": cls.topology,
+            "tier": cls.tier,
+            "pers": bool(use_persona),
+            "base_url": cfg.base_url if cfg.backend in {"ollama", "openai-compat"} else "",
+            "offline_kg": offline_kg,
+            "sess": session_compiler_ctx,
+            "prompt": prompt,
+        },
+        sort_keys=True,
+    )
     cache_key = make_cache_key(
-        f"v1.0:{cfg.primer_format}:{cls.topology}:{int(use_persona)}:{session_compiler_ctx}:{cls.tier}:{prompt}",
+        cache_payload,
         stack,
         cfg.backend,
         cfg.model,
@@ -244,7 +263,12 @@ def prime_prompt(
         if cached_raw is not None:
             spec = OperationalSpec.from_dict(cached_raw)
             injected = format_operational_primer(
-                spec, cls.archetype, cls.tier, session_banner=session_banner, combine_persona=use_persona
+                spec,
+                cls.archetype,
+                cls.tier,
+                session_banner=session_banner,
+                combine_persona=use_persona,
+                topology=cls.topology,
             )
             res = PrimeResult(
                 cues=spec.primitives,
@@ -293,9 +317,16 @@ def prime_prompt(
             max_cues=cfg.max_cues,
             token_budget=cls.token_budget,
             custom_instructions=effective_instructions,
+            topology=cls.topology,
+            tier=cls.tier,
         )
         injected = format_operational_primer(
-            spec, cls.archetype, cls.tier, session_banner=session_banner, combine_persona=use_persona
+            spec,
+            cls.archetype,
+            cls.tier,
+            session_banner=session_banner,
+            combine_persona=use_persona,
+            topology=cls.topology,
         )
     cues_out = spec.primitives if injected else []
     spec_dict = spec.to_dict() if injected else {}

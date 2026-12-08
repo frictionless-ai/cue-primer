@@ -297,7 +297,7 @@ def detect_topology(prompt: str, archetype: str = "general_technical") -> str:
             "strategy_commercial": "research_strategy",
             "architecture_design": "research_strategy",
         }
-        return fallback_map.get(archetype, "debug_ops")
+        return fallback_map.get(archetype, "research_strategy")
     return best_top
 
 
@@ -364,21 +364,21 @@ def classify_prompt(
     if custom_instructions:
         tier, budget = "compact", min(max(max_cap, 260), 280)
     elif hc.multitool_repo_mission or hc.full_runnable_artifact:
-        tier, budget = "deep", max(max_cap, 430)
+        tier, budget = "deep", min(max(max_cap, 430), 470)
     elif depth_pref == "compact":
-        tier, budget = "compact", min(190, max_cap)
+        tier, budget = "compact", min(180, max_cap)
     elif hc.is_surgical or (has_large_payload and instr_wc <= 55):
         # Tight sentence/word cap, JSON-only, single-command, no-fluff, or large pasted artifact + short ask:
-        # keep primer ultra-compact so it sharpens precision without inflating response length!
-        tier, budget = "compact", min(210, max_cap)
+        # keep primer strictly within micro regime (<= 180 tok) so it sharpens precision without inflating length!
+        tier, budget = "compact", min(180, max_cap)
     elif topology in {"compare_curate", "writing_editing", "cognitive_stance"}:
-        tier, budget = "standard", min(260, max_cap)
+        tier, budget = "standard", min(280, max_cap)
     elif topology == "persona_character":
         tier, budget = "standard", min(270, max_cap)
     elif depth_pref == "deep" or complexity >= 3.8 or instr_wc >= 80:
-        tier, budget = "deep", min(320, max_cap)
+        tier, budget = "deep", min(470, max_cap)
     else:
-        tier, budget = "standard", min(260, max_cap)
+        tier, budget = "standard", min(320, max_cap)
 
     return PromptClassification(
         skip=False,

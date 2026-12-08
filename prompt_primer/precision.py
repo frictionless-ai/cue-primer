@@ -187,7 +187,11 @@ def extract_hard_constraints(user_prompt: str) -> HardConstraints:
     ):
         hc.json_only = True
 
-    if re.search(r"\b(?:singular|single)\s+(?:terminal\s+)?bash\s+command\b", instr, re.IGNORECASE):
+    if re.search(
+        r"\b(?:singular|single|one)\s+(?:terminal\s+|shell\s+|bash\s+|curl\s+|cli\s+)?command\b",
+        instr,
+        re.IGNORECASE,
+    ):
         hc.single_command_only = True
         hc.preserve_payload_verbatim = True
 
@@ -198,7 +202,11 @@ def extract_hard_constraints(user_prompt: str) -> HardConstraints:
     ):
         hc.preserve_payload_verbatim = True
 
-    if re.search(r"\b(?:without\s+(?:the\s+)?fluff|zero\s+fluff|real\s+accurate\s+answers\s+only)\b", instr, re.IGNORECASE):
+    if re.search(
+        r"\b(?:without\s+(?:the\s+|any\s+|extra\s+)?fluff|no\s+(?:extra\s+)?fluff|zero\s+fluff|real\s+accurate\s+answers\s+only)\b",
+        instr,
+        re.IGNORECASE,
+    ):
         hc.no_fluff = True
 
     if re.search(

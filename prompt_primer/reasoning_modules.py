@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .precision import HardConstraints
+from .precision import HardConstraints, strip_code_and_log_payloads
 from .semantic_graph import phrase_information_content as phrase_ic
 
 
@@ -123,14 +123,37 @@ REASONING_MODULES: dict[str, ReasoningModule] = {
     ),
 }
 
-# Structural domain-agnostic signal detectors (no static stopword tables)
-_QUANT_RE = re.compile(r"\b(?:\d+(?:\.\d+)?\s*(?:%|ms|s|hz|khz|mb|gb|tb|usd|\$|mg|ml|kg|w|v|db|fps|px|bps)|budget|roi|latency|throughput|capacity|probability|variance|derivative|integral|matrix|rate|ratio)\b", re.I)
-_PROOF_RE = re.compile(r"\b(?:prove|proof|theorem|lemma|induction|contradiction|bijection|asymptotic|big-o|complexity|convergence|bound|invariant|iff)\b", re.I)
-_RISK_LEGAL_MED_RE = re.compile(r"\b(?:contract|clause|liability|indemnif|gdpr|hipaa|compliance|statute|jurisdiction|diagnosis|triage|differential|contraindicat|dosage|clinical|patient|osce|symptom|fiduciary|audit|tax|sec)\b", re.I)
-_STRATEGY_NEG_RE = re.compile(r"\b(?:negotiat|stakeholder|pricing|market|strategy|roadmap|compete|positioning|incentive|trade-?off|recommend|compare|versus|\bvs\.?\b|decision|migrate|evaluate)\b", re.I)
-_CAUSAL_DEBUG_RE = re.compile(r"\b(?:bug|error|fail|crash|hang|timeout|slow|leak|broken|fix|debug|diagnos|investigat|root cause|forensic|trace|log|flaky|race|deadlock)\b", re.I)
-_BUILD_ARCH_RE = re.compile(r"\b(?:build|implement|create|design|scaffold|architect|app|game|simulator|service|api|pipeline|compiler|engine|svg|html5|canvas|sqlite|server|cli|repo)\b", re.I)
-_ASYNC_LIFECYCLE_RE = re.compile(r"\b(?:async|timer|stream|websocket|worker|queue|stop|restart|cancel|concurrent|thread|lock|wal|shutdown|retry|idempoten|port)\b", re.I)
+# Structural domain-agnostic signal detectors (no static stopword tables; safe word boundaries)
+_QUANT_RE = re.compile(
+    r"(?:\d+(?:\.\d+)?\s*(?:%|ms|hz|khz|mb|gb|tb|usd|mg|ml|kg|db|fps|px|bps)(?=\s|$|[,.;:)])|"
+    r"\$\s*\d+(?:\.\d+)?|"
+    r"\b(?:budget|roi|latency|throughput|capacity|probability|variance|derivative|integral|matrix|rate|ratio)\b)",
+    re.I,
+)
+_PROOF_RE = re.compile(
+    r"\b(?:prove|proof|theorem|lemma|induction|contradiction|bijection|asymptotic|big-o|complexity|convergence|bound|invariant|iff|eigenvalue\w*|graph\s+theory)\b",
+    re.I,
+)
+_RISK_LEGAL_MED_RE = re.compile(
+    r"\b(?:contract|clause|liability|indemnif\w*|gdpr|hipaa|compliance|statute|jurisdiction|diagnosis|triage|differential|contraindicat\w*|dosage|clinical|patient|osce|symptom\w*|fiduciary|audit|tax|regulatory|malpractice)\b",
+    re.I,
+)
+_STRATEGY_NEG_RE = re.compile(
+    r"\b(?:negotiat\w*|stakeholder\w*|pricing|market|strategy|roadmap|compete|positioning|incentive\w*|trade-?off\w*|recommend\w*|compare|versus|decision|migrate|evaluate)\b|\bvs\.?(?=\s|$)",
+    re.I,
+)
+_CAUSAL_DEBUG_RE = re.compile(
+    r"\b(?:bug|error|fail\w*|crash\w*|hang\w*|timeout|slow|leak\w*|broken|fix|debug\w*|diagnos\w*|investigat\w*|root\s+cause|forensic|trace|flaky|race\s+condition|deadlock)\b",
+    re.I,
+)
+_BUILD_ARCH_RE = re.compile(
+    r"\b(?:implement|scaffold|architect\w*|web\s*app|html5|canvas|sqlite|server|cli|repo|codebase|microservice|pipeline|compiler|engine|svg|api)\b",
+    re.I,
+)
+_ASYNC_LIFECYCLE_RE = re.compile(
+    r"\b(?:async|timer|stream\w*|websocket|worker|queue|cancellation|concurrent|thread\w*|lock\w*|wal|shutdown|retry|idempoten\w*|ephemeral\s+port|--port\s+0)\b",
+    re.I,
+)
 
 
 @dataclass
@@ -162,7 +185,10 @@ def select_reasoning_modules(
     hc: HardConstraints,
 ) -> list[ReasoningModule]:
     """Dynamically SELECT 3-4 atomic Self-Discover reasoning modules for ANY scenario."""
+    instr = strip_code_and_log_payloads(str(prompt or ""))
     scores: dict[str, float] = {k: 0.0 for k in REASONING_MODULES}
+
+    is_persona = topology == "persona_character" or archetype == "character_persona_simulation"
 
     # Universal baseline: Step-Back + CoVe + Adversarial Critique
     scores["first_principles_abstraction"] += 2.2
@@ -170,7 +196,7 @@ def select_reasoning_modules(
     scores["adversarial_critique"] += 1.6
 
     # Topology-driven selection
-    if topology == "persona_character" or archetype == "character_persona_simulation":
+    if is_persona:
         scores["diegetic_voice_subtext"] += 5.0
         scores["state_invariant_modeling"] += 2.6
         scores["schema_contract_alignment"] += 2.4
@@ -210,31 +236,45 @@ def select_reasoning_modules(
         scores["uncertainty_epistemic_calibration"] += 3.0
 
     # Cross-domain content signals (fires even on unseen / non-software domains)
-    if _QUANT_RE.search(prompt):
+    if _QUANT_RE.search(instr):
         scores["quantitative_dimensional_check"] += 2.8
-    if _PROOF_RE.search(prompt):
+    if _PROOF_RE.search(instr):
         scores["formal_proof_rigor"] += 3.0
-    if _RISK_LEGAL_MED_RE.search(prompt):
+    if _RISK_LEGAL_MED_RE.search(instr):
         scores["regulatory_risk_compliance"] += 3.8
         scores["uncertainty_epistemic_calibration"] += 2.4
-    if _STRATEGY_NEG_RE.search(prompt):
+    if _STRATEGY_NEG_RE.search(instr):
         scores["tradeoff_decision_matrix"] += 2.5
         scores["stakeholder_incentive_analysis"] += 2.5
-    if _CAUSAL_DEBUG_RE.search(prompt):
+    if _CAUSAL_DEBUG_RE.search(instr):
         scores["causal_isolation"] += 2.8
         scores["empirical_verification_design"] += 2.2
-    if _BUILD_ARCH_RE.search(prompt):
+    if _BUILD_ARCH_RE.search(instr):
         scores["state_invariant_modeling"] += 2.2
         scores["boundary_edge_enumeration"] += 2.0
-    if _ASYNC_LIFECYCLE_RE.search(prompt):
+    if _ASYNC_LIFECYCLE_RE.search(instr):
         scores["lifecycle_resource_hygiene"] += 2.6
     if hc.is_surgical or hc.required_literals or hc.json_only or hc.max_sentences or hc.single_command_only:
         scores["schema_contract_alignment"] += 2.6
         scores["audience_clarity_compression"] += 2.2
 
-    ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
+    ranked = [k for k, _ in sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))]
     top_n = 3 if hc.is_surgical else 4
-    return [REASONING_MODULES[k] for k, _ in ranked[:top_n]]
+    chosen: list[str] = []
+
+    # Guarantee universal Step-Back + CoVe anchors are never starved in non-persona mode
+    if not is_persona:
+        chosen.append("first_principles_abstraction")
+        if top_n >= 4 or not hc.is_surgical:
+            chosen.append("counterfactual_falsification")
+
+    for k in ranked:
+        if k not in chosen:
+            chosen.append(k)
+        if len(chosen) >= top_n:
+            break
+
+    return [REASONING_MODULES[k] for k in chosen[:top_n]]
 
 
 def estimate_priming_regime(
@@ -246,13 +286,12 @@ def estimate_priming_regime(
     kg_concept_count: int = 0,
 ) -> PrimingRegime:
     """Calibrate priming density (`micro` | `standard` | `deep`) for high implicit-MLP SNR."""
-    words = prompt.split()
+    instr = strip_code_and_log_payloads(str(prompt or ""))
+    words = instr.split()
     n_words = len(words)
-    # Clause & constraint interaction count
-    clause_breaks = len(re.findall(r"(?:[;\n]|(?:\b(?:and|but|while|without|except|must|never|only)\b))", prompt, re.I))
+    clause_breaks = len(re.findall(r"(?:[;\n]|(?:\b(?:and|but|while|without|except|must|never|only)\b))", instr, re.I))
     info_ic = phrase_ic(" ".join(words[:40])) if words else 0.0
 
-    # Underspecification + interaction complexity score in [0, 1]
     complexity = 0.0
     if hc.full_runnable_artifact or hc.multitool_repo_mission or topology in {"monumental_artifact", "agentic_multitool_mission"}:
         complexity += 0.55
@@ -260,15 +299,15 @@ def estimate_priming_regime(
         complexity += 0.35
     complexity += min(0.25, clause_breaks * 0.03)
     complexity += min(0.15, kg_concept_count * 0.015)
-    if n_words <= 14 and info_ic < 0.45:
-        # Very terse lazy prompt -> high underspecification, benefits from standard priming
+    if 0 < n_words <= 14 and info_ic < 0.45:
         complexity += 0.25
     if hc.is_surgical and not (hc.full_runnable_artifact or hc.multitool_repo_mission):
         complexity = min(complexity, 0.28)
+    complexity = min(1.0, max(0.0, complexity))
 
-    mods = select_reasoning_modules(prompt, topology, archetype, hc)
+    mods = select_reasoning_modules(instr, topology, archetype, hc)
 
-    if tier == "compact" or (hc.is_surgical and complexity < 0.32):
+    if tier == "compact" or hc.is_surgical:
         return PrimingRegime(
             regime="micro",
             token_budget=180,
