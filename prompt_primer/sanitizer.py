@@ -42,14 +42,27 @@ ANSWER_LEAK_RE = re.compile(
     r"(?i)^\s*(?:-{3,}|real answer|here(?:'s| is) (?:the|my) answer|final answer:|solution:|step 1:)"
 )
 
-# Guard against CLI wrapper <env> leaks (e.g. "Working directory /tmp", host kernel tags, or local home paths)
+# Guard against CLI wrapper <env> leaks (e.g. "Working directory: /tmp", host kernel tags, or local home paths)
+_TMP_LEAK_RE = re.compile(r"(?i)\bworking\s+directory:?\s+/?tmp\b")
+_HOST_LEAK_RE = re.compile(r"(?i)(?:\bfc4[0-9]\.x86_64\b|(?<!\w)/(?:home|Users)/[^/\s]+)")
 CLI_ENV_LEAK_RE = re.compile(
-    r"(?i)(?:\bworking\s+directory\s+/?tmp\b|\bfc4[0-9]\.x86_64\b|(?<!\w)/(?:home|Users)/[^/\s]+)"
+    r"(?i)(?:\bworking\s+directory:?\s+/?tmp\b|\bfc4[0-9]\.x86_64\b|(?<!\w)/(?:home|Users)/[^/\s]+)"
 )
+
+
+def _has_cli_env_leak(line: str, user_prompt: str) -> bool:
+    prompt_low = (user_prompt or "").lower()
+    if _TMP_LEAK_RE.search(line) and "/tmp" not in prompt_low:
+        return True
+    for m in _HOST_LEAK_RE.finditer(line):
+        if m.group(0).lower() not in prompt_low:
+            return True
+    return False
+
 
 # Theatrical resume-fluff stripper (strips generic "20+ years world-class expert" filler while preserving rich character/persona traits!)
 PERSONA_SENTENCE_RE = re.compile(
-    r"\b(?:you\s+are\s+a\s+world[- ]class\s+(?:senior|principal|staff)\s+[^.;,\n]+|"
+    r"\b(?:you\s+are\s+a\s+world[- ]class\s+(?:(?:senior|principal|staff)\s+)?[^.;,\n]+|"
     r"with\s+\d+\+?\s+years\s+of\s+(?:deep\s+)?industry\s+experience)\b",
     re.IGNORECASE,
 )
@@ -228,9 +241,9 @@ def sanitize_cues(
             for sub_part in re.split(r",(?![^()]*\))", m_sub.group(2)):
                 parts.append(sub_part)
             continue
-        # Preserve leading `.`, `_`, `*` in valid identifiers (`.svg`, `__init__`, `*.py`); strip wrapping quotes/backticks/trailing periods
+        # Preserve leading `.`, `_`, `*` in valid identifiers (`.svg`, `__init__`, `*.py`); strip wrapping quotes/single-span backticks/trailing periods
         cand = cand.strip().strip("\"'")
-        if cand.startswith("`") and cand.endswith("`") and len(cand) >= 2:
+        if cand.startswith("`") and cand.endswith("`") and cand.count("`") == 2 and len(cand) >= 2:
             cand = cand[1:-1].strip()
         elif cand.count("`") % 2 == 1:
             idx = cand.rfind("`")
@@ -265,8 +278,8 @@ def sanitize_cues(
 
 
 def _clean_bullet(text: str) -> str:
-    b = BULLET_PREFIX_RE.sub("", _strip_theatrical_phrases(text)).strip()
-    if b.startswith("**") and b.endswith("**") and len(b) > 4:
+    b = _strip_theatrical_phrases(BULLET_PREFIX_RE.sub("", text).strip())
+    if b.startswith("**") and b.endswith("**") and b.count("**") == 2 and len(b) > 4:
         b = b[2:-2].strip()
     words = b.split()
     if len(words) > MAX_BULLET_WORDS:
@@ -388,9 +401,8 @@ def parse_and_sanitize_custom_spec(
     lines = cleaned.splitlines()
     kept: list[str] = []
     running = 0
-    prompt_has_tmp = "/tmp" in user_prompt.lower()
     for ln in lines:
-        if not prompt_has_tmp and CLI_ENV_LEAK_RE.search(ln):
+        if _has_cli_env_leak(ln, user_prompt):
             spec.leak_lines_removed += 1
             continue
         lw = len(ln.split())
@@ -435,7 +447,8 @@ def parse_and_sanitize_spec(
 
     matches = list(SECTION_HEADER_RE.finditer(cleaned))
     if not matches:
-        prims = sanitize_cues(cleaned, user_prompt, max_cues=max_cues)
+        safe_lines = [ln for ln in cleaned.splitlines() if not _has_cli_env_leak(ln, user_prompt)]
+        prims = sanitize_cues("\n".join(safe_lines), user_prompt, max_cues=max_cues)
         return OperationalSpec(
             primitives=prims,
             density_score=_compute_density_from_text(" ".join(prims)),
@@ -444,7 +457,6 @@ def parse_and_sanitize_spec(
 
     raw_sections: dict[str, list[str]] = {}
     leaks = 0
-    prompt_has_tmp = "/tmp" in user_prompt.lower()
     for idx, m in enumerate(matches):
         key = m.group(1).upper()
         end = matches[idx + 1].start() if idx + 1 < len(matches) else len(cleaned)
@@ -461,7 +473,7 @@ def parse_and_sanitize_spec(
             if stop:
                 leaks += 1
                 continue
-            if not prompt_has_tmp and CLI_ENV_LEAK_RE.search(ln):
+            if _has_cli_env_leak(ln, user_prompt):
                 leaks += 1
                 continue
             bullets.append(ln)
@@ -502,7 +514,7 @@ def parse_and_sanitize_spec(
                 cues = sanitize_cues(b, user_prompt, max_cues=8, max_tokens=80)
                 if cues:
                     parsed_subspaces.append(("", cues))
-            if len(parsed_subspaces) >= effective_caps["MLP_SUBSPACES"]:
+            if len(parsed_subspaces) >= SECTION_CAPS["MLP_SUBSPACES"]:
                 break
 
         # v1.0 Dynamic Corpus-IC + PageRank Graph-Resonance + Prompt-Deficit + Surgical/Heavy MMR Gate
@@ -542,7 +554,7 @@ def parse_and_sanitize_spec(
 
         if p_stats.prompt_density_mode == "surgical":
             token_budget = min(token_budget, 180)
-        elif p_stats.prompt_density_mode == "dense_tech":
+        elif p_stats.prompt_density_mode == "dense_tech" and regime.regime != "deep":
             token_budget = min(token_budget, 260)
     elif raw_sections.get("STANDARDS_AND_MECHANISMS"):
         std_raw = ", ".join(raw_sections["STANDARDS_AND_MECHANISMS"])
@@ -571,10 +583,29 @@ def parse_and_sanitize_spec(
         if items:
             spec.sections[key] = items
 
-    # Enforce strict adaptive regime budget accounting for `<operational_primer>` wrapper + constraint lock
-    wrapper_overhead = 52 + (estimate_tokens(spec.hard_constraint_lock) if spec.hard_constraint_lock else 0)
-    body_budget = max(75, token_budget - wrapper_overhead)
+    # Enforce strict adaptive regime budget accounting for actual `<operational_primer>` wrapper + constraint lock
+    base_wrap = 72 if is_persona else 65
+    lock_overhead = (4 + estimate_tokens(spec.hard_constraint_lock)) if spec.hard_constraint_lock else 0
+    wrapper_overhead = base_wrap + lock_overhead
+    body_budget = max(55, token_budget - wrapper_overhead)
     is_micro = regime.regime == "micro"
+
+    def _sync_primitives_from_subspaces() -> None:
+        subs = spec.sections.get("MLP_SUBSPACES")
+        if not subs:
+            return
+        rebuilt: list[str] = []
+        seen_r: set[str] = set()
+        for line in subs:
+            m_s = SUBSPACE_LINE_RE.match(line)
+            body_s = m_s.group(2) if m_s else line
+            for part in re.split(r",(?![^()]*\))", body_s):
+                c = part.strip()
+                if c and c.lower() not in seen_r:
+                    seen_r.add(c.lower())
+                    rebuilt.append(c)
+        spec.primitives = rebuilt[:max_cues]
+
     trim_ladder = (
         ("EPISTEMIC_BOUNDARIES", 1),
         ("VERIFICATION_PROBES", 1),
@@ -588,7 +619,6 @@ def parse_and_sanitize_spec(
         ("FIRST_PRINCIPLES", 0 if is_micro else 1),
         ("CONTRASTIVE_INVARIANTS", 1),
         ("MLP_SUBSPACES", 1),
-        ("VERIFICATION_PROBES", 0 if is_micro else 1),
         ("SPECIALIST_PROFILE", 0 if is_micro else 1),
         # v3 compat floors
         ("UNCERTAINTY", 1),
@@ -605,10 +635,24 @@ def parse_and_sanitize_spec(
         for key, floor in trim_ladder:
             if len(spec.sections.get(key, [])) > floor:
                 spec.sections[key].pop()
+                if key == "MLP_SUBSPACES":
+                    _sync_primitives_from_subspaces()
                 dropped = True
                 break
         if not dropped:
-            if len(spec.primitives) > 4:
+            subs = spec.sections.get("MLP_SUBSPACES")
+            if subs:
+                # Trim last cue inside last subspace line while keeping >= 2 cues
+                m_last = SUBSPACE_LINE_RE.match(subs[-1])
+                head_s = f"[{m_last.group(1)}]: " if m_last else ""
+                items_s = [x.strip() for x in re.split(r",(?![^()]*\))", m_last.group(2) if m_last else subs[-1]) if x.strip()]
+                if len(items_s) > 2:
+                    items_s.pop()
+                    subs[-1] = head_s + ", ".join(items_s)
+                    _sync_primitives_from_subspaces()
+                    continue
+                break
+            elif len(spec.primitives) > 4:
                 spec.primitives.pop()
             else:
                 break

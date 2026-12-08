@@ -230,6 +230,7 @@ PERSONA_FEW_SHOT_MESSAGES = [
         "role": "user",
         "content": (
             "Archetype: character_persona_simulation | Topology: persona_character | Tier: compact\n"
+            "Priming regime: persona (target <= 180 tok; 2 subspaces, 2 invariants, 1 CoVe probe)\n"
             "<user_request>\n"
             "You are Inspector Mara Sato, storm-dock customs warden on Skyport Halcyon (aether-barometer falling fast, dockworkers strike brewing, zero tolerance for falsified ballast manifests). Stay in character, never control the player, 2-3 sentences max.\n"
             "Captain: \"Look, Warden, the gale's tearing our mooring lines—stamp the clearance chit now and overlook the sealed lead crates in Hold 2.\"\n"
@@ -247,6 +248,8 @@ PERSONA_FEW_SHOT_MESSAGES = [
             "CONTRASTIVE_INVARIANTS:\n"
             "- Express suspicion through procedural leverage over berth safety and manifest discrepancies — avoid melodramatic villain speeches or instant compliance.\n"
             "- Keep total output (any brief action beat + spoken lines combined) strictly within 2-3 sentence units, writing zero dialogue or movements for the Captain.\n"
+            "VERIFICATION_PROBES:\n"
+            "- Are total sentence units <= 3 with zero player dialogue/actions and strict fourth-wall integrity?\n"
             "EPISTEMIC_BOUNDARIES:\n"
             "- Knows dock telemetry, gale warnings, and manifest rules; does not know what is inside Hold 2 yet; strict fourth-wall lock.\n"
             "SCOPE_CONTRACT:\n"
@@ -257,8 +260,8 @@ PERSONA_FEW_SHOT_MESSAGES = [
 ]
 
 
-def _is_persona_mode(archetype: str | None, prompt: str = "") -> bool:
-    if archetype == "character_persona_simulation":
+def _is_persona_mode(archetype: str | None, prompt: str = "", topology: str = "") -> bool:
+    if archetype == "character_persona_simulation" or topology == "persona_character":
         return True
     if prompt:
         from .classifier import detect_topology
@@ -336,20 +339,23 @@ def build_user_content(
         from .classifier import detect_topology
 
         topology = detect_topology(prompt, archetype)
-    pmode = _is_persona_mode(archetype, prompt)
-    if pmode:
-        regime_block = "Priming regime: persona (target <= 220 tok; 2 subspaces, 2-3 invariants, 1-2 CoVe probes)"
-    else:
-        from .reasoning_modules import estimate_priming_regime
+    pmode = _is_persona_mode(archetype, prompt, topology=topology)
+    from .reasoning_modules import estimate_priming_regime
 
-        regime = estimate_priming_regime(
-            prompt,
-            topology=topology,
-            archetype=archetype,
-            hc=hc,
-            tier=tier,
-            kg_concept_count=len(kg_ctx.ppr_concepts),
+    regime = estimate_priming_regime(
+        prompt,
+        topology=topology,
+        archetype=archetype,
+        hc=hc,
+        tier=tier,
+        kg_concept_count=len(kg_ctx.ppr_concepts),
+    )
+    if pmode:
+        regime_block = (
+            f"Priming regime: {regime.regime} (target <= {regime.token_budget} tok; "
+            f"{regime.subspace_cap} subspaces, {regime.invariant_cap} invariants, {regime.probe_cap} CoVe probes)"
         )
+    else:
         regime_block = regime.format_for_compiler()
     return (
         f"{_header(archetype, tier, stack, topology=topology, lock_line=lock_line)}\n"

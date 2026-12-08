@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .precision import HardConstraints, strip_code_and_log_payloads
+from .precision import HardConstraints, extract_hard_constraints, strip_code_and_log_payloads
 from .semantic_graph import phrase_information_content as phrase_ic
 
 
@@ -125,13 +125,13 @@ REASONING_MODULES: dict[str, ReasoningModule] = {
 
 # Structural domain-agnostic signal detectors (no static stopword tables; safe word boundaries)
 _QUANT_RE = re.compile(
-    r"(?:\d+(?:\.\d+)?\s*(?:%|ms|hz|khz|mb|gb|tb|usd|mg|ml|kg|db|fps|px|bps)(?=\s|$|[,.;:)])|"
+    r"(?:(?<!\w)\d+(?:\.\d+)?\s*(?:%|ms|hz|khz|mb|gb|tb|usd|mg|ml|kg|db|fps|px|bps)(?=\s|$|[,.;:)?!\"'`/])|"
     r"\$\s*\d+(?:\.\d+)?|"
     r"\b(?:budget|roi|latency|throughput|capacity|probability|variance|derivative|integral|matrix|rate|ratio)\b)",
     re.I,
 )
 _PROOF_RE = re.compile(
-    r"\b(?:prove|proof|theorem|lemma|induction|contradiction|bijection|asymptotic|big-o|complexity|convergence|bound|invariant|iff|eigenvalue\w*|graph\s+theory)\b",
+    r"\b(?:prove|proof|theorem|lemma|induction|contradiction|bijection|asymptotic|big-o|time\s+complexity|convergence|upper\s+bound|lower\s+bound|iff|eigenvalue\w*|graph\s+theory)\b",
     re.I,
 )
 _RISK_LEGAL_MED_RE = re.compile(
@@ -143,15 +143,15 @@ _STRATEGY_NEG_RE = re.compile(
     re.I,
 )
 _CAUSAL_DEBUG_RE = re.compile(
-    r"\b(?:bug|error|fail\w*|crash\w*|hang\w*|timeout|slow|leak\w*|broken|fix|debug\w*|diagnos\w*|investigat\w*|root\s+cause|forensic|trace|flaky|race\s+condition|deadlock)\b",
+    r"\b(?:bug|error|fail\w*|crash\w*|hang\w*|timeout|memory\s+leak|leak\w*|broken|fix|debug\w*|diagnos\w*|investigat\w*|root\s+cause|forensic|stack\s*trace|flaky\s+test|race\s+condition|deadlock)\b",
     re.I,
 )
 _BUILD_ARCH_RE = re.compile(
-    r"\b(?:implement|scaffold|architect\w*|web\s*app|html5|canvas|sqlite|server|cli|repo|codebase|microservice|pipeline|compiler|engine|svg|api)\b",
+    r"\b(?:scaffold|architect\w*|web\s*app|html5|canvas|sqlite|http\s+server|cli\s+tool|codebase|microservice|data\s+pipeline|compiler|game\s+engine|svg|rest\s+api)\b",
     re.I,
 )
 _ASYNC_LIFECYCLE_RE = re.compile(
-    r"\b(?:async|timer|stream\w*|websocket|worker|queue|cancellation|concurrent|thread\w*|lock\w*|wal|shutdown|retry|idempoten\w*|ephemeral\s+port|--port\s+0)\b",
+    r"\b(?:async(?:io)?|websocket|worker\s+(?:pool|queue|thread|process)|job\s+queue|message\s+queue|async\s+cancel\w*|cancellation\s+token|concurrent|thread\s*(?:safe|pool)|mutex|busy_timeout|flock|wal\s+mode|graceful\s+shutdown|idempoten\w*|ephemeral\s+port|--port\s+0)\b",
     re.I,
 )
 
@@ -179,13 +179,14 @@ class PrimingRegime:
 
 
 def select_reasoning_modules(
-    prompt: str,
+    prompt: str | None,
     topology: str,
     archetype: str,
-    hc: HardConstraints,
+    hc: HardConstraints | None,
 ) -> list[ReasoningModule]:
     """Dynamically SELECT 3-4 atomic Self-Discover reasoning modules for ANY scenario."""
     instr = strip_code_and_log_payloads(str(prompt or ""))
+    hc = hc or extract_hard_constraints(instr)
     scores: dict[str, float] = {k: 0.0 for k in REASONING_MODULES}
 
     is_persona = topology == "persona_character" or archetype == "character_persona_simulation"
@@ -265,8 +266,7 @@ def select_reasoning_modules(
     # Guarantee universal Step-Back + CoVe anchors are never starved in non-persona mode
     if not is_persona:
         chosen.append("first_principles_abstraction")
-        if top_n >= 4 or not hc.is_surgical:
-            chosen.append("counterfactual_falsification")
+        chosen.append("counterfactual_falsification")
 
     for k in ranked:
         if k not in chosen:
@@ -278,24 +278,26 @@ def select_reasoning_modules(
 
 
 def estimate_priming_regime(
-    prompt: str,
+    prompt: str | None,
     topology: str,
     archetype: str,
-    hc: HardConstraints,
+    hc: HardConstraints | None,
     tier: str = "standard",
     kg_concept_count: int = 0,
 ) -> PrimingRegime:
-    """Calibrate priming density (`micro` | `standard` | `deep`) for high implicit-MLP SNR."""
+    """Calibrate priming density (`micro` | `persona` | `standard` | `deep`) for high implicit-MLP SNR."""
     instr = strip_code_and_log_payloads(str(prompt or ""))
+    hc = hc or extract_hard_constraints(instr)
     words = instr.split()
     n_words = len(words)
     clause_breaks = len(re.findall(r"(?:[;\n]|(?:\b(?:and|but|while|without|except|must|never|only)\b))", instr, re.I))
     info_ic = phrase_ic(" ".join(words[:40])) if words else 0.0
 
+    is_persona = topology == "persona_character" or archetype == "character_persona_simulation"
     complexity = 0.0
     if hc.full_runnable_artifact or hc.multitool_repo_mission or topology in {"monumental_artifact", "agentic_multitool_mission"}:
         complexity += 0.55
-    if topology == "persona_character":
+    if is_persona:
         complexity += 0.35
     complexity += min(0.25, clause_breaks * 0.03)
     complexity += min(0.15, kg_concept_count * 0.015)
@@ -307,6 +309,16 @@ def estimate_priming_regime(
 
     mods = select_reasoning_modules(instr, topology, archetype, hc)
 
+    if is_persona:
+        return PrimingRegime(
+            regime="micro" if (tier == "compact" or hc.is_surgical) else "persona",
+            token_budget=180 if (tier == "compact" or hc.is_surgical) else 220,
+            subspace_cap=2,
+            invariant_cap=2 if (tier == "compact" or hc.is_surgical) else 3,
+            probe_cap=1 if (tier == "compact" or hc.is_surgical) else 2,
+            underspec_score=round(complexity, 3),
+            selected_modules=mods[:3],
+        )
     if tier == "compact" or hc.is_surgical:
         return PrimingRegime(
             regime="micro",

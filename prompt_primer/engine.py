@@ -86,6 +86,7 @@ def format_operational_primer(
         )
     if is_persona:
         return (
+            f"{persona_part}"
             f'<operational_primer mode="default" format="spear-persona" archetype="{archetype}" tier="{tier}">\n'
             "Internal diegetic character & MLP primer — obey `[HARD CONSTRAINT LOCK]` strictly first; use the craft lexicon, "
             "voice cadence, and friction dynamics silently to deepen in-character authenticity without exceeding sentence/word "
@@ -116,7 +117,9 @@ def format_operational_primer(
 
 
 def _safe_anchor_text(text: str) -> str:
-    return text.replace("<", "`").replace(">", "`").strip()
+    from xml.sax.saxutils import escape as xml_escape
+
+    return xml_escape(text.strip())
 
 
 def format_recap(spec: OperationalSpec) -> str:
@@ -124,7 +127,7 @@ def format_recap(spec: OperationalSpec) -> str:
     if spec.is_empty() or spec.mode == "custom":
         return ""
     lock = spec.hard_constraint_lock or ""
-    probes = [_safe_anchor_text(p) for p in spec.sections.get("VERIFICATION_PROBES", [])[:2] if p.strip()]
+    probes = [_safe_anchor_text(p) for p in spec.sections.get("VERIFICATION_PROBES", []) if p.strip()][:2]
     probe_clause = (" Check silently: " + " | ".join(probes)) if probes else ""
 
     if "AGENTIC MULTI-TOOL GATE:" in lock:
@@ -139,7 +142,7 @@ def format_recap(spec: OperationalSpec) -> str:
         )
     if probes:
         return "<verification_anchor>Before finalizing, verify silently: " + " | ".join(probes) + "</verification_anchor>"
-    dels = [_safe_anchor_text(d) for d in spec.sections.get("DELIVERABLES", [])[:3] if d.strip()]
+    dels = [_safe_anchor_text(d) for d in spec.sections.get("DELIVERABLES", []) if d.strip()][:3]
     if not dels:
         return ""
     return "<brief_recap>Deliver: " + " | ".join(dels) + "</brief_recap>"
@@ -234,13 +237,14 @@ def prime_prompt(
     offline_kg = (os.environ.get("PROMPT_PRIMER_OFFLINE_KG") or os.environ.get("CUE_PRIMER_OFFLINE_KG") or "0") == "1"
     cache_payload = json.dumps(
         {
-            "v": "1.0.1",
+            "v": "1.0.2",
             "fmt": cfg.primer_format,
             "arch": cls.archetype,
             "top": cls.topology,
             "tier": cls.tier,
             "pers": bool(use_persona),
-            "base_url": cfg.base_url if cfg.backend in {"ollama", "openai-compat"} else "",
+            "base_url": cfg.base_url if cfg.backend in {"ollama", "openai-compat", "anthropic"} else "",
+            "max_tok": cfg.max_tokens,
             "offline_kg": offline_kg,
             "sess": session_compiler_ctx,
             "prompt": prompt,

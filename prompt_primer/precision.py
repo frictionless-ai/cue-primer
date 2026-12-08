@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from .semantic_graph import content_tokens, is_function_word, phrase_information_content
 
 _CLAUSE_SPLIT_RE = re.compile(r"[.!?\n;]+")
-_FENCED_BLOCK_RE = re.compile(r"```[\s\S]*?```")
+_FENCED_BLOCK_RE = re.compile(r"```[\s\S]*?(?:```|$)")
 _INDENTED_PAYLOAD_RE = re.compile(r"(?m)(?:^(?:[ \t]{6,}\S.*)\n?){4,}")
 _STRUCTURAL_MARKER_RE = re.compile(
     r"(?:--?[a-zA-Z0-9][a-zA-Z0-9_-]*|"
@@ -399,8 +399,8 @@ def gate_subspaces(
         mmr_dup_thresh = 0.48
     elif is_persona:
         mode = "persona"
-        default_total_cap = 10
-        max_subspaces = 3
+        default_total_cap = 8
+        max_subspaces = 2
         per_sub_cold = 4
         per_sub_warm = 3
         warm_cue_thresh = 0.80
