@@ -143,7 +143,7 @@ _STRATEGY_NEG_RE = re.compile(
     re.I,
 )
 _CAUSAL_DEBUG_RE = re.compile(
-    r"\b(?:bug|error|fail\w*|crash\w*|hang\w*|timeout|memory\s+leak|leak\w*|broken|fix|debug\w*|diagnos\w*|investigat\w*|root\s+cause|forensic|stack\s*trace|flaky\s+test|race\s+condition|deadlock)\b",
+    r"\b(?:bug|error|fail\w*|crash\w*|hang\w*|timeout|memory\s+leak|fd\s+leak|resource\s+leak|broken|fix|debug\w*|diagnos\w*|investigat\w*|root\s+cause|forensic|stack\s*trace|flaky\s+test|race\s+condition|deadlock)\b",
     re.I,
 )
 _BUILD_ARCH_RE = re.compile(
@@ -151,7 +151,7 @@ _BUILD_ARCH_RE = re.compile(
     re.I,
 )
 _ASYNC_LIFECYCLE_RE = re.compile(
-    r"\b(?:async(?:io)?|websocket|worker\s+(?:pool|queue|thread|process)|job\s+queue|message\s+queue|async\s+cancel\w*|cancellation\s+token|concurrent|thread\s*(?:safe|pool)|mutex|busy_timeout|flock|wal\s+mode|graceful\s+shutdown|idempoten\w*|ephemeral\s+port|--port\s+0)\b",
+    r"(?:\b(?:async(?:io)?|websocket|worker\s+(?:pool|queue|thread|process)|job\s+queue|message\s+queue|async\s+cancel\w*|cancellation\s+token|concurrent|thread\s*(?:safe|pool)|mutex|busy_timeout|flock|wal\s+mode|graceful\s+shutdown|idempoten\w*|ephemeral\s+port)\b|(?<!\w)--port\s+0\b)",
     re.I,
 )
 
@@ -185,8 +185,9 @@ def select_reasoning_modules(
     hc: HardConstraints | None,
 ) -> list[ReasoningModule]:
     """Dynamically SELECT 3-4 atomic Self-Discover reasoning modules for ANY scenario."""
-    instr = strip_code_and_log_payloads(str(prompt or ""))
-    hc = hc or extract_hard_constraints(instr)
+    raw = str(prompt or "")
+    instr = strip_code_and_log_payloads(raw)
+    hc = hc or extract_hard_constraints(raw)
     scores: dict[str, float] = {k: 0.0 for k in REASONING_MODULES}
 
     is_persona = topology == "persona_character" or archetype == "character_persona_simulation"
@@ -286,8 +287,9 @@ def estimate_priming_regime(
     kg_concept_count: int = 0,
 ) -> PrimingRegime:
     """Calibrate priming density (`micro` | `persona` | `standard` | `deep`) for high implicit-MLP SNR."""
-    instr = strip_code_and_log_payloads(str(prompt or ""))
-    hc = hc or extract_hard_constraints(instr)
+    raw = str(prompt or "")
+    instr = strip_code_and_log_payloads(raw)
+    hc = hc or extract_hard_constraints(raw)
     words = instr.split()
     n_words = len(words)
     clause_breaks = len(re.findall(r"(?:[;\n]|(?:\b(?:and|but|while|without|except|must|never|only)\b))", instr, re.I))

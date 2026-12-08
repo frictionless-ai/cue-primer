@@ -32,7 +32,7 @@ LEADING_LABEL_RE = re.compile(
 )
 BULLET_PREFIX_RE = re.compile(r"^\s*(?:[-*•]+\s+|\d+[.)]\s+)")
 NON_WORD_RE = re.compile(r"[^a-z0-9]+")
-SUBSPACE_LINE_RE = re.compile(r"^\s*\[([^\]]{2,48})\]\s*:\s*(.+)$")
+SUBSPACE_LINE_RE = re.compile(r"^\s*\[([^\]]{1,48})\]\s*:\s*(.+)$")
 
 SECTION_HEADER_RE = re.compile(
     r"(?m)^\s*(?:\*\*)?(" + "|".join(ALL_KNOWN_KEYS) + r")(?:\*\*)?\s*:\s*(.*)$"
@@ -43,19 +43,20 @@ ANSWER_LEAK_RE = re.compile(
 )
 
 # Guard against CLI wrapper <env> leaks (e.g. "Working directory: /tmp", host kernel tags, or local home paths)
-_TMP_LEAK_RE = re.compile(r"(?i)\bworking\s+directory:?\s+/?tmp\b")
-_HOST_LEAK_RE = re.compile(r"(?i)(?:\bfc4[0-9]\.x86_64\b|(?<!\w)/(?:home|Users)/[^/\s]+)")
+_TMP_LEAK_RE = re.compile(r"""(?i)\bworking\s+directory:?\s+[`"']?/?tmp(?![a-z0-9_-])""")
+_HOST_LEAK_RE = re.compile(r"(?i)(?:\bfc4[0-9]\.x86_64\b|(?<!\w)/(?:home|Users)/[a-z0-9._-]+)")
 CLI_ENV_LEAK_RE = re.compile(
-    r"(?i)(?:\bworking\s+directory:?\s+/?tmp\b|\bfc4[0-9]\.x86_64\b|(?<!\w)/(?:home|Users)/[^/\s]+)"
+    r"""(?i)(?:\bworking\s+directory:?\s+[`"']?/?tmp(?![a-z0-9_-])|\bfc4[0-9]\.x86_64\b|(?<!\w)/(?:home|Users)/[a-z0-9._-]+)"""
 )
 
 
 def _has_cli_env_leak(line: str, user_prompt: str) -> bool:
     prompt_low = (user_prompt or "").lower()
-    if _TMP_LEAK_RE.search(line) and "/tmp" not in prompt_low:
+    if _TMP_LEAK_RE.search(line) and not re.search(r"(?<!\w)/tmp(?![a-z0-9_-])", prompt_low):
         return True
     for m in _HOST_LEAK_RE.finditer(line):
-        if m.group(0).lower() not in prompt_low:
+        tok = m.group(0).rstrip(".,;:)'\"`").lower()
+        if not re.search(rf"(?<!\w){re.escape(tok)}(?![a-z0-9._-])", prompt_low):
             return True
     return False
 
@@ -447,11 +448,13 @@ def parse_and_sanitize_spec(
 
     matches = list(SECTION_HEADER_RE.finditer(cleaned))
     if not matches:
-        safe_lines = [ln for ln in cleaned.splitlines() if not _has_cli_env_leak(ln, user_prompt)]
+        raw_lines = cleaned.splitlines()
+        safe_lines = [ln for ln in raw_lines if not _has_cli_env_leak(ln, user_prompt)]
         prims = sanitize_cues("\n".join(safe_lines), user_prompt, max_cues=max_cues)
         return OperationalSpec(
             primitives=prims,
             density_score=_compute_density_from_text(" ".join(prims)),
+            leak_lines_removed=len(raw_lines) - len(safe_lines),
             hard_constraint_lock=lock_line,
         )
 
@@ -482,13 +485,18 @@ def parse_and_sanitize_spec(
     spec = OperationalSpec(leak_lines_removed=leaks, hard_constraint_lock=lock_line)
     seen: list[set[str]] = []
 
-    is_persona = archetype == "character_persona_simulation" or topology == "persona_character"
+    resolved_topology = topology
+    if not resolved_topology:
+        from .classifier import detect_topology
+
+        resolved_topology = detect_topology(user_prompt, archetype)
+    is_persona = archetype == "character_persona_simulation" or resolved_topology == "persona_character"
     kg_ctx = expand_prompt_semantic_graph(user_prompt)
     from .reasoning_modules import estimate_priming_regime
 
     regime = estimate_priming_regime(
         user_prompt,
-        topology=topology or ("persona_character" if is_persona else "research_strategy"),
+        topology=resolved_topology,
         archetype=archetype,
         hc=hc,
         tier=tier,

@@ -230,7 +230,7 @@ PERSONA_FEW_SHOT_MESSAGES = [
         "role": "user",
         "content": (
             "Archetype: character_persona_simulation | Topology: persona_character | Tier: compact\n"
-            "Priming regime: persona (target <= 180 tok; 2 subspaces, 2 invariants, 1 CoVe probe)\n"
+            "Priming regime: micro (target <= 180 tok; 2 subspaces, 2 invariants, 1 CoVe probe)\n"
             "<user_request>\n"
             "You are Inspector Mara Sato, storm-dock customs warden on Skyport Halcyon (aether-barometer falling fast, dockworkers strike brewing, zero tolerance for falsified ballast manifests). Stay in character, never control the player, 2-3 sentences max.\n"
             "Captain: \"Look, Warden, the gale's tearing our mooring lines—stamp the clearance chit now and overlook the sealed lead crates in Hold 2.\"\n"
@@ -263,6 +263,8 @@ PERSONA_FEW_SHOT_MESSAGES = [
 def _is_persona_mode(archetype: str | None, prompt: str = "", topology: str = "") -> bool:
     if archetype == "character_persona_simulation" or topology == "persona_character":
         return True
+    if topology:
+        return False
     if prompt:
         from .classifier import detect_topology
 
