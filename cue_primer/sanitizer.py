@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .precision import gate_subspaces
+from .precision import extract_hard_constraints, gate_subspaces, is_well_formed_cue
 from .prompt_template import SPEAR_SECTION_KEYS
+from .semantic_graph import expand_prompt_semantic_graph
 
 ALL_KNOWN_KEYS = (
     *SPEAR_SECTION_KEYS,
@@ -38,7 +39,7 @@ SECTION_HEADER_RE = re.compile(
 )
 
 ANSWER_LEAK_RE = re.compile(
-    r"(?i)^\s*(?:-{3,}|#{1,6}\s|\*\*[^*]+\*\*\s*$|real answer|here(?:'s| is) (?:the|my) answer|answer:|solution:|step \d+:)"
+    r"(?i)^\s*(?:-{3,}|real answer|here(?:'s| is) (?:the|my) answer|final answer:|solution:|step 1:)"
 )
 
 # Guard against CLI wrapper <env> leaks (e.g. "Working directory /tmp" or host fc42/fc44 kernel tags)
@@ -109,6 +110,7 @@ class OperationalSpec:
     density_score: float = 0.0
     leak_lines_removed: int = 0
     precision_stats: dict = field(default_factory=dict)
+    hard_constraint_lock: str = ""
 
     def is_empty(self) -> bool:
         if self.mode == "custom":
@@ -128,6 +130,8 @@ class OperationalSpec:
         }
         if self.precision_stats:
             out["precision_stats"] = self.precision_stats
+        if self.hard_constraint_lock:
+            out["hard_constraint_lock"] = self.hard_constraint_lock
         return out
 
     @classmethod
@@ -141,6 +145,7 @@ class OperationalSpec:
             density_score=float(data.get("density_score", 0.0)),
             leak_lines_removed=int(data.get("leak_lines_removed", 0)),
             precision_stats=dict(data.get("precision_stats") or {}),
+            hard_constraint_lock=str(data.get("hard_constraint_lock", "")),
         )
 
 
@@ -227,7 +232,7 @@ def sanitize_cues(
             continue
         if SOLE_ROLE_NOUN_RE.fullmatch(lower) or PERSONA_BANNED_RE.search(lower):
             continue
-        if len(cand.split()) > 11 or len(cand) > 96:
+        if len(cand.split()) > 9 or len(cand) > 84 or not is_well_formed_cue(cand):
             continue
         toks = _norm_tokens(cand)
         if not toks:
@@ -340,14 +345,19 @@ def parse_and_sanitize_custom_spec(
     raw_text: str,
     user_prompt: str,
     custom_instructions: str,
-    max_cues: int = 24,
-    token_budget: int = 560,
+    max_cues: int = 12,
+    token_budget: int = 270,
 ) -> OperationalSpec:
     cleaned = _clean_raw(raw_text)
-    spec = OperationalSpec(mode="custom", custom_instructions=custom_instructions.strip())
+    hc = extract_hard_constraints(user_prompt)
+    spec = OperationalSpec(
+        mode="custom",
+        custom_instructions=custom_instructions.strip(),
+        hard_constraint_lock=hc.format_lock_line(),
+    )
     if not cleaned:
         return spec
-    max_words = max(90, int(token_budget / 1.35))
+    max_words = min(185, max(85, int(token_budget / 1.35)))
     lines = cleaned.splitlines()
     kept: list[str] = []
     running = 0
@@ -362,9 +372,13 @@ def parse_and_sanitize_custom_spec(
         kept.append(ln)
         running += lw
     spec.custom_body = "\n".join(kept).strip()
-    terms = re.findall(r"`([^`]{2,60})`", spec.custom_body)
+    terms = re.findall(r"`([^`]{3,56})`", spec.custom_body)
+    valid_terms = [t for t in terms if is_well_formed_cue(t)]
     spec.primitives = sanitize_cues(
-        ", ".join(terms) if terms else spec.custom_body, user_prompt, max_cues=max_cues, max_tokens=150
+        ", ".join(valid_terms) if valid_terms else "",
+        user_prompt,
+        max_cues=min(max_cues, 12),
+        max_tokens=95,
     )
     spec.density_score = _compute_density_from_text(spec.custom_body)
     return spec
@@ -381,12 +395,14 @@ def parse_and_sanitize_spec(
     """Parse SPEAR 5-block output (or v3 9-section / custom output) with leak protection & Jaccard dedup."""
     if custom_instructions and custom_instructions.strip():
         return parse_and_sanitize_custom_spec(
-            raw_text, user_prompt, custom_instructions, max_cues=max_cues, token_budget=max(token_budget, 560)
+            raw_text, user_prompt, custom_instructions, max_cues=min(max_cues, 12), token_budget=min(token_budget, 280)
         )
 
+    hc = extract_hard_constraints(user_prompt)
+    lock_line = hc.format_lock_line()
     cleaned = _clean_raw(raw_text)
     if not cleaned or re.fullmatch(r"none\.?|n/a\.?|null\.?|skip\.?", cleaned, re.IGNORECASE):
-        return OperationalSpec()
+        return OperationalSpec(hard_constraint_lock=lock_line)
 
     matches = list(SECTION_HEADER_RE.finditer(cleaned))
     if not matches:
@@ -418,7 +434,7 @@ def parse_and_sanitize_spec(
             bullets.append(ln)
         raw_sections.setdefault(key, []).extend(bullets)
 
-    spec = OperationalSpec(leak_lines_removed=leaks)
+    spec = OperationalSpec(leak_lines_removed=leaks, hard_constraint_lock=lock_line)
     seen: list[set[str]] = []
 
     # Extract flat primitive list from MLP_SUBSPACES or legacy STANDARDS_AND_MECHANISMS
@@ -440,12 +456,17 @@ def parse_and_sanitize_spec(
             if len(parsed_subspaces) >= SECTION_CAPS["MLP_SUBSPACES"]:
                 break
 
-        # v0.7 Compile-time Compound Specificity + Prompt-Deficit + Submodular MMR Gate
+        # v0.9 Dynamic Corpus-IC + PageRank Graph-Resonance + Prompt-Deficit + Surgical/Heavy MMR Gate
+        kg_ctx = expand_prompt_semantic_graph(user_prompt)
+        is_heavy = hc.full_runnable_artifact or hc.multitool_repo_mission
         gated_subspaces, p_stats = gate_subspaces(
             parsed_subspaces,
             user_prompt=user_prompt,
             is_persona=is_persona,
             max_total_cues=max_cues,
+            surgical=hc.is_surgical,
+            heavy_build=is_heavy,
+            kg_score_map=kg_ctx.concept_score_map(),
         )
         spec.precision_stats = p_stats.to_dict()
 
@@ -460,7 +481,6 @@ def parse_and_sanitize_spec(
 
         if clean_sub_lines:
             spec.sections["MLP_SUBSPACES"] = clean_sub_lines
-        # Deduplicate flat primitives across subspaces
         dedup_prims: list[str] = []
         seen_p: set[str] = set()
         for t in sub_terms:
@@ -471,9 +491,10 @@ def parse_and_sanitize_spec(
                 seen.append(_norm_tokens(t))
         spec.primitives = dedup_prims[:max_cues]
 
-        # On already-dense technical prompts, cap total primer budget tightly to avoid attention dilution
-        if p_stats.prompt_density_mode == "dense_tech":
-            token_budget = min(token_budget, 310)
+        if p_stats.prompt_density_mode == "surgical":
+            token_budget = min(token_budget, 205)
+        elif p_stats.prompt_density_mode == "dense_tech":
+            token_budget = min(token_budget, 260)
     elif raw_sections.get("STANDARDS_AND_MECHANISMS"):
         std_raw = ", ".join(raw_sections["STANDARDS_AND_MECHANISMS"])
         spec.primitives = sanitize_cues(std_raw, user_prompt, max_cues=max_cues, max_tokens=180)
@@ -501,20 +522,28 @@ def parse_and_sanitize_spec(
         if items:
             spec.sections[key] = items
 
+    # Account for ~45-token `<operational_primer>` wrapper + optional constraint-lock header
+    wrapper_overhead = 45 + (estimate_tokens(spec.hard_constraint_lock) if spec.hard_constraint_lock else 0)
+    body_budget = max(115, token_budget - wrapper_overhead)
     guard = 0
-    while estimate_tokens(serialize_brief(spec)) > token_budget and guard < 60:
+    while estimate_tokens(serialize_brief(spec, is_persona=is_persona)) > body_budget and guard < 60:
         guard += 1
         dropped = False
-        for key, floor in TRIM_ORDER:
+        for key, floor in (
+            ("EPISTEMIC_BOUNDARIES", 0 if hc.is_surgical else 1),
+            ("CONTRASTIVE_INVARIANTS", 2),
+            ("MLP_SUBSPACES", 2),
+            *TRIM_ORDER,
+        ):
             if len(spec.sections.get(key, [])) > floor:
                 spec.sections[key].pop()
                 dropped = True
                 break
         if not dropped:
-            if len(spec.primitives) > 12:
+            if len(spec.primitives) > 6:
                 spec.primitives.pop()
             else:
                 break
 
-    spec.density_score = _compute_density_from_text(serialize_brief(spec))
+    spec.density_score = _compute_density_from_text(serialize_brief(spec, is_persona=is_persona))
     return spec

@@ -472,14 +472,7 @@
     <div class="toolbar" role="toolbar" aria-label="Dataset and view controls">
       <label for="datasetSelect" class="sr-only">Choose benchmark dataset</label>
       <select id="datasetSelect" aria-label="Benchmark dataset">
-        <option value="results/archive35_eval.json">Reddit Personas &amp; Games (23) + Tech (12) — 4-Way v0.6</option>
-        <option value="results/multiturn_drift_eval.json">Multi-Turn Context-Drift (4-Turn Dialogues) — 4-Way</option>
-        <option value="results/archive35_v05_tech_eval.json">Archive-35 Technical-Only (v0.5) — 4-Way</option>
-        <option value="results/custom_skill_eval.json">Custom-Instructed /cue-primer ([primer: ...]) — 3-Way</option>
-        <option value="results/archive35_v32_eval.json">Archive-35 v0.3 (Expert Brief) — 3-Way</option>
-        <option value="results/archive35_v2_eval.json">Archive-35 v0.2 (4-Axis MOD-OFP) — 3-Way</option>
-        <option value="results/exhaustive35_eval.json">Exhaustive-35 (7 Domains) — 3-Way</option>
-        <option value="results/realworld_eval.json">Real-World-16 (Code &amp; Ops) — 3-Way</option>
+        <option value="results/monumental_eval.json">Monumental Web Apps, Persona Games, SVGs &amp; 30+ Tool-Call Missions — 4-Way v0.9</option>
       </select>
 
       <div class="tool-group" role="group" aria-label="Toggle visible comparison columns" id="colToggleGroup">
@@ -659,9 +652,19 @@ const ALL_CONDS = [
 ];
 
 const DATASET_MLP_MAP = {
+  "results/monumental_eval.json": "results/mlp_monumental_map.json",
   "results/archive35_eval.json": "results/mlp_archive35_map.json",
   "results/multiturn_drift_eval.json": "results/mlp_multiturn_map.json",
-  "results/archive35_v05_tech_eval.json": "results/mlp_v05_tech_map.json",
+};
+
+const COHORT_LABELS = {
+  monumental_app: "Web Apps",
+  persona_monumental: "Persona Games",
+  monumental_visual: "Vector & Generative Visuals",
+  multitool_technical: "30+ Tool-Call Tech",
+  multitool_persona: "30+ Tool-Call Persona",
+  persona_reddit: "Reddit Personas",
+  technical_dedup: "Technical",
 };
 
 let dataset = [];
@@ -937,10 +940,41 @@ function computeClientSideMlpFallback(row) {
   return { id: row.id, conditions: conds, summary, subspaces, targets: matrix, constellation, isClientFallback: true };
 }
 
+function rebuildCohortButtons() {
+  const rowEl = document.getElementById("cohortRow");
+  const counts = {};
+  for (const r of dataset) {
+    if (r.cohort) counts[r.cohort] = (counts[r.cohort] || 0) + 1;
+  }
+  const keys = Object.keys(counts);
+  if (!keys.length) {
+    document.getElementById("cohortWrap").style.display = "none";
+    return;
+  }
+  document.getElementById("cohortWrap").style.display = "flex";
+  const btns = [
+    `<button class="fbtn ${activeCohort === "all" ? "active" : ""}" data-cohort="all" aria-pressed="${activeCohort === "all"}">All (${dataset.length})</button>`,
+    ...keys.map(k => {
+      const lbl = COHORT_LABELS[k] || k;
+      const act = activeCohort === k;
+      return `<button class="fbtn ${act ? "active" : ""}" data-cohort="${escapeHtml(k)}" aria-pressed="${act}">${escapeHtml(lbl)} (${counts[k]})</button>`;
+    }),
+  ];
+  rowEl.innerHTML = btns.join("");
+  rowEl.querySelectorAll(".fbtn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeCohort = btn.dataset.cohort;
+      activeIdx = 0;
+      rebuildCohortButtons();
+      renderStats();
+      applyFilter();
+    });
+  });
+}
+
 /* Render Top Stats Strip */
 function renderStats() {
-  const hasCohorts = dataset.some(r => Boolean(r.cohort));
-  document.getElementById("cohortWrap").style.display = hasCohorts ? "flex" : "none";
+  rebuildCohortButtons();
   const pool = activeCohort === "all" ? dataset : dataset.filter(r => r.cohort === activeCohort);
   const total = pool.length;
   const availConds = getDatasetConds();
@@ -1008,13 +1042,16 @@ function renderSidebar() {
     const preview = r.title || r.prompt.replace(/\s+/g, " ").slice(0, 80);
     const subBadge = r.source_platform && r.source_platform.startsWith("r/")
       ? `<span class="p-cohort-tag">${escapeHtml(r.source_platform)}</span>`
+      : (r.target_model ? `<span class="p-cohort-tag">${escapeHtml(r.target_model)}</span>` : "");
+    const modeBadge = r.mode === "multitool"
+      ? `<span class="p-cohort-tag" style="color:var(--c-pp);">🔧 ${r.runs?.cue_primer_on?.tool_calls_count || "30+"}t</span>`
       : "";
     return `
       <button type="button" class="p-item" role="listitem" data-idx="${i}" aria-current="${i === activeIdx ? "true" : "false"}">
         <div class="p-item-top">
-          <span style="display:flex;align-items:center;gap:5px;min-width:0;">
+          <span style="display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap;">
             <span class="p-id">${escapeHtml(r.id)}</span>
-            ${subBadge}
+            ${subBadge}${modeBadge}
           </span>
           <span class="win-badge win-${win}">${escapeHtml(winShort)}</span>
         </div>
@@ -1055,11 +1092,14 @@ function renderCurrent() {
   }
 
   const r = filtered[activeIdx];
-  const isPersonaCohort = r.cohort === "persona_reddit";
+  const isPersonaCohort = (r.cohort || "").includes("persona");
   const conds = getVisibleConds(r);
   const win = r.judge?.winner || "tie";
   const winMeta = ALL_CONDS.find(c => c.key === win);
 
+  const modelBadge = r.target_model
+    ? `<span style="font-size:11.5px;padding:2px 8px;border-radius:5px;background:var(--panel-2);border:1px solid var(--border-strong);color:var(--fg);font-weight:700;">Claude CLI: ${escapeHtml(r.target_model)}</span>`
+    : "";
   const redditLink = r.reddit_url
     ? `<a href="${escapeHtml(r.reddit_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:11.5px;padding:2px 8px;border-radius:5px;background:var(--panel-2);border:1px solid var(--border-strong);color:var(--accent);text-decoration:none;font-weight:700;">Reddit Guide: ${escapeHtml(r.source_platform)} ↗</a>`
     : "";
@@ -1071,6 +1111,7 @@ function renderCurrent() {
     <span style="color:var(--muted);font-weight:500;font-size:12px;">(${activeIdx + 1} of ${filtered.length})</span>
   `;
   sumRight.innerHTML = `
+    ${modelBadge}
     ${redditLink}
     <span class="win-badge win-${win}">Blind Judge Winner: ${escapeHtml(winMeta ? winMeta.label : win)}</span>
   `;
@@ -1109,9 +1150,40 @@ function renderCurrent() {
       ? `Rigor <strong>${sc.invariant_rigor}/5</strong> · Action <strong>${sc.actionability}/5</strong> · Scope <strong>${sc.scope_fidelity}/5</strong>`
       : "";
     const gtText = rc.invariant_total ? `GT <strong>${rc.invariant_hits}/${rc.invariant_total}</strong>` : "";
+    const linesText = rc.artifact_lines ? `<strong>${rc.artifact_lines}</strong> lines` : `<strong>${rc.word_count}</strong>w`;
+    const toolsText = rc.tool_calls_count ? `🔧 <strong>${rc.tool_calls_count}</strong> tools` : "";
     const termText = typeof rc.novel_terms === "number" ? `Activators <strong>${rc.novel_terms}</strong>` : "";
     const upText = typeof rc.brief_uptake === "number" && rc.brief_uptake > 0 ? `Uptake <strong>${Math.round(rc.brief_uptake * 100)}%</strong>` : "";
-    const metaJoined = [ `<strong>${rc.word_count}</strong>w`, scoreText, gtText, termText, upText ].filter(Boolean).join(" · ");
+    const metaJoined = [ toolsText, linesText, scoreText, gtText, termText, upText ].filter(Boolean).join(" · ");
+
+    let livePreviewExpander = "";
+    if (rc.preview_kind === "svg_image" && rc.preview_content) {
+      livePreviewExpander = `
+        <details class="box-expander" open>
+          <summary>
+            <span>🎨 Rendered Vector SVG Artwork Preview</span>
+            <span>Drag bottom edge to resize ▾</span>
+          </summary>
+          <div class="box-expander-body">
+            <div class="svg-preview-stage" data-svg-cond="${cm.key}" style="resize:vertical;overflow:auto;min-height:260px;height:320px;background:#0b1018;border:1px solid var(--border);border-radius:6px;padding:6px;display:flex;align-items:center;justify-content:center;"></div>
+          </div>
+        </details>`;
+    } else if (rc.preview_kind === "html_app" && rc.preview_content) {
+      livePreviewExpander = `
+        <details class="box-expander" open>
+          <summary>
+            <span>▶ Interactive App / Game Sandbox Preview</span>
+            <span>Click Launch to run live ▾</span>
+          </summary>
+          <div class="box-expander-body">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap;">
+              <button type="button" class="btn-primary launch-sandbox-btn" data-cond="${cm.key}">▶ Launch Live App / Game</button>
+              <button type="button" class="expand-col-btn" data-cond="${cm.key}">⤢ Fullscreen Studio</button>
+            </div>
+            <div class="app-sandbox-slot" data-app-cond="${cm.key}" style="resize:vertical;overflow:hidden;min-height:60px;border-radius:6px;"></div>
+          </div>
+        </details>`;
+    }
 
     const gtExpander = rc.invariant_total
       ? `<details class="box-expander gt-expander" ${allChecksOpen ? "open" : ""}>
@@ -1146,6 +1218,7 @@ function renderCurrent() {
         </div>
         <div class="col-body" data-scroll-col="${cm.key}">
           ${gtExpander}
+          ${livePreviewExpander}
           <details class="box-expander prompt-expander" ${allPromptsOpen ? "open" : ""}>
             <summary>
               <span>Exact Prompt &amp; Primer Sent (${rc.prompt_sent ? rc.prompt_sent.split(/\s+/).length : 0}w)</span>
@@ -1186,21 +1259,75 @@ function renderCurrent() {
 }
 
 function wireColumnInteractions(row, conds) {
-  /* Full-screen column reader */
+  /* Populate SVG previews safely inside sandboxed img/iframe or shadow container */
+  document.querySelectorAll(".svg-preview-stage[data-svg-cond]").forEach(stage => {
+    const ck = stage.dataset.svgCond;
+    const rc = row.runs[ck];
+    if (!rc || !rc.preview_content) return;
+    const blob = new Blob([rc.preview_content], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    stage.innerHTML = `<img src="${url}" alt="Generated SVG preview for ${escapeHtml(ck)}" style="max-width:100%;max-height:100%;object-fit:contain;" />`;
+  });
+
+  /* Wire interactive HTML5 App / Game sandbox launchers */
+  document.querySelectorAll(".launch-sandbox-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const ck = btn.dataset.cond;
+      const rc = row.runs[ck];
+      const slot = document.querySelector(`.app-sandbox-slot[data-app-cond="${ck}"]`);
+      if (!rc || !rc.preview_content || !slot) return;
+      if (slot.querySelector("iframe")) {
+        slot.innerHTML = "";
+        slot.style.height = "auto";
+        btn.textContent = "▶ Launch Live App / Game";
+        return;
+      }
+      const iframe = document.createElement("iframe");
+      iframe.setAttribute("sandbox", "allow-scripts allow-downloads");
+      iframe.style.cssText = "width:100%;height:460px;border:1px solid var(--border-strong);border-radius:6px;background:#0b0f17;";
+      iframe.srcdoc = rc.preview_content;
+      slot.style.height = "468px";
+      slot.innerHTML = "";
+      slot.appendChild(iframe);
+      btn.textContent = "⏹ Stop Sandbox";
+    });
+  });
+
+  /* Full-screen column reader & live preview studio */
   document.querySelectorAll(".expand-col-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const ck = btn.dataset.cond;
       const cm = ALL_CONDS.find(c => c.key === ck);
       const rc = row.runs[ck];
       if (!rc) return;
+      let modalPreview = "";
+      if (rc.preview_kind === "svg_image" && rc.preview_content) {
+        const blob = new Blob([rc.preview_content], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        modalPreview = `<div style="background:#0b1018;border:1px solid var(--border-strong);border-radius:8px;padding:12px;margin-bottom:14px;text-align:center;"><img src="${url}" alt="Full SVG preview" style="max-width:100%;max-height:70vh;object-fit:contain;"/></div>`;
+      } else if (rc.preview_kind === "html_app" && rc.preview_content) {
+        modalPreview = `<div id="modalAppSlot" style="margin-bottom:14px;"></div>`;
+      }
+      const toolSub = rc.tool_calls_count ? ` · ${rc.tool_calls_count} tool calls` : "";
       openFocusModal(
-        `${row.id} — ${cm ? cm.label : ck} (${rc.word_count} words)`,
-        `<details class="box-expander" style="margin-bottom:14px;">
+        `${row.id} — ${cm ? cm.label : ck} (${rc.artifact_lines || rc.word_count} ${rc.artifact_lines ? "lines" : "words"}${toolSub})`,
+        `${modalPreview}
+         <details class="box-expander" style="margin-bottom:14px;">
            <summary><span>Exact Prompt &amp; Primer Sent</span><span>▾</span></summary>
            <div class="box-expander-body"><div class="prompt-box" style="height:260px;">${formatPromptSent(ck, rc.prompt_sent, row)}</div></div>
          </details>
          <div class="response-box">${renderMarkdown(rc.response_text)}</div>`
       );
+      if (rc.preview_kind === "html_app" && rc.preview_content) {
+        const mSlot = document.getElementById("modalAppSlot");
+        if (mSlot) {
+          const ifr = document.createElement("iframe");
+          ifr.setAttribute("sandbox", "allow-scripts allow-downloads");
+          ifr.style.cssText = "width:100%;height:68vh;border:1px solid var(--border-strong);border-radius:8px;background:#0b0f17;";
+          ifr.srcdoc = rc.preview_content;
+          mSlot.appendChild(ifr);
+        }
+      }
     });
   });
 
@@ -1891,7 +2018,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 detectHostCapabilities();
-loadDataset("results/archive35_eval.json");
+loadDataset("results/monumental_eval.json");
 </script>
 </body>
 </html>

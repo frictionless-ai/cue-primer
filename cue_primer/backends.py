@@ -269,7 +269,7 @@ def _call_claude_cli(
         "--no-session-persistence",
     ]
     last_err: Exception | None = None
-    for attempt in range(2):
+    for attempt in range(3):
         try:
             proc = subprocess.run(
                 cmd,
@@ -277,7 +277,7 @@ def _call_claude_cli(
                 capture_output=True,
                 text=True,
                 cwd=tempfile.gettempdir(),
-                timeout=max(cfg.timeout_seconds, 75.0),
+                timeout=max(cfg.timeout_seconds, 160.0),
                 check=False,
             )
             if proc.returncode == 0 and proc.stdout.strip():
@@ -285,8 +285,8 @@ def _call_claude_cli(
             last_err = RuntimeError(proc.stderr.strip() or f"claude exited {proc.returncode}")
         except subprocess.TimeoutExpired as exc:
             last_err = exc
-        if attempt == 0:
-            time.sleep(2.0)
+        if attempt < 2:
+            time.sleep(2.5 * (attempt + 1))
     raise RuntimeError(f"claude-cli primer compilation failed after retry: {last_err}")
 
 

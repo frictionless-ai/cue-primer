@@ -1,10 +1,10 @@
 """Multi-Turn Drift-Resistant Session State Manager (Operationalizing Section 3 of the Reddit Thesis).
 
 Maintains explicit conversation state across turns so critical invariants, environment facts, verified results,
-and invalidated assumptions never wash out as tool outputs, stack traces, and follow-up turns accumulate:
+empirical measurements, and invalidated assumptions never wash out as stack traces and follow-ups accumulate:
   1. consistent_rules : what the model should consistently do (standing constraints & exclusions)
-  2. preserved_facts  : what information must be preserved (architecture, hardware, stack, versions)
-  3. verified_facts   : what has already been verified (tested outcomes, ruled-in/out layers)
+  2. preserved_facts  : what information must be preserved (architecture, hardware, FQDNs, versions, counts)
+  3. verified_facts   : what has already been verified (tested outcomes, measured benchmarks, ruled-in/out layers)
   4. reconsider_items : what needs to be reconsidered (contradictions, new errors, pivoted goals)
 """
 
@@ -18,30 +18,38 @@ from pathlib import Path
 
 SESSION_ID_CLEAN_RE = re.compile(r"[^a-zA-Z0-9_.-]+")
 
+# Decimal-, version-, IP-, and hostname-safe clause terminator: stops at newline, !, ?, ;,
+# or a sentence-ending period (followed by whitespace or end-of-string, never mid-decimal or mid-FQDN).
+_CLAUSE_BODY = r"(?:[^.!?\n;]|(?<=\d)\.(?=\d)|(?<=[a-zA-Z0-9-])\.(?=[a-zA-Z0-9_-]))"
+
 EXCLUSION_EXTRACT_RE = re.compile(
-    r"(?i)\b(?:"
-    r"(?:do\s+not|don't|never|under\s+(?:zero|no)\s+circumstances)\s+[^.!?\n]{4,110}"
-    r"|without\s+(?:the\s+)?fluff"
-    r"|must\s+be\s+(?:a\s+)?(?:singular|single|written\s+in)[^.!?\n]{3,90}"
-    r"|no\s+(?:containers?|containerized|placeholders?|examples?|cli\b)[^.!?\n]{0,60}"
-    r"|exclude\s+[^.!?\n]{4,90}"
-    r")"
+    rf"(?i)\b(?:"
+    rf"(?:do\s+not|don't|never|under\s+(?:zero|no)\s+circumstances)\s+{_CLAUSE_BODY}{{4,130}}"
+    rf"|without\s+(?:the\s+)?fluff"
+    rf"|stick\s+strictly\s+to\s+{_CLAUSE_BODY}{{4,110}}"
+    rf"|keep\s+all\s+{_CLAUSE_BODY}{{4,110}}"
+    rf"|must\s+be\s+(?:a\s+)?(?:singular|single|written\s+in){_CLAUSE_BODY}{{3,100}}"
+    rf"|no\s+(?:containers?|containerized|placeholders?|examples?|cli\b|linux\s+builds?|buying\s+new){_CLAUSE_BODY}{{0,75}}"
+    rf"|exclude\s+{_CLAUSE_BODY}{{4,100}}"
+    rf")"
 )
 FACT_EXTRACT_RE = re.compile(
-    r"(?i)\b(?:"
-    r"\d+\s*(?:GB|MB|TB|v?CPU|cores?|threads?|nodes?|VPS)[^.!?\n]{0,80}"
-    r"|(?:running|using|on)\s+(?:fedora|ubuntu|debian|windows\s*1[01]|linux\s+mint|wsl2|kde|k3s|nomad|traefik|cloudflare|pyqt6|lmstudio|llama\.cpp)[^.!?\n]{0,80}"
-    r")"
+    rf"(?i)\b(?:"
+    rf"\d+(?:\.\d+)?\s*(?:GB|MB|TB|v?CPU|cores?|threads?|nodes?|VPS|tok/s|tokens?/s|ms\b){_CLAUSE_BODY}{{0,95}}"
+    rf"|\d+\s+(?:internal\s+)?[a-zA-Z0-9_-]+\s+services?{_CLAUSE_BODY}{{0,80}}"
+    rf"|(?:running|using|on|setup:)\s+(?:fedora|ubuntu|debian|windows\s*1[01]|linux\s+mint|wsl2|kde|k3s|nomad|traefik|cloudflare|pyqt6|lm\s*studio|llama\.cpp){_CLAUSE_BODY}{{0,100}}"
+    rf"|[a-z0-9-]+(?:\.[a-z0-9-]+)+\.(?:org|com|net|io|dev|local)\b{_CLAUSE_BODY}{{0,75}}"
+    rf")"
 )
 VERIFIED_EXTRACT_RE = re.compile(
-    r"(?i)\b(?:"
-    r"(?:confirmed|verified|tested|checked\s+everywhere|already\s+tried|ran\s+that\s+and)[^.!?\n]{4,120}"
-    r")"
+    rf"(?i)\b(?:"
+    rf"(?:confirmed|verified|tested|checked\s+everywhere|already\s+tried|ran\s+that\s+and|switched\s+to){_CLAUSE_BODY}{{4,150}}"
+    rf")"
 )
 RECONSIDER_EXTRACT_RE = re.compile(
-    r"(?i)\b(?:"
-    r"(?:actually|wait[,\s]|scratch\s+that|that\s+(?:failed|broke|threw|still)|new\s+error|correction:)[^.!?\n]{4,120}"
-    r")"
+    rf"(?i)\b(?:"
+    rf"(?:actually|wait(?:\s*[—,-]|\s+)|scratch\s+(?:that|pure)|that\s+(?:failed|broke|threw|still)|new\s+error|correction:){_CLAUSE_BODY}{{4,160}}"
+    rf")"
 )
 
 
@@ -100,36 +108,36 @@ class SessionState:
         earlier = self.prior_turns[:-1] if len(self.prior_turns) > 1 else []
         if earlier:
             lines.append(
-                "- Prior user turns (preserve every active deliverable, domain/host name, and diagnostic finding — never drop Turn-1 requirements): "
+                "- Prior user turns (preserve every active Turn-1..N-1 deliverable, domain/FQDN, service count, and measured benchmark — never contradict verified measurements): "
                 + " || ".join(earlier[-5:])
             )
         if self.consistent_rules:
-            lines.append("- Consistent rules (enforce every turn): " + "; ".join(self.consistent_rules[-6:]))
+            lines.append("- Standing hard exclusions & rules (enforce every turn): " + "; ".join(self.consistent_rules[-6:]))
         if self.preserved_facts:
-            lines.append("- Preserved setup facts: " + "; ".join(self.preserved_facts[-6:]))
+            lines.append("- Preserved setup, hosts & measurements: " + "; ".join(self.preserved_facts[-8:]))
         if self.verified_facts:
-            lines.append("- Already verified (do not re-litigate): " + "; ".join(self.verified_facts[-5:]))
+            lines.append("- Empirically verified so far (treat as ground truth; do not contradict): " + "; ".join(self.verified_facts[-6:]))
         if self.reconsider_items:
-            lines.append("- Reconsider / newly invalidated this turn: " + "; ".join(self.reconsider_items[-4:]))
+            lines.append("- Newly discovered / pivoted in latest turn: " + "; ".join(self.reconsider_items[-4:]))
         return "\n".join(lines)
 
     def format_injected_state_banner(self) -> str:
         """Render `<session_state>` block embedded inside `<operational_primer>` on Turn >= 2."""
         if self.turn_count <= 1 and not (self.verified_facts or self.reconsider_items):
             return ""
-        lines = [f"Session State Ledger (Turn {self.turn_count} — counteracts multi-turn context drift):"]
+        lines = [f"Session State Ledger (Turn {self.turn_count} — honor all prior exclusions, hosts & measured numbers):"]
         if len(self.prior_turns) > 1:
-            lines.append("  * Anchor Turn-1 goal: " + self.prior_turns[0])
+            lines.append("  * Turn-1 anchor: " + self.prior_turns[0])
         if self.consistent_rules:
-            lines.append("  * Consistently enforce: " + " | ".join(self.consistent_rules[-6:]))
+            lines.append("  * Hard rules/exclusions: " + " | ".join(self.consistent_rules[-6:]))
         if self.preserved_facts:
-            lines.append("  * Preserved architecture/setup: " + " | ".join(self.preserved_facts[-6:]))
+            lines.append("  * Preserved setup & measurements: " + " | ".join(self.preserved_facts[-7:]))
         if self.verified_facts:
-            lines.append("  * Verified so far: " + " | ".join(self.verified_facts[-5:]))
+            lines.append("  * Verified ground truth: " + " | ".join(self.verified_facts[-5:]))
         if self.reconsider_items:
-            lines.append("  * Reconsider now: " + " | ".join(self.reconsider_items[-3:]))
+            lines.append("  * Active pivot / latest finding: " + " | ".join(self.reconsider_items[-3:]))
         if self.failed_hypotheses:
-            lines.append("  * Already ruled out (do not retry): " + " | ".join(self.failed_hypotheses[-4:]))
+            lines.append("  * Ruled out (do not repeat): " + " | ".join(self.failed_hypotheses[-4:]))
         return "\n".join(lines)
 
     def format_checkpoint(self) -> str:
@@ -140,7 +148,7 @@ class SessionState:
         if self.consistent_rules:
             parts.append("Hard Exclusions: " + " | ".join(self.consistent_rules[-5:]))
         if self.preserved_facts:
-            parts.append("Preserved Setup: " + " | ".join(self.preserved_facts[-5:]))
+            parts.append("Preserved Setup: " + " | ".join(self.preserved_facts[-6:]))
         if self.verified_facts:
             parts.append("Verified: " + " | ".join(self.verified_facts[-4:]))
         if self.failed_hypotheses:
@@ -208,15 +216,14 @@ def update_session_from_turn(
     auto_ver = [m.group(0) for m in VERIFIED_EXTRACT_RE.finditer(prompt)]
     auto_rec = [m.group(0) for m in RECONSIDER_EXTRACT_RE.finditer(prompt)]
 
-    # Keep only fresh reconsiderations per turn unless explicitly provided
     if auto_rec or reconsider:
         state.reconsider_items = []
         _append_unique(state.reconsider_items, [*(reconsider or []), *auto_rec], cap=4)
 
     _append_unique(state.consistent_rules, [*(consistent or []), *auto_rules], cap=8)
-    _append_unique(state.preserved_facts, [*(preserve or []), *auto_facts], cap=8)
-    _append_unique(state.verified_facts, [*(verified or []), *auto_ver], cap=6)
-    digest = " ".join((prompt or "").strip().split())[:260]
+    _append_unique(state.preserved_facts, [*(preserve or []), *auto_facts], cap=10)
+    _append_unique(state.verified_facts, [*(verified or []), *auto_ver], cap=8)
+    digest = " ".join((prompt or "").strip().split())[:340]
     if digest:
         state.prior_turns.append(f"[T{state.turn_count}] {digest}")
         if len(state.prior_turns) > 6:

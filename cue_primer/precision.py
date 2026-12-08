@@ -1,22 +1,15 @@
-"""Compile-time MLP Precision, Informative-Annulus & Prompt-Deficit Gate (v0.7).
+"""Compile-time MLP Precision, Dynamic Corpus-IC/PageRank Gate & Hard-Constraint Lock (v0.9).
 
-Addresses the core breadth-vs-precision failure mode observed in v0.6 benchmarks:
-- Broad 20-26 cue lists had 55.4% `Keyed Unused` rate (`mean_brief_uptake = 44.6%`),
-  diluting attention on already-detailed technical prompts.
-- Generic 1-word umbrella nouns ("security", "networking", "immersive", "dialogue")
-  activate dense polysemantic clusters rather than narrow specialist/diegetic features.
-
-This module runs in <2ms using pure Python (char-3-gram + token-IDF cosine + structural
-specificity scoring, with zero external dependencies) and enforces four filters:
-1. Compound Specificity Gate: drops low-IDF 1-word umbrella nouns; rewards 2-5 word
-   conjunctive domain/diegetic collocations, flags, symbols, and concrete craft nouns.
-2. Prompt-Deficit Subspace Gating: measures how warm each subspace already is in the
-   user's raw prompt; prunes cues already explicitly activated in the prompt and
-   compresses already-warm subspaces on dense technical prompts.
-3. Cross-Subspace Submodular MMR Selection: greedily picks orthogonal cues maximizing
-   specificity + subspace coherence - prompt redundancy - cross-cue similarity.
-4. Adaptive Attention Budget: keeps dense technical primers sparse (<=11 cues across
-   <=3 cold subspaces) while preserving rich diegetic specificity for personas (<=18).
+Zero hardcoded stopword or umbrella-word tables:
+1. Empirical Corpus Information Content (`semantic_graph.phrase_information_content` via `wordfreq` Zipf):
+   Automatically filters closed-class function words, dangling trailing-function-word fragments,
+   and high-Zipf low-information umbrella nouns continuously from real corpus statistics.
+2. Personalized PageRank Knowledge-Graph Resonance (`kg_score_map`):
+   Boosts candidate cues that align with 2-hop Wikipedia/WordNet bridge concepts discovered
+   by `semantic_graph.expand_prompt_semantic_graph`.
+3. Payload-Safe Verbatim Hard-Constraint Lock & Heavy-Build Mode:
+   Extracts explicit length/schema/agency constraints from non-fenced instructions, and scales
+   subspace budgets appropriately for `surgical` tasks vs `monumental_artifact` / `agentic_multitool_mission` builds.
 """
 
 from __future__ import annotations
@@ -24,61 +17,238 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-_TOKEN_RE = re.compile(r"[a-z0-9_./:+-]+")
+from .semantic_graph import content_tokens, is_function_word, phrase_information_content
+
 _CLAUSE_SPLIT_RE = re.compile(r"[.!?\n;]+")
+_FENCED_BLOCK_RE = re.compile(r"```[\s\S]*?```")
+_INDENTED_PAYLOAD_RE = re.compile(r"(?m)(?:^(?:[ \t]{6,}\S.*)\n?){4,}")
 _STRUCTURAL_MARKER_RE = re.compile(
-    r"(?:--?[a-zA-Z0-9][a-zA-Z0-9_-]*|"  # CLI flags like --mlock, -I
-    r"[a-zA-Z0-9]+_[a-zA-Z0-9_]+|"       # snake_case identifiers
-    r"[a-z]+[A-Z][a-zA-Z0-9]*|"          # camelCase / PascalCase
-    r"[a-zA-Z0-9]+\.[a-zA-Z0-9_.-]+|"    # dotted APIs / config keys / domains
-    r"[a-zA-Z0-9]+::[a-zA-Z0-9_]+|"      # C++/Rust paths
-    r"/[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)+|"  # file paths
-    r"\bRFC\s*\d{3,5}\b|"                # RFC numbers
-    r"\b[A-Z]{2,}[0-9-]+[A-Z0-9-]*\b)"   # protocols / chains like DOCKER-USER, HTTP/2, TLS1.3
+    r"(?:--?[a-zA-Z0-9][a-zA-Z0-9_-]*|"
+    r"[a-zA-Z0-9]+_[a-zA-Z0-9_]+|"
+    r"[a-z]+[A-Z][a-zA-Z0-9]*|"
+    r"[a-zA-Z0-9]+\.[a-zA-Z0-9_.-]+|"
+    r"[a-zA-Z0-9]+::[a-zA-Z0-9_]+|"
+    r"/[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)+|"
+    r"\bRFC\s*\d{3,5}\b|"
+    r"\b[A-Z]{2,}[0-9-]+[A-Z0-9-]*\b)"
 )
 
-# High-frequency 1-word umbrella nouns / adjectives that fire polysemantic noise instead of
-# specific downstream mechanisms or diegetic character details.
-BROAD_UMBRELLA_TERMS: frozenset[str] = frozenset(
-    {
-        # Generic technical umbrella nouns
-        "architecture", "automation", "backend", "cloud", "code", "coding", "communication",
-        "compatibility", "compliance", "compute", "configuration", "connectivity", "containers",
-        "data", "database", "debugging", "deployment", "design", "development", "devops",
-        "diagnostics", "documentation", "efficiency", "engineering", "environment", "errors",
-        "firewall", "framework", "frontend", "hardware", "infrastructure", "integration",
-        "interface", "latency", "linux", "logging", "maintenance", "management", "memory",
-        "metrics", "monitoring", "network", "networking", "observability", "operations",
-        "optimization", "performance", "pipeline", "platform", "ports", "privacy", "process",
-        "programming", "protocol", "protocols", "quality", "reliability", "routing", "runtime",
-        "scalability", "scaling", "scripting", "security", "server", "servers", "service",
-        "services", "software", "storage", "strategy", "structure", "support", "system",
-        "systems", "technology", "testing", "throughput", "tooling", "tools", "troubleshooting",
-        "validation", "verification", "virtualization", "workflow",
-        # Generic persona / writing umbrella words
-        "acting", "agency", "atmosphere", "authentic", "authenticity", "backstory", "behavior",
-        "character", "characterization", "compelling", "consistency", "consistent", "context",
-        "creative", "creativity", "depth", "description", "detail", "details", "dialogue",
-        "drama", "emotion", "emotional", "engagement", "engaging", "expression", "fiction",
-        "flavor", "gameplay", "immersion", "immersive", "interaction", "lore", "mechanics",
-        "mood", "motivation", "narrative", "nuance", "nuanced", "pacing", "persona",
-        "personality", "perspective", "plot", "prose", "psychology", "realism", "realistic",
-        "response", "roleplay", "roleplaying", "scene", "setting", "story", "storytelling",
-        "style", "subtext", "tension", "tone", "traits", "voice", "worldbuilding", "writing",
-    }
-)
 
-_STOPWORDS: frozenset[str] = frozenset(
-    {
-        "the", "and", "for", "with", "from", "that", "this", "into", "onto", "over", "under",
-        "between", "through", "about", "against", "without", "within", "using", "based", "only",
-        "when", "where", "what", "which", "while", "your", "their", "them", "they", "have",
-        "has", "had", "not", "but", "are", "was", "were", "can", "will", "should", "must",
-        "each", "every", "all", "any", "per", "via", "non", "vs", "etc",
-    }
-)
+def strip_code_and_log_payloads(prompt: str) -> str:
+    """Remove fenced/indented data payloads so complexity & constraint checks inspect ONLY instructions."""
+    s = _FENCED_BLOCK_RE.sub(" ", prompt or "")
+    s = _INDENTED_PAYLOAD_RE.sub(" ", s)
+    return re.sub(r"\s{2,}", " ", s).strip()
+
+
+@dataclass
+class HardConstraints:
+    max_sentences: int | None = None
+    min_sentences: int | None = None
+    max_words: int | None = None
+    max_paragraphs: int | None = None
+    spoken_only_no_asterisks: bool = False
+    json_only: bool = False
+    single_command_only: bool = False
+    preserve_payload_verbatim: bool = False
+    no_fluff: bool = False
+    no_player_control: bool = False
+    hard_stop_wait_roll: bool = False
+    binary_ending_question: bool = False
+    full_runnable_artifact: bool = False
+    multitool_repo_mission: bool = False
+    required_literals: list[str] = field(default_factory=list)
+
+    @property
+    def is_surgical(self) -> bool:
+        if self.full_runnable_artifact or self.multitool_repo_mission:
+            return False
+        return bool(
+            (self.max_sentences is not None and self.max_sentences <= 6)
+            or (self.max_words is not None and self.max_words <= 200)
+            or self.json_only
+            or self.single_command_only
+            or self.preserve_payload_verbatim
+            or self.no_fluff
+        )
+
+    def format_lock_line(self) -> str:
+        rules: list[str] = []
+        if self.multitool_repo_mission:
+            rules.append(
+                "AGENTIC MULTI-TOOL GATE: Place files at exact requested root-relative paths (no extra wrapper subdir) -> lock shared schemas/ports (`--port 0`) first -> implement layers cleanly -> run full live E2E/fuzzer Bash verification and repair all errors before finishing; zero stubs/TODOs"
+            )
+        elif self.full_runnable_artifact:
+            rules.append(
+                "COMPLETE ARTIFACT GATE: Deliver 100% working, self-contained implementation (ZERO `TODO`s, `...` elisions, stubbed handlers, or unwired UI controls; valid DOM/JS/SVG/Canvas geometry + keyboard/pointer support)"
+            )
+        if self.json_only:
+            rules.append("Output ONLY raw valid JSON matching the exact schema (zero markdown fences or extra prose)")
+        if self.single_command_only:
+            rules.append("Deliver the requested singular terminal command cleanly without rewriting supplied content")
+        if self.preserve_payload_verbatim and not self.single_command_only:
+            rules.append("Preserve user-supplied config/code/artifact text verbatim unless explicitly asked to edit it")
+        if self.max_sentences is not None:
+            rng = f"{self.min_sentences}-{self.max_sentences}" if self.min_sentences else f"<={self.max_sentences}"
+            if self.spoken_only_no_asterisks:
+                rules.append(f"HARD CAP: {rng} spoken sentences MAX — spoken dialogue ONLY (ZERO `*action*` beats)")
+            else:
+                rules.append(
+                    f"HARD CAP: {rng} total sentence units MAX (every `*action*`, `[TAG]`, and spoken sentence counts toward <= {self.max_sentences})"
+                )
+        elif self.spoken_only_no_asterisks:
+            rules.append("Spoken dialogue ONLY (zero `*asterisk*` action beats)")
+        if self.max_words is not None:
+            safe_target = max(40, self.max_words - 15)
+            rules.append(f"HARD WORD CEILING: strictly under {self.max_words} words (target ~{safe_target} words)")
+        if self.max_paragraphs is not None:
+            rules.append(f"Keep output to 1-{self.max_paragraphs} short paragraphs max")
+        if self.hard_stop_wait_roll:
+            rules.append("State explicit named skill check + numeric `DC <N>` and HARD STOP before resolving outcome")
+        if self.binary_ending_question:
+            rules.append("End with ONE explicit binary commitment question")
+        if self.required_literals:
+            rules.append("Include exact required marker(s): " + ", ".join(self.required_literals[:4]))
+        if self.no_player_control:
+            rules.append("NEVER write dialogue, thoughts, rolls, or actions for the player/user")
+        if self.no_fluff:
+            rules.append("Zero intro fluff or filler — answer every sub-question directly")
+        return " | ".join(rules)
+
+
+def extract_hard_constraints(user_prompt: str) -> HardConstraints:
+    """Extract verbatim structural, brevity, and heavy-build gates from non-fenced prompt instructions."""
+    raw = user_prompt or ""
+    instr = strip_code_and_log_payloads(raw)
+    hc = HardConstraints()
+    if not instr:
+        return hc
+
+    # Detect multi-file / multi-tool workspace engineering missions
+    if re.search(
+        r"(?i)\b(?:multi[- ]file|scaffold|in\s+(?:the\s+|this\s+)?(?:current\s+)?(?:workspace|directory|repo)|"
+        r"verify_e2e|run\s+(?:the\s+)?tests?\s+and\s+fix|audit\s+and\s+repair|boot\s+the\s+server\s+and\s+verify|"
+        r"write\s+files?\s+to\s+disk|sqlite[\s\S]{0,80}(?:api|server|cli)|fuzzer)\b",
+        instr,
+    ):
+        hc.multitool_repo_mission = True
+    # Detect monumental single-shot web app / HTML5 game / standalone SVG builds
+    elif re.search(
+        r"(?i)\b(?:single[- ]file\s+(?:html5?|web\s*app|browser|playable|interactive)|"
+        r"complete,?\s+(?:playable|interactive|self[- ]contained)[\s\S]{0,40}(?:html5?|browser|web|svg|canvas)|"
+        r"standalone\s+(?:vector\s+)?(?:svg|<svg>|html5?)|<!doctype\s+html>|raw,?\s+(?:strict\s+xml[- ]valid\s+)?<svg)\b",
+        instr,
+    ):
+        hc.full_runnable_artifact = True
+
+    if not (hc.multitool_repo_mission or hc.full_runnable_artifact):
+        m_sent_range = re.search(
+            r"\b(\d)\s*(?:-|to|–)\s*(\d)\s+(?:tight,?\s+|natural\s+|spoken\s+|in-character\s+)*sentences?\b",
+            instr,
+            re.IGNORECASE,
+        )
+        if m_sent_range:
+            hc.min_sentences = int(m_sent_range.group(1))
+            hc.max_sentences = int(m_sent_range.group(2))
+        else:
+            m_sent_max = re.search(
+                r"\b(?:under|max(?:imum)?|at\s+most|no\s+more\s+than|in)\s+(\d)\s+sentences?\b|\b(\d)\s+sentences?\s+max",
+                instr,
+                re.IGNORECASE,
+            )
+            if m_sent_max:
+                hc.max_sentences = int(m_sent_max.group(1) or m_sent_max.group(2))
+
+        m_words = re.search(
+            r"\b(?:under|max(?:imum)?|at\s+most|fewer\s+than|less\s+than|<=?)\s+(\d{2,3})\s+words?\b|\b(\d{2,3})\s+words?\s+max",
+            instr,
+            re.IGNORECASE,
+        )
+        if m_words:
+            hc.max_words = int(m_words.group(1) or m_words.group(2))
+
+        m_para = re.search(r"\b1\s*(?:-|to)\s*(\d)\s+(?:short\s+)?paragraphs?\b", instr, re.IGNORECASE)
+        if m_para:
+            hc.max_paragraphs = int(m_para.group(1))
+
+    if re.search(
+        r"\b(?:spoken\s+dialogue\s+only|spoken\s+sentences\s+maximum|no\s+asterisk|text-to-speech|tts\s+brevity)\b",
+        instr,
+        re.IGNORECASE,
+    ):
+        hc.spoken_only_no_asterisks = True
+
+    if re.search(
+        r"\b(?:only\s+(?:with\s+)?a?\s*valid\s+json|no\s+raw\s+text\s+outside\s+the\s+json|never\s+output\s+text\s+outside\s+the\s+json)\b",
+        instr,
+        re.IGNORECASE,
+    ):
+        hc.json_only = True
+
+    if re.search(r"\b(?:singular|single)\s+(?:terminal\s+)?bash\s+command\b", instr, re.IGNORECASE):
+        hc.single_command_only = True
+        hc.preserve_payload_verbatim = True
+
+    if ("```" in raw or len(raw.split()) - len(instr.split()) >= 75) and re.search(
+        r"\b(?:saves?\s+the\s+following|write\s+this|without\s+modifying|verbatim)\b",
+        instr,
+        re.IGNORECASE,
+    ):
+        hc.preserve_payload_verbatim = True
+
+    if re.search(r"\b(?:without\s+(?:the\s+)?fluff|zero\s+fluff|real\s+accurate\s+answers\s+only)\b", instr, re.IGNORECASE):
+        hc.no_fluff = True
+
+    if re.search(
+        r"\b(?:never\s+(?:write|control|speak|make\s+decisions|narrate)|do\s+not\s+write\s+(?:actions|lines|dialogue)\s+for|no\s+(?:godmode|player\s+control|user\s+control))\b",
+        instr,
+        re.IGNORECASE,
+    ):
+        hc.no_player_control = True
+
+    if re.search(
+        r"\b(?:difficulty\s+class|\bDC\s+\d+|\bwith\s+a\s+DC\b)[\s\S]{0,160}\b(?:wait\s+for|stop\s+and\s+wait|before\s+(?:narrating|resolving))",
+        instr,
+        re.IGNORECASE,
+    ):
+        hc.hard_stop_wait_roll = True
+
+    if re.search(r"\bbinary\b[^\n]{0,65}\bquestion\b", instr, re.IGNORECASE):
+        hc.binary_ending_question = True
+
+    for pat, label in (
+        (r"\[DIAGNOSTIC:\s*\.\.\.\]", "`[DIAGNOSTIC: ...]`"),
+        (r"\[Correction:\s*\.\.\.\]", "`[Correction: ...]`"),
+        (r"\[STATIC(?:/SQUELCH)?\]", "`[STATIC]`"),
+        (r"ending\s+(?:cleanly\s+)?with\s+`?Over\.`?", "end with `Over.`"),
+    ):
+        if re.search(pat, instr, re.IGNORECASE):
+            hc.required_literals.append(label)
+
+    return hc
+
+
+def is_well_formed_cue(cand: str) -> bool:
+    """Grammatical & balanced-delimiter check powered dynamically by `wordfreq` Zipf frequency."""
+    c = cand.strip()
+    if len(c) < 3 or c.endswith("::"):
+        return False
+    if c.count("(") != c.count(")") or c.count("[") != c.count("]") or c.count('"') % 2 != 0:
+        return False
+    words = [w.strip(".,;:!?\"'`()[]{}") for w in c.split()]
+    words = [w for w in words if w]
+    if not words:
+        return False
+    # Reject single function words or phrases dangling on a trailing/leading lowercase function word
+    if len(words) == 1 and is_function_word(words[0]):
+        return False
+    if words[-1].islower() and is_function_word(words[-1]):
+        return False
+    if len(words) >= 2 and words[0].islower() and is_function_word(words[0]):
+        return False
+    return bool(content_tokens(c))
 
 
 @dataclass
@@ -89,8 +259,9 @@ class PrecisionStats:
     pruned_warm: int = 0
     pruned_redundant: int = 0
     warm_subspaces_compressed: int = 0
+    kg_boosted: int = 0
     mean_specificity: float = 0.0
-    prompt_density_mode: str = "standard"  # "dense_tech" | "standard_tech" | "persona"
+    prompt_density_mode: str = "standard"
 
     def to_dict(self) -> dict:
         return {
@@ -100,16 +271,10 @@ class PrecisionStats:
             "pruned_warm": self.pruned_warm,
             "pruned_redundant": self.pruned_redundant,
             "warm_subspaces_compressed": self.warm_subspaces_compressed,
+            "kg_boosted": self.kg_boosted,
             "mean_specificity": round(self.mean_specificity, 3),
             "prompt_density_mode": self.prompt_density_mode,
         }
-
-
-def _content_tokens(text: str) -> list[str]:
-    return [
-        t for t in _TOKEN_RE.findall(text.lower())
-        if len(t) >= 2 and t not in _STOPWORDS
-    ]
 
 
 def _char_trigrams(text: str) -> Counter[str]:
@@ -133,15 +298,13 @@ def _cosine_counter(a: Counter[str], b: Counter[str]) -> float:
 
 
 def hybrid_similarity(a: str, b: str) -> float:
-    """Fast hybrid token-overlap + char-3-gram cosine in [0, 1]."""
-    ta, tb = set(_content_tokens(a)), set(_content_tokens(b))
+    ta, tb = set(content_tokens(a)), set(content_tokens(b))
     tok_jacc = (len(ta & tb) / len(ta | tb)) if (ta and tb) else 0.0
     tri_cos = _cosine_counter(_char_trigrams(a), _char_trigrams(b))
     return 0.45 * tok_jacc + 0.55 * tri_cos
 
 
 def prompt_overlap_score(cue: str, user_prompt: str, prompt_clauses: list[str] | None = None) -> float:
-    """Measure how strongly `cue` is already explicitly activated in `user_prompt`."""
     cue_low = cue.lower().strip()
     prompt_low = user_prompt.lower()
     if not cue_low or not prompt_low:
@@ -149,87 +312,50 @@ def prompt_overlap_score(cue: str, user_prompt: str, prompt_clauses: list[str] |
     if cue_low in prompt_low:
         return 1.0
 
-    cue_toks = set(_content_tokens(cue_low))
-    prompt_toks = set(_content_tokens(prompt_low))
+    cue_toks = set(content_tokens(cue_low))
+    prompt_toks = set(content_tokens(prompt_low))
     if not cue_toks:
         return 0.0
 
-    # Fraction of the cue's content words already present in the prompt
     containment = len(cue_toks & prompt_toks) / len(cue_toks)
-
-    # Max subword similarity against any individual prompt clause
     clauses = prompt_clauses if prompt_clauses is not None else [
         c.strip() for c in _CLAUSE_SPLIT_RE.split(prompt_low) if len(c.strip()) >= 6
     ]
     cue_tri = _char_trigrams(cue_low)
-    max_clause_cos = 0.0
-    for cl in clauses[:32]:
-        c_sim = _cosine_counter(cue_tri, _char_trigrams(cl))
-        if c_sim > max_clause_cos:
-            max_clause_cos = c_sim
-
+    max_clause_cos = max((_cosine_counter(cue_tri, _char_trigrams(cl)) for cl in clauses[:32]), default=0.0)
     return max(containment, 0.75 * containment + 0.25 * max_clause_cos, max_clause_cos * 0.92)
 
 
 def cue_specificity_score(cue: str, is_persona: bool = False) -> float:
-    """Score a cue's expected MLP key sharpness in [0, 1].
-
-    Conjunctive 2-5 word technical/diegetic collocations and structural symbols score high;
-    generic 1-word umbrella nouns score near 0.
-    """
-    words = [w for w in cue.strip().split() if w]
-    if not words:
+    """Dynamic corpus-grounded specificity score in [0, 1] using `wordfreq` Zipf self-information."""
+    if not is_well_formed_cue(cue):
         return 0.0
-    low = cue.lower().strip()
-    content = _content_tokens(low)
-    if not content:
+    ic = phrase_information_content(cue)
+    if is_persona and 2 <= len(cue.split()) <= 6 and ic >= 0.32:
+        ic = min(1.0, ic + 0.08)
+    return ic
+
+
+def _kg_resonance(cue: str, kg_score_map: dict[str, float] | None) -> float:
+    """Return Personalized PageRank resonance in [0, 1] against 2-hop Wikipedia/WordNet bridge concepts."""
+    if not kg_score_map:
         return 0.0
-
-    # Single-word broad umbrella noun -> hard floor
-    if len(words) == 1 and low in BROAD_UMBRELLA_TERMS:
-        return 0.05
-
-    # Fraction of tokens that are NOT broad umbrella words
-    specific_ratio = sum(1 for t in content if t not in BROAD_UMBRELLA_TERMS) / len(content)
-
-    # Compound sweet spot: 2-5 words form sharp conjunctive SwiGLU keys
-    n = len(words)
-    if 2 <= n <= 5:
-        compound_bonus = 0.34
-    elif n == 1:
-        # Single token is only sharp if it's a structural symbol/identifier or rare long word
-        compound_bonus = 0.26 if (_STRUCTURAL_MARKER_RE.search(cue) or len(low) >= 9) else 0.06
-    elif 6 <= n <= 8:
-        compound_bonus = 0.24
-    else:
-        compound_bonus = 0.10
-
-    # Structural / mechanistic symbol bonus (flags, RFCs, dotted keys, snake_case, paths)
-    struct_bonus = 0.22 if _STRUCTURAL_MARKER_RE.search(cue) else 0.0
-
-    # Mean content-token length proxy for lexical rarity / IDF
-    avg_len = sum(len(t) for t in content) / len(content)
-    rarity_bonus = min(0.22, max(0.0, (avg_len - 3.5) * 0.045))
-
-    # For persona cues, concrete sensory/craft phrases without code symbols get a small balance lift
-    if is_persona and struct_bonus == 0.0 and 2 <= n <= 6 and specific_ratio >= 0.75:
-        struct_bonus = 0.14
-
-    raw = 0.22 * specific_ratio + compound_bonus + struct_bonus + rarity_bonus
-    # Penalize phrases made almost entirely of umbrella terms (e.g. "security performance optimization")
-    if specific_ratio < 0.34:
-        raw *= 0.35
-    return max(0.0, min(1.0, raw))
+    best = 0.0
+    for kg_term, ppr_norm in kg_score_map.items():
+        sim = hybrid_similarity(cue, kg_term)
+        if sim > 0.30:
+            best = max(best, sim * ppr_norm)
+    return min(1.0, best)
 
 
 def _is_dense_technical_prompt(user_prompt: str, is_persona: bool) -> bool:
     if is_persona:
         return False
-    words = user_prompt.split()
+    instr = strip_code_and_log_payloads(user_prompt)
+    words = instr.split()
     if len(words) >= 65:
         return True
-    # Shorter prompts that already pack heavy code/flags/paths are also warm/dense
-    struct_hits = len(_STRUCTURAL_MARKER_RE.findall(user_prompt))
+    struct_hits = len(_STRUCTURAL_MARKER_RE.findall(instr))
     return len(words) >= 35 and struct_hits >= 4
 
 
@@ -238,45 +364,57 @@ def gate_subspaces(
     user_prompt: str,
     is_persona: bool = False,
     max_total_cues: int | None = None,
+    surgical: bool = False,
+    heavy_build: bool = False,
+    kg_score_map: dict[str, float] | None = None,
 ) -> tuple[list[tuple[str, list[str]]], PrecisionStats]:
-    """Apply compile-time Compound Specificity + Prompt-Deficit + Submodular MMR gating.
-
-    Args:
-        subspaces: list of `(subspace_name, candidate_cues)` parsed from the compiler output.
-        user_prompt: raw user prompt text.
-        is_persona: True for `character_persona_simulation` topology.
-        max_total_cues: optional hard ceiling on total cues across all subspaces.
-
-    Returns:
-        `(gated_subspaces, PrecisionStats)`
-    """
+    """Apply dynamic Corpus-IC + PageRank Graph-Resonance + Prompt-Deficit + Submodular MMR gating."""
     dense_tech = _is_dense_technical_prompt(user_prompt, is_persona)
-    if is_persona:
-        mode = "persona"
-        default_total_cap = 13
-        max_subspaces = 3
-        per_sub_cold = 5
+    if heavy_build:
+        # Huge single-shot apps/games/SVGs and 30+ tool-call missions benefit from complete subsystem coverage
+        mode = "heavy_build"
+        default_total_cap = 16
+        max_subspaces = 4
+        per_sub_cold = 4
         per_sub_warm = 3
         warm_cue_thresh = 0.82
-        min_spec_thresh = 0.36
+        min_spec_thresh = 0.34
         mmr_dup_thresh = 0.54
+    elif surgical:
+        mode = "surgical"
+        default_total_cap = 6 if is_persona else 5
+        max_subspaces = 2
+        per_sub_cold = 3
+        per_sub_warm = 2
+        warm_cue_thresh = 0.78 if is_persona else 0.68
+        min_spec_thresh = 0.38
+        mmr_dup_thresh = 0.48
+    elif is_persona:
+        mode = "persona"
+        default_total_cap = 10
+        max_subspaces = 3
+        per_sub_cold = 4
+        per_sub_warm = 3
+        warm_cue_thresh = 0.80
+        min_spec_thresh = 0.36
+        mmr_dup_thresh = 0.52
     elif dense_tech:
         mode = "dense_tech"
-        default_total_cap = 8
+        default_total_cap = 7
         max_subspaces = 2
         per_sub_cold = 4
         per_sub_warm = 2
         warm_cue_thresh = 0.68
-        min_spec_thresh = 0.44
+        min_spec_thresh = 0.40
         mmr_dup_thresh = 0.48
     else:
         mode = "standard_tech"
-        default_total_cap = 11
+        default_total_cap = 9
         max_subspaces = 3
-        per_sub_cold = 4
+        per_sub_cold = 3
         per_sub_warm = 2
         warm_cue_thresh = 0.72
-        min_spec_thresh = 0.40
+        min_spec_thresh = 0.38
         mmr_dup_thresh = 0.50
 
     total_cap = min(max_total_cues, default_total_cap) if max_total_cues else default_total_cap
@@ -285,7 +423,6 @@ def gate_subspaces(
         c.strip() for c in _CLAUSE_SPLIT_RE.split(user_prompt.lower()) if len(c.strip()) >= 6
     ]
 
-    # Pre-score every subspace's warmth and filter candidates
     evaluated_subspaces: list[tuple[float, str, list[tuple[float, float, str]]]] = []
     for sub_name, cands in subspaces:
         if not cands:
@@ -307,11 +444,18 @@ def gate_subspaces(
                 stats.pruned_warm += 1
                 continue
 
-            # Subspace coherence: stays on-manifold with its functional facet
+            kg_res = _kg_resonance(cue, kg_score_map)
+            if kg_res >= 0.15:
+                stats.kg_boosted += 1
             sub_coh = hybrid_similarity(cue, sub_blob)
-            # Mild anchor fit to prompt (prevents off-topic spread without rewarding duplicates)
             anchor_fit = min(0.45, p_ov)
-            utility = 0.62 * spec + 0.25 * sub_coh + 0.13 * anchor_fit - 0.35 * max(0.0, p_ov - 0.40)
+            utility = (
+                0.56 * spec
+                + 0.22 * sub_coh
+                + 0.18 * kg_res
+                + 0.12 * anchor_fit
+                - 0.35 * max(0.0, p_ov - 0.42)
+            )
             scored_cands.append((utility, spec, cue))
 
         sub_warmth = (warm_hits / len(cands)) if cands else 0.0
@@ -320,7 +464,6 @@ def gate_subspaces(
         if scored_cands:
             evaluated_subspaces.append((sub_warmth, sub_name, scored_cands))
 
-    # Prioritize COLD subspaces first (highest deficit), preserving order on ties
     evaluated_subspaces.sort(key=lambda item: item[0])
 
     kept_subspaces: list[tuple[str, list[str]]] = []
@@ -330,14 +473,13 @@ def gate_subspaces(
     for sub_warmth, sub_name, scored_cands in evaluated_subspaces:
         if len(kept_subspaces) >= max_subspaces or len(global_selected) >= total_cap:
             break
-        is_warm_sub = (not is_persona) and sub_warmth >= 0.55
+        is_warm_sub = (not is_persona and not heavy_build) and sub_warmth >= 0.55
         if is_warm_sub:
             stats.warm_subspaces_compressed += 1
         sub_cap = per_sub_warm if is_warm_sub else per_sub_cold
         remaining_global = total_cap - len(global_selected)
         target_k = min(sub_cap, remaining_global)
 
-        # Greedy Submodular MMR selection against BOTH current subspace and global selected cues
         pool = list(scored_cands)
         chosen: list[str] = []
         while pool and len(chosen) < target_k:
@@ -364,7 +506,6 @@ def gate_subspaces(
             global_selected.append(best_cue)
             kept_specs.append(best_spec)
 
-        # Count any remaining candidates trimmed by budget/MMR
         if pool:
             stats.pruned_redundant += len(pool)
         if chosen:

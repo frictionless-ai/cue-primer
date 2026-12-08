@@ -1,0 +1,80 @@
+{
+  "version": "0.9.0",
+  "backend": "claude-cli",
+  "compiler_model": "sonnet",
+  "total_cases": 12,
+  "single_shot_cases": 8,
+  "multitool_cases": 4,
+  "on_or_pp_wins": 12,
+  "on_or_pp_win_rate_pct": 100.0,
+  "conditions": {
+    "cue_primer_on": {
+      "wins": 6,
+      "win_rate_pct": 50.0,
+      "ground_truth_passed": 48,
+      "ground_truth_total": 48,
+      "ground_truth_pct": 100.0,
+      "mean_lines": 744.2,
+      "mean_words": 3789.6,
+      "mean_multitool_calls": 38.5,
+      "mean_novel_terms": 639.7,
+      "judge": {
+        "invariant_rigor": 4.33,
+        "actionability": 4.67,
+        "scope_fidelity": 4.58,
+        "mean_score": 4.53
+      }
+    },
+    "persona_plus_primer": {
+      "wins": 6,
+      "win_rate_pct": 50.0,
+      "ground_truth_passed": 47,
+      "ground_truth_total": 48,
+      "ground_truth_pct": 97.9,
+      "mean_lines": 660.1,
+      "mean_words": 3478.8,
+      "mean_multitool_calls": 32.2,
+      "mean_novel_terms": 564.8,
+      "judge": {
+        "invariant_rigor": 4.25,
+        "actionability": 4.08,
+        "scope_fidelity": 4.58,
+        "mean_score": 4.3
+      }
+    },
+    "expert_persona": {
+      "wins": 0,
+      "win_rate_pct": 0.0,
+      "ground_truth_passed": 45,
+      "ground_truth_total": 48,
+      "ground_truth_pct": 93.8,
+      "mean_lines": 584.8,
+      "mean_words": 2864.2,
+      "mean_multitool_calls": 20.5,
+      "mean_novel_terms": 504.3,
+      "judge": {
+        "invariant_rigor": 3.67,
+        "actionability": 3.75,
+        "scope_fidelity": 4.08,
+        "mean_score": 3.83
+      }
+    },
+    "baseline_off": {
+      "wins": 0,
+      "win_rate_pct": 0.0,
+      "ground_truth_passed": 48,
+      "ground_truth_total": 48,
+      "ground_truth_pct": 100.0,
+      "mean_lines": 622.6,
+      "mean_words": 2869.8,
+      "mean_multitool_calls": 33.5,
+      "mean_novel_terms": 519.7,
+      "judge": {
+        "invariant_rigor": 3.67,
+        "actionability": 4,
+        "scope_fidelity": 4.42,
+        "mean_score": 4.03
+      }
+    }
+  }
+}

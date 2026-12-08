@@ -1,52 +1,51 @@
-# Architecture: Dynamic `/cue-primer` Skill & `SPEAR` v0.4 Pipeline
+# Architecture: Dynamic `/cue-primer` v0.9 Pipeline (Knowledge-Graph Link-Hopping & Adversarial Invariant Synthesis)
 
-`cue-primer` v0.4 is an **explicit opt-in agent skill (`/cue-primer`)** implementing **SPEAR (*Specialist Profile, Epistemic Invariants, & Associative Recall*)** plus **Multi-Turn Drift-Resistant Session State**.
+`cue-primer` v0.9 operationalizes `u/th3w1zard1`'s thesis (*"Stop telling LLMs who to pretend to be. Tell them what you actually expect."*) with **zero hardcoded stopword or umbrella-word tables**, combining **2-Hop Wikipedia/WordNet Hyperlink Spreading Activation (`networkx` Personalized PageRank)**, **Corpus Information Theory (`wordfreq` Zipf self-information)**, and **Adversarial Cross-Clause Invariant Synthesis** for tasks ranging from surgical 1-command edits to **1,200+ line Web Apps, Playable Persona HTML5 Games, Procedural Vector SVGs, and 30–60+ Tool-Call Multi-File Repositories**.
 
 ```text
-Explicit Skill Invocation:
+Explicit Skill / CLI Invocation:
   /cue-primer [optional: [primer: <instructions>] | --how "..." | --session <id> | --with-persona] <prompt>
    │
    ▼
-[Stage 1] Argument, Session-State & Target-Prompt Resolution (arg_parser.py + session.py)
-   ├─ Extracts optional custom primer-writing instructions (`[primer: ...]`, `primer:"..."`, `--how "..."`),
-   │  multi-turn flags (`--session`, `--preserve`, `--verified`, `--reconsider`, `--reset-session`),
-   │  and `--with-persona` / `--primer-only` / `--quiet` without corrupting multiline code or logs.
-   └─ When `--session <id>` is active, loads & updates `~/.cache/cue-primer/sessions/<id>.json` separating:
-        1. Consistent rules   (standing exclusions & tone across the whole conversation)
-        2. Preserved setup    (pinned architecture, hardware, versions)
-        3. Verified state     (confirmed diagnostic findings — do not re-litigate)
-        4. Reconsider queue   (prior assumptions invalidated by new errors or user pivots)
+[Stage 1] Argument, Decimal/FQDN-Safe Session Ledger & Payload-Safe Constraint Lock
+   ├─ arg_parser.py + session.py: Persists Turn-1..N rules, FQDNs, service counts, and empirical
+   │  measurements (e.g., `11.5 tok/s`, `HTTP/1.1`) across turns without period-truncation drift.
+   └─ precision.py (`extract_hard_constraints`): Strips fenced code/log blocks before extracting
+      hard locks (`COMPLETE ARTIFACT GATE`, `AGENTIC MULTI-TOOL GATE`, JSON-only, spoken/TTS caps,
+      total sentence-unit ceilings, and byte-exact payload preservation).
    │
    ▼
-[Stage 2] Dynamic Complexity, Archetype & Adaptive Budget Allocation (classifier.py + workspace.py)
-   ├─ Scores prompt complexity, detects practitioner archetype (`diagnostics_systems`,
-   │  `hardware_perf_optimization`, `code_security_audit`, `ecosystem_tooling_eval`,
-   │  `architecture_design`, `strategy_commercial`, `general_technical`), and scans workspace manifests.
-   └─ Allocates adaptive token budget (`380–500` tokens default; `560+` for custom primers).
+[Stage 2] Dynamic 2-Hop Semantic Knowledge-Graph Link-Hopper (semantic_graph.py)
+   ├─ Extracts high-information domain/persona noun concepts dynamically via `wordfreq` Zipf
+   │  Shannon self-information (zero hardcoded `_STOPWORDS` or `BROAD_UMBRELLA_TERMS`).
+   ├─ Traverses 2 hops of inline lead-paragraph `[[Hyperlinks]]` & definitional sentences from
+   │  Wikipedia (SQLite-cached in `~/.cache/cue-primer/semantic_kg_v2.sqlite`, disambiguation-filtered
+   │  and context-coherence verified) + offline Open English WordNet (`wn` `oewn:2024`) noun synsets.
+   └─ Runs `networkx` Personalized PageRank (`alpha=0.82`) biased toward prompt seeds to surface
+      converging multi-hop methodological & diegetic craft concepts (`<semantic_knowledge_graph_hops>`).
    │
    ▼
-[Stage 3] Dual-Mode Dynamic Primer Synthesis (prompt_template.py + backends.py / SKILL.md)
-   ├─ Isolates `<user_request>...</user_request>` so CLI wrapper `<env>` metadata (`/tmp`, host OS) never leaks.
-   ├─ Mode A — Custom Primer (`custom_instructions` supplied):
-   │    • Replaces the default template with the user's custom primer-writing instructions.
-   └─ Mode B — Default `SPEAR` v0.4 (`custom_instructions` omitted, zero prompt paraphrasing):
-        1. `SPECIALIST_PROFILE`      — Functional practitioner identity & working causal mental model.
-        2. `MLP_SUBSPACES`           — 18–26 canonical low-level technical triggers grouped across 3–4
-                                       named orthogonal `[Subspaces]` to fire distinct FFN key-value circuits.
-        3. `CONTRASTIVE_INVARIANTS`  — 3–5 `<Governing Law> — avoid <Naive LLM Trap>` pairs.
-        4. `EPISTEMIC_BOUNDARIES`    — Unstated environment variables never to assume + 1-line uncertainty rule.
-        5. `SCOPE_CONTRACT`          — Verbatim fidelity to deliverable shape, counts, exclusions, and
-                                       byte-identical preservation of user-supplied config/code payloads.
+[Stage 3] Multi-Topology & Adversarial Cross-Clause Invariant Compiler (classifier.py + prompt_template.py)
+   ├─ Routes across `monumental_artifact`, `agentic_multitool_mission`, `persona_character`,
+   │  `cognitive_stance` (zero theatrical stage props), `debug_ops`, `compare_curate`,
+   │  `codebase_patch`, `math_algo_proof`, `research_strategy`, and `writing_editing`.
+   └─ Synthesizes:
+        1. `SPECIALIST_PROFILE`      — Functional causal workflow & subsystem execution order.
+        2. `MLP_SUBSPACES`           — Knowledge-graph-seeded 2–5 word conjunctive domain/craft triggers.
+        3. `CONTRASTIVE_INVARIANTS`  — Adversarial cross-clause interaction guards (independent state
+                                       reducers, cardinality/boundary math, headroom/lifecycle cancellation,
+                                       unified live/export pipelines, root-relative paths, `<10s` fuzzers).
+        4. `EPISTEMIC_BOUNDARIES`    — Unstated platforms/defaults isolated from CLI `/tmp` metadata.
+        5. `SCOPE_CONTRACT`          — Surgical zero-paraphrasing deliverable & verification gate.
    │
    ▼
-[Stage 4] Sanitization, Leak Guard, Jaccard De-Duplication & Budget Trimming (sanitizer.py)
-   ├─ Strips `<think>` blocks, answer leaks (`---`, `Real answer:`), CLI `/tmp` or host-kernel leaks,
-   │  and theatrical resume bragging (`20+ years world-class`) while keeping functional specialist titles.
-   ├─ Deduplicates across sections via token-set Jaccard similarity (>= 0.65) and drops whole bullets
-   │  when over budget (never truncating mid-sentence; `SCOPE_CONTRACT` is protected).
+[Stage 4] Corpus-IC + PageRank Resonance + Submodular MMR Precision Gate (precision.py + sanitizer.py)
+   └─ Scores candidate cues continuously by `wordfreq` phrase information content + PageRank graph
+      resonance + subspace coherence - prompt redundancy, selecting orthogonal cues via greedy MMR.
    │
    ▼
-[Stage 5] Selective `<operational_primer>` Execution (engine.py + SKILL.md)
-   └─ Emits `<operational_primer mode="default" format="spear" ...>` (optionally paired with explicit
-      persona role prefix when `--with-persona` is enabled) to guide the downstream response.
+[Stage 5] `<operational_primer>` + Post-Prompt `<execution_anchor>` (engine.py)
+   └─ Prepends `[HARD CONSTRAINT LOCK]` + `<operational_primer>` and (for heavy/multi-tool builds)
+      appends a compact ~30-token `<execution_anchor>` so final live Bash E2E verification and
+      zero-stub completeness never wash out across 1,000+ generated lines or 60+ tool calls.
 ```

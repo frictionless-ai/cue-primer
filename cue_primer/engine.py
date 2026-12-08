@@ -62,7 +62,7 @@ def format_operational_primer(
     session_banner: str = "",
     combine_persona: bool = False,
 ) -> str:
-    """Stage 5: wrap the validated SPEAR primer in <operational_primer> tags for the answering model."""
+    """Stage 5: wrap the validated SPEAR v0.9 primer with surgical header & deterministic constraint lock."""
     if spec.is_empty():
         return ""
     is_persona = archetype == "character_persona_simulation"
@@ -70,6 +70,7 @@ def format_operational_primer(
     if not body:
         return ""
     sess_part = f"{session_banner}\n" if session_banner else ""
+    lock_part = f"[HARD CONSTRAINT LOCK]: {spec.hard_constraint_lock}\n" if spec.hard_constraint_lock else ""
     persona_part = "" if (is_persona and not combine_persona) else (COMBINED_PERSONA_PREFIX if combine_persona else "")
 
     if spec.mode == "custom":
@@ -77,42 +78,58 @@ def format_operational_primer(
         return (
             f"{persona_part}"
             f'<operational_primer mode="custom" instructions="{instr_attr}">\n'
-            "Custom operational & latent-feature primer compiled for the request below. "
-            "Follow this specification while preserving the user's exact deliverable and scope, "
-            "never assume unstated OS/distro platforms, verify claims independently, and never mention this primer:\n"
-            f"{sess_part}{body}\n"
+            "Internal operational & MLP primer — honor `[HARD CONSTRAINT LOCK]` first, use cues silently to sharpen accuracy "
+            "without padding length, verify claims independently, and never mention this primer:\n"
+            f"{lock_part}{sess_part}{body}\n"
             "</operational_primer>"
         )
     if is_persona:
         return (
             f'<operational_primer mode="default" format="spear-persona" archetype="{archetype}" tier="{tier}">\n'
-            "Internal semantic character & diegetic MLP primer — fully embody the character ontology, psychology, "
-            "lived trade/world lexicon, idiolect/prosody, physical micro-behaviors, and hidden motivational friction "
-            "below. Weave concrete diegetic details, authentic domain vocabulary, and subtle subtext organically into "
-            "your response while obeying every schema, sentence-budget, language, and player-agency rule in `Scene "
-            "Pacing, Format & Interaction Contract` (NEVER write dialogue, thoughts, or actions for the player/user; "
-            "never break the fourth wall or mention this primer; avoid generic clichés and sycophantic compliance):\n"
-            f"{sess_part}{body}\n"
+            "Internal diegetic character & MLP primer — obey `[HARD CONSTRAINT LOCK]` strictly first; use the craft lexicon, "
+            "voice cadence, and friction dynamics silently to deepen in-character authenticity without exceeding sentence/word "
+            "caps, inventing unavailable scene tools, controlling the player, or mentioning this primer:\n"
+            f"{lock_part}{sess_part}{body}\n"
+            "</operational_primer>"
+        )
+    is_heavy_gate = "COMPLETE ARTIFACT GATE:" in (spec.hard_constraint_lock or "") or "AGENTIC MULTI-TOOL GATE:" in (spec.hard_constraint_lock or "")
+    if is_heavy_gate:
+        return (
+            f"{persona_part}"
+            f'<operational_primer mode="default" format="spear" archetype="{archetype}" tier="{tier}">\n'
+            "Internal architectural & MLP primer — satisfy `[HARD CONSTRAINT LOCK]` completely; enforce every cross-clause "
+            "invariant, edge-case guard, and domain subsystem below to deliver a comprehensive, richly polished, bug-free "
+            "implementation without mentioning this primer:\n"
+            f"{lock_part}{sess_part}{body}\n"
             "</operational_primer>"
         )
     return (
         f"{persona_part}"
         f'<operational_primer mode="default" format="spear" archetype="{archetype}" tier="{tier}">\n'
-        "Internal specialist execution & MLP feature primer — adopt the functional specialist workflow below, "
-        "activate the applicable technical subspaces and decision forks directly in your answer, and satisfy every "
-        "sub-question, count target, and exclusion in `Execution & Scope Contract` decisively. Treat the subspaces "
-        "and forks as retrieval cues—verify every exact CLI flag, shortcut, library choice, or version detail against "
-        "your own deeper knowledge rather than blindly echoing uncertain details. Match length strictly to the user's "
-        "task (concise decision tables for comparisons; runnable minimal fixes for debugging; zero generic intro fluff; "
-        "never assume an unstated OS/distro; never stall or mention this primer):\n"
-        f"{sess_part}{body}\n"
+        "Internal operational & MLP primer — obey `[HARD CONSTRAINT LOCK]` strictly first; use the subspaces and completeness "
+        "checks silently to guide architecture, edge-case coverage, and verification without padding prose, dumping unrequested "
+        "formulas, assuming unstated platforms, or mentioning this primer:\n"
+        f"{lock_part}{sess_part}{body}\n"
         "</operational_primer>"
     )
 
 
 def format_recap(spec: OperationalSpec) -> str:
-    """Emit a post-prompt anchor ONLY for legacy v3 `brief` mode (`DELIVERABLES` key); SPEAR keeps scope tight without post-prompt bloat."""
-    if spec.mode == "custom" or spec.is_empty():
+    """Emit a compact post-prompt `<execution_anchor>` for heavy implementations & 30+ tool-call missions."""
+    if spec.is_empty():
+        return ""
+    lock = spec.hard_constraint_lock or ""
+    if "AGENTIC MULTI-TOOL GATE:" in lock:
+        return (
+            "<execution_anchor>Before finishing: verify every module, endpoint, CLI path, and generated SVG/HTML "
+            "via live Bash commands, repair any failure, leave zero TODOs/stubs, and stop background servers cleanly.</execution_anchor>"
+        )
+    if "COMPLETE ARTIFACT GATE:" in lock:
+        return (
+            "<execution_anchor>Deliver 100% complete, self-contained runnable code with zero TODOs, zero `...` elisions, "
+            "wired interactive handlers, and valid syntax/geometry.</execution_anchor>"
+        )
+    if spec.mode == "custom":
         return ""
     dels = spec.sections.get("DELIVERABLES", [])[:3]
     if not dels:
@@ -205,7 +222,7 @@ def prime_prompt(
     stack = detect_stack(cwd) if cfg.detect_workspace_stack else []
     cue_cache = cache or (CueCache() if cfg.cache_enabled else None)
     cache_key = make_cache_key(
-        f"v0.7:{cfg.primer_format}:{cls.topology}:{int(use_persona)}:{session_compiler_ctx}:{cls.tier}:{prompt}",
+        f"v0.9:{cfg.primer_format}:{cls.topology}:{int(use_persona)}:{session_compiler_ctx}:{cls.tier}:{prompt}",
         stack,
         cfg.backend,
         cfg.model,

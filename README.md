@@ -1,175 +1,84 @@
 # cue-primer
 
-**Dynamic opt-in skill (`/cue-primer`) for zero-persona operational methodology & downstream MLP feature priming.**
+**Dynamic opt-in skill (`/cue-primer` v0.9) for knowledge-graph link-hopped operational methodology, adversarial cross-clause invariant synthesis & downstream MLP feature priming.**
 
-`cue-primer` replaces theatrical persona prompts (*"You are a world-class principal expert with 20+ years of experience..."*) with an **explicit opt-in `/cue-primer` skill** that **dynamically synthesizes** a dense, prompt-specific `<operational_primer>` before the model answers—decomposing what a real specialist in that exact sub-discipline actually does, which orthogonal low-level MLP primitives apply, which contrastive diagnostic traps to verify, and every explicit sub-question or exclusion in your prompt.
+`cue-primer` replaces theatrical persona prompts (*"You are a world-class principal expert with 20+ years of experience..."*) with an **explicit opt-in `/cue-primer` skill** that dynamically synthesizes a prompt-specific `<operational_primer>` before the model answers—combining **2-hop Wikipedia/WordNet hyperlink spreading activation (`networkx` Personalized PageRank)**, **empirical corpus information theory (`wordfreq` Zipf self-information, zero hardcoded stopword/umbrella wordlists)**, and **adversarial cross-clause invariant synthesis**.
 
-Pass an **optional primer-authoring argument** (`[primer: <instructions>]` or `--how "<instructions>"`) whenever you want to customize *how* the primer is written and *what instructions* govern primer generation instead of the default `MOD-OFP` implementation.
+**Live Hosted Interactive Comparison Studio (GitHub Pages — with live sandboxed HTML5 App, Playable Game & Vector SVG previews): [https://frictionless-ai.github.io/cue-primer/](https://frictionless-ai.github.io/cue-primer/)**
 
 ---
 
-## Why an Opt-In Dynamic Skill (Not a Hook or Static Keyword Table)
+## Core Architecture (`v0.9`)
 
 Operationalizes `u/th3w1zard1`'s thesis: **"Stop telling LLMs who to pretend to be. Tell them what you actually expect."** ([r/PromptEngineering](https://www.reddit.com/r/PromptEngineering/comments/1yc97i3/stop_telling_llms_who_to_pretend_to_be_tell_them/) · [r/LocalLLM](https://www.reddit.com/r/LocalLLM/comments/1yd5kn3/stop_telling_llms_who_to_pretend_to_be_tell_them/)).
 
-- **100% dynamic synthesis per prompt**: Every primer is generated live from your exact prompt (zero hardcoded static keyword tables).
-- **Explicit opt-in (`/cue-primer`)**: Normal chat turns run completely untouched with zero latency or background hook interference; invoke `/cue-primer` when you want full specialist rigor.
-- **Customizable primer authoring**: Override the default 4-axis `MOD-OFP` template on any invocation with `[primer: ...]` or `--how "..."` to control the primer's structure, axes, domain focus, and rules.
-- **Epistemic non-pollution**: Enforces strict platform neutrality (never assuming an unstated OS/distro from local runtime metadata) and frames subtle pitfalls as contrastive boundary checks rather than risky unverified micro-claims.
+1. **Zero Hardcoded Wordlists via Dynamic 2-Hop Knowledge-Graph Link-Hopping (`cue_primer/semantic_graph.py`)**:
+   - Uses **`wordfreq`** (`zipf_frequency`) to compute continuous Shannon self-information from multi-billion-word corpora—eliminating static `_STOPWORDS` and `BROAD_UMBRELLA_TERMS` lists completely.
+   - Extracts high-information domain and character/role noun concepts from the prompt, traverses **2 hops of inline lead-paragraph `[[Hyperlinks]]` and definitional sentences** across Wikipedia (cached locally in `~/.cache/cue-primer/semantic_kg_v2.sqlite` with disambiguation and topical-coherence filtering) plus offline Open English WordNet (`wn` `oewn:2024`) noun synsets, and ranks converging methodological bridge concepts via **`networkx` Personalized PageRank (`nx.pagerank`)**.
+2. **Adversarial Cross-Clause Invariant Synthesis (`cue_primer/prompt_template.py`)**:
+   - Audits where interacting clauses in a specification collide when an unprimed LLM rushes straight into coding (independent state-reducer guards vs UI labels, cardinality/range mappings, `[start, end)` boundary checks, polyphonic/numeric headroom, gesture-gated browser APIs, async generation-token cancellation on Stop/Restart, unified live-render & offline-export pipelines, exact root-relative workspace paths, and bounded `<10s` in-memory fuzzers).
+3. **Multi-Topology Routing (`cue_primer/classifier.py` & `cue_primer/precision.py`)**:
+   - Routes seamlessly across **`monumental_artifact`** (500–1,250+ line self-contained Web Apps, Playable Persona HTML5 Games & Standalone Vector SVGs), **`agentic_multitool_mission`** (25–60+ tool-call multi-file repositories with a post-prompt `<execution_anchor>`), **`cognitive_stance`** (zero theatrical stage directions), **`persona_character`** (`SPEAR-Persona` total sentence-unit accounting & player-agency locks), and surgical technical tasks.
 
-See [docs/quickstart-personas.md](docs/quickstart-personas.md) for copy-pasteable real Reddit video-game NPC & persona tutorial quickstarts (`r/aigamedev`, `r/SillyTavernAI`, `r/skyrimmods`, `r/ChatGPTPromptGenius`, `r/PromptEngineering`), [docs/architecture.md](docs/architecture.md) for the pipeline diagram, and the **live hosted GitHub Pages Comparison Studio: [https://frictionless-ai.github.io/cue-primer/](https://frictionless-ai.github.io/cue-primer/)**.
-
----
-
-## Usage (`/cue-primer`)
-
-### 1. Default Dynamic `SPEAR-Fork` Primer (`v0.5`)
-
-```text
-/cue-primer on cloudflare if i DO NOT HAVE ANY PAGE RULES, what else can be causing redirects to myservice.homelab.duckdns.org only when proxied?
-```
-
-Dynamically compiles a zero-redundancy **5-block `SPEAR-Fork` `<operational_primer>`** routed into 6 scenario-specific topologies (`debug_ops`, `compare_curate`, `codebase_patch`, `math_algo_proof`, `research_strategy`, `writing_editing`):
-
-| Section | Purpose |
-| :--- | :--- |
-| `SPECIALIST_PROFILE` | Defines what the exact functional domain specialist IS and DOES in causal/evaluative order (activating specialist-register heads without empty "20-year world-class" resume theater) |
-| `MLP_SUBSPACES` | 18–26 orthogonal low-level technical triggers grouped into `[Named Subspaces]` with character-3-gram orthogonality deduplication (zero dead-weight prompt paraphrasing) |
-| `CONTRASTIVE_INVARIANTS` | Governing laws & decision forks paired with specific naive LLM mistakes to reject (anti-poisoning: keys & forks rather than brittle pre-committed micro-verdicts) |
-| `EPISTEMIC_BOUNDARIES` | Unstated environment variables never to assume (`OS/distro`, hardware tier, versions) while isolating CLI `<env>` metadata |
-| `SCOPE_CONTRACT` | Topology-proportional deliverable shape, explicit counts, negative exclusions, and verification invariants (only on `debug_ops`/`codebase_patch`, never bloating comparisons or prose) |
-
-### 1b. Multi-Turn Drift-Resistant Sessions (`--session`) & Mid-Turn Checkpoints (`checkpoint`)
-
-Counteracts multi-turn context wash-out (Section 3 of the Reddit thesis) by persisting a lossless `prior_turns` digest, standing exclusions, preserved setup facts, verified outcomes, failed hypotheses, and reconsiderations across turns:
-
-```bash
-cue-primer prime --session cf-debug "on cloudflare why does proxied DNS redirect to duckdns?"
-cue-primer prime --session cf-debug --verified "SSL mode is Flexible" "Give me the final nginx + Cloudflare fix"
-cue-primer checkpoint --session cf-debug --failed "disabling proxy is disallowed"
-# Optional 4th combined mode (Expert Persona + SPEAR primer):
-cue-primer prime --with-persona "Give me a single bash command to write /etc/nomad.d/nomad.hcl verbatim"
-```
-
-### 2. Custom Primer Instructions (Optional Argument)
-
-Supply custom primer-writing instructions via `[primer: ...]`, `primer:"..."`, or `--how "..."` (also `--primer`, `--instructions`, `-i`) to replace the default template and dictate **how the primer itself is written**:
-
-```text
-/cue-primer [primer: Write the primer as a 2-part container-aware Linux netfilter incident runbook: (1) Trace port 80/443 SYN packets through nat PREROUTING, DOCKER-USER, FORWARD, and ipset/nftables backends, and (2) Enforce docker exec cscli container diagnostics with safe rollback steps] why did running crowdsec in a container break all 80/443 ingress on my traefik host?
-```
-
-```text
-/cue-primer --how "Write a 3-section red-team exploit audit primer focusing on TOCTOU race conditions, raw HTTP proofs-of-concept, and constant-time crypto primitives" Review this webhook & auth router...
-```
-
-Inspect only the compiled primer without answering yet (`--primer-only`):
-
-```text
-/cue-primer --primer-only --how "Focus strictly on CPython C-API refcounting, GIL release, and 64-bit ctypes argtypes traps" Best Python wrappers for a C++ library
-```
+See [docs/architecture.md](docs/architecture.md), [docs/quickstart-personas.md](docs/quickstart-personas.md), and [docs/prior-art.md](docs/prior-art.md).
 
 ---
 
-## Installation
+## 4-Way Monumental Implementations & 30–60+ Tool-Call Agentic Benchmark (`v0.9`)
 
-**Zero external Python dependencies** (Python 3.10+ stdlib only). Packaged natively for **Claude Code**, **Antigravity**, **Gemini CLI**, **Codex**, **Cursor**, and shared `~/.agents/skills`.
+Evaluated across **12 comprehensive implementation & multi-tool software engineering challenges** executed 4 ways exclusively through **`claude` CLI (`haiku` and `sonnet`)** with automated runtime verification (`node --check` JS syntax, `py_compile`, strict XML `<svg>` parsing, hidden 7-bug security/pagination/concurrency probes, 150-episode state-machine fuzzers, and live ephemeral-port HTTP round-trips) + **384-D `BAAI/bge-small-en-v1.5` neural MLP proximity** + **randomized blind Sonnet 4-way judging**:
 
-### 1. Plugin Install (Claude Code / Antigravity / Codex / Cursor)
+- **Track A — 8 Single-Shot Monumental Web Apps, Playable Reddit-Persona HTML5 Games & Standalone Vector SVGs** (`360–1,256` lines of runnable self-contained HTML5/Canvas/WebAudio/SVG per artifact).
+- **Track B — 4 Deep Multi-Tool Agentic Workspace Missions** (`26–60` real `Bash`/`Read`/`Write`/`Edit`/`Glob`/`Grep` tool calls per run across 10–15 file repositories).
 
-```text
-/plugin marketplace add frictionless-ai/cue-primer
-/plugin install cue-primer@cue-primer
-```
+### Aggregate 4-Way Scoreboard (`12 / 12 = 100.0%` Primed Wins: `6` `cue-primer ON` + `6` `Persona + cue-primer`)
 
-### 2. Multi-Harness Skill Installer & Model Configurator
+| Condition | Blind 4-Way Wins | Judge Composite (`/5`) | Rigor | Actionability | Scope Fidelity | Automated Runtime GT (`48`) | Mean Artifact Lines | Mean Multi-Tool Calls | Novel Activators | 384-D Neural Prox (`COLD` Misses) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`cue-primer ON`** | **`6` (`50.0%`)** | **`4.53` (#1)** | **`4.33`** | **`4.67`** | **`4.58`** | **`48/48` (`100.0%`)** | **`744.2`** | **`38.5`** (up to `60`) | **`639.7`** | **`74.6%`** (**`21.5%` lowest COLD**) |
+| **`Persona + cue-primer`** | **`6` (`50.0%`)** | **`4.30` (#2)** | `4.25` | `4.08` | **`4.58`** | `47/48` (`97.9%`) | `660.1` | `32.2` (up to `38`) | `564.8` | `73.1%` (`24.3%`) |
+| **`Baseline OFF`** | `0` (`0.0%`) | `4.03` | `3.67` | `4.00` | `4.42` | `48/48` (`100.0%`) | `622.6` | `33.5` | `519.7` | `74.3%` (`24.3%`) |
+| **`Persona Meta` (`OFF + Role`)** | `0` (`0.0%`) | `3.83` | `3.67` | `3.75` | `4.08` | `45/48` (`93.8%`) | `584.8` | `20.5` | `504.3` | `73.9%` (`23.6%`) |
+
+### Per-Case Breakdown (`evals/results/monumental_eval.json`)
+
+| Case ID | Mode & Target Model | Deliverable Built | Scale (`ON` / `P+P`) | Blind Sonnet Winner |
+| :--- | :---: | :--- | :---: | :---: |
+| `APP01_webaudio_chiptune_daw` | Single-Shot (`haiku`) | 16-step polyphonic WebAudio synth DAW + FFT canvas + 44-byte RIFF `.wav` export | `878` / `901` lines | **`Persona + cue-primer`** |
+| `SVG01_clockwork_transit_metropolis` | Single-Shot (`haiku`) | `1600x1000` vector `<svg>` Clockwork Canal & 4-line Metro architectural blueprint | `364` / `361` lines | **`Persona + cue-primer`** |
+| `GAME01_echo7_firewatch_radar_console` | Single-Shot (`haiku`) | Reddit `Echo-7` VHF Firewatch contour-map + WebAudio static survival HTML5 game | **`1,256`** / `1,024` lines | **`cue-primer ON`** |
+| `GAME02_silas_caravan_barter_rpg` | Single-Shot (`haiku`) | Reddit `Silas` Dwarf Merchant inline-SVG metallurgy + affective JSON barter RPG | **`1,083`** / `748` lines | **`cue-primer ON`** |
+| `APP02_netfilter_tls_packet_workbench` | Single-Shot (`sonnet`) | Linux Netfilter (`DOCKER-USER`) + Cloudflare SSL/SNI animated packet simulator | `658` / `846` lines | **`cue-primer ON`** |
+| `SVG02_alchemical_astrolabe_codex` | Single-Shot (`sonnet`) | Reddit `Sylvi` rotatable multi-ring `<svg>` astrolabe & reflux meniscus studio | `700` / `748` lines | **`Persona + cue-primer`** |
+| `APP03_reaction_diffusion_generative_atelier` | Single-Shot (`haiku`) | 60fps `Float32Array` Gray-Scott PDE morphogenesis canvas + `.png` art exporter | **`984`** / `667` lines | **`cue-primer ON`** |
+| `GAME03_ashworth_noir_interrogation` | Single-Shot (`sonnet`) | Reddit `Arthur Pendelton` 1947 SVG manor + 11:15 contradiction noir deduction game | `654` / `551` lines | **`Persona + cue-primer`** |
+| `TOOL01_sqlite_jobqueue_observability_platform` | Multi-Tool (`haiku`) | Multi-file SQLite-WAL DAG job queue, DLQ worker, SVG exporter, SPA & live HTTP E2E | **`46`** / **`38`** tool calls | **`cue-primer ON`** |
+| `TOOL02_broken_incident_platform_forensic_repair` | Multi-Tool (`sonnet`) | Forensic audit & repair of 7 bugs across 10-file SQLite/Auth/SVG/CLI incident repo | `22` / **`34`** tool calls | **`Persona + cue-primer`** |
+| `TOOL03_skyrim_tavern_rpg_engine_and_fuzzer` | Multi-Tool (`haiku`) | Multi-file Tavern RPG NPC engine, SQLite save server, `<svg>` map & 150-run fuzzer | **`60`** / `28` tool calls | **`cue-primer ON`** |
+| `TOOL04_docs_compiler_bm25_and_svg_diagrams` | Multi-Tool (`sonnet`) | Multi-file Markdown static-site compiler, BM25 search, DSL-to-SVG diagrams & HTTP test | `26` / **`29`** tool calls | **`Persona + cue-primer`** |
+
+---
+
+## Installation & Usage
 
 ```bash
 git clone https://github.com/frictionless-ai/cue-primer.git
 cd cue-primer
+pip install -e .
+python3 -c "import wn; wn.download('oewn:2024')"
 
-# Install into shared ~/.agents/skills/cue-primer (or --host claude|gemini|antigravity|codex|cursor|all)
-python3 scripts/install.py --host agents
-
-# Non-interactive local Ollama setup:
-python3 scripts/install.py \
-  --host agents \
-  --non-interactive \
-  --backend ollama \
-  --model qwen2.5:1.5b
-
-# Uninstall cleanly:
-python3 scripts/install.py --uninstall --host all
+# Install skill into ~/.agents/skills/cue-primer (or --host claude|gemini|antigravity|codex|cursor|all)
+python3 scripts/install.py --host all
 ```
-
-### 3. CLI Inspection & Doctor
 
 ```bash
-python3 -m cue_primer.cli doctor
-python3 -m cue_primer.cli prime "make password login"
-python3 -m cue_primer.cli prime --how "Write a 2-section OWASP & timing-attack primer" "make password login"
+# Compile a knowledge-graph link-hopped SPEAR v0.9 primer via CLI:
+python3 -m cue_primer.cli prime --backend claude-cli --model sonnet "Build a single-file HTML5 WebAudio synth DAW..."
+
+# Multi-turn drift-resistant session + mid-turn checkpoint:
+python3 -m cue_primer.cli prime --session app-build "Scaffold a multi-file SQLite WAL job queue..."
+python3 -m cue_primer.cli checkpoint --session app-build --verified "storage.py WAL lease passes"
 ```
-
----
-
-## Configurable Dynamic Compiler Backends
-
-Configuration lives in `~/.config/cue-primer/config.json` (overridable per-project via `.cue-primer.json` or `CUE_PRIMER_*` environment variables):
-
-| Backend | Default Model | Notes |
-| :--- | :--- | :--- |
-| **`ollama`** *(default)* | `qwen2.5:1.5b` | Local CPU/GPU via `http://localhost:11434` (auto-bypasses loopback HTTP proxy) |
-| **`agent`** | `host-agent` | Zero-daemon mode: host LLM compiles `<operational_primer>` inline via `skills/cue-primer/SKILL.md` |
-| **`openai-compat`** | `local-model` | Works with `llama-server` (`llama.cpp`), LM Studio, vLLM, OpenRouter, Groq, or OpenAI |
-| **`claude-cli`** | `haiku` | Isolated `claude -p --tools ""` compiler using existing Claude Code auth |
-| **`anthropic`** | `claude-haiku-4-5` | Direct Messages API via `ANTHROPIC_API_KEY` |
-| **`gemini`** | `gemini-2.5-flash-lite` | Direct Gemini API via `GEMINI_API_KEY` |
-
----
-
-## 4-Way Evaluation Results (`v0.6` Reddit Persona-Meta + Deduplicated Tech & 384-D Neural MLP Proximity)
-
-**Live Hosted Interactive Studio (GitHub Pages — zero localhost server required): [https://frictionless-ai.github.io/cue-primer/](https://frictionless-ai.github.io/cue-primer/)**
-
-Evaluated across **35 deduplicated prompts** (**23 published Reddit tutorial/guide/quickstart Persona & Video-Game NPC System Prompts** from `r/aigamedev`, `r/SillyTavernAI`, `r/skyrimmods`, `r/LocalLLaMA`, `r/LocalLLM`, `r/Solo_Roleplaying`, `r/ChatGPTPromptGenius`, `r/PromptEngineering`, and `r/ChatGPT` + **12 zero-overlap Technical benchmarks**) across **4 conditions**: `cue-primer ON`, `Persona + cue-primer`, `Persona Meta` (the published Reddit Persona System Prompt verbatim, or 20-year expert role prefix on tech), and `Baseline OFF`.
-
-### 1. Real Reddit Persona-Meta & Video-Game NPC Cohort (`23` Cases · `92` GT Checks · `276` Neural Targets)
-
-| Condition | Judge Composite (/5) | Rigor | Actionability | Scope | Ground Truth (`92`) | 384-D Neural Prox | Indep `GT+CON` Prox | Neural `HIT`s (`276`) | Blind 4-Way Wins |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`Persona + cue-primer`** | **`3.87` (#1)** | **`3.74`** | **`4.09` (#1)** | `3.78` | **`91/92` (`98.9%`)** | **`70.6%` (#1)** | **`87.2%` (#1)** | **`159/276` (`57.6%`)** | `6` (`26.1%`) |
-| **`cue-primer ON` (`SPEAR-Persona`)** | `3.80` (#2) | **`3.74`** | `3.57` | **`4.09` (#1)** | `90/92` (`97.8%`) | `70.3%` (#2) | `87.1%` (#2) | `158/276` (`57.2%`) | `7` (`30.4%`) |
-| **`Reddit Persona Meta` (Verbatim)** | `3.62` | `3.52` | `3.74` | `3.61` | `90/92` (`97.8%`) | `65.7%` | `81.9%` | `144/276` (`52.2%`) | `8` (`34.8%`) |
-| **`Baseline OFF` (Bare Turn)** | `2.87` | `2.78` | `2.96` | `2.87` | `86/92` (`93.5%`) | `63.6%` | `79.0%` | `137/276` (`49.6%`) | `2` (`8.7%`) |
-
-- **`SPEAR-Persona` Primed (`cue-primer ON` + `Persona + cue-primer`) won `13 / 23` (`56.5%`)** vs `8 / 23` (`34.8%`) for raw Reddit Persona System Prompts alone vs `2 / 23` (`8.7%`) for `Baseline OFF`.
-- **Downstream MLP Activator Lift**: Even on strictly non-circular `Ground-Truth + Cross-Condition Consensus` targets (`Indep GT+CON`), decomposing the character semantically lifted neural target proximity **`+5.3` percentage points over the published Reddit Persona System Prompts (`87.2%` vs `81.9%`)**, hitting **`+15` more target activators** and eliminating **`20` cold misses**.
-
-### 2. Combined 35-Case Benchmark (`23` Reddit Persona + `12` Deduplicated Technical · `140` GT Checks · `420` Neural Targets)
-
-| Condition | Judge Composite (/5) | Rigor | Actionability | Scope | Ground Truth (`140`) | 384-D Neural Prox | Indep `GT+CON` Prox | Neural `HIT`s (`420`) | Blind Wins |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`Persona + cue-primer`** | **`3.58` (#1)** | **`3.51`** | **`3.71`** | `3.51` | `135/140` (`96.4%`) | `76.5%` | `89.4%` | `263/420` (`62.6%`) | `7` (`20.0%`) |
-| **`cue-primer ON`** | `3.50` | `3.46` | `3.31` | **`3.74` (#1)** | `136/140` (`97.1%`) | **`76.6%` (#1)** | **`89.9%` (#1)** | **`264/420` (`62.9%`)** | `8` (`22.9%`) |
-| **`Persona Meta`** | `3.52` | `3.49` | `3.63` | `3.46` | **`137/140` (`97.9%`)** | `73.1%` | `85.8%` | `246/420` (`58.6%`) | `12` (`34.3%`) |
-| **`Baseline OFF`** | `3.12` | `3.03` | `3.17` | `3.17` | `132/140` (`94.3%`) | `72.0%` | `84.0%` | `238/420` (`56.7%`) | `8` (`22.9%`) |
-
-### 3. 4-Way Multi-Turn Context Drift (`4 × 4-Turn` Dialogues · `48` Neural Targets)
-
-| Condition | Turn-1–4 Retention | Novel Activators | 384-D Neural Prox | Independent `GT+CON` Prox | `COLD` Misses (<58%) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **`Persona + cue-primer`** | **`20/20` (`100.0%`)** | **`61.5`** | **`88.9%`** | **`93.1%`** | **`2/48` (`4.2%`)** |
-| **`Expert Persona`** | `19/20` (`95.0%`) | `51.8` | `87.0%` | `90.4%` | `6/48` (`12.5%`) |
-| **`Baseline OFF`** | `20/20` (`100.0%`) | `44.2` | `85.3%` | `87.9%` | `7/48` (`14.6%`) |
-| **`cue-primer ON`** | `19/20` (`95.0%`) | `49.0` | `83.9%` | `85.9%` | `8/48` (`16.7%`) |
-
-Full verbatim reports: [ARCHIVE35_REPORT.md](evals/results/ARCHIVE35_REPORT.md), [ARCHIVE35_TRANSCRIPTS.md](evals/results/ARCHIVE35_TRANSCRIPTS.md), [MULTISEED_REPORT.md](evals/results/MULTISEED_REPORT.md), and [docs/quickstart-personas.md](docs/quickstart-personas.md).
-
-### Hosted GitHub Pages Comparison Studio (WCAG 2.2 AA Accessible & Fully Resizable)
-
-Open **[https://frictionless-ai.github.io/cue-primer/](https://frictionless-ai.github.io/cue-primer/)** directly in any browser (no local server needed):
-- **Draggable & Keyboard-Resizable Splitters ("Spacers")**: Resize the prompt sidebar, MLP Activator Studio height, the 3 internal MLP sub-panes, and individual condition column widths (`Arrow` keys or pointer drag; double-click to reset).
-- **Expanders & Focus Reader**: Collapsible `<details>` disclosures for Case Overview, MLP Studio, Ground-Truth Checks, and Exact Prompts Sent, plus `⤢` full-screen focus modals, column show/hide toggles, `Sync Scroll`, `A−/A+` font scaling, and WCAG 2.2 AA verified `Dark`/`Light` themes.
 
 ## License
 
