@@ -1,12 +1,14 @@
 ---
 name: cue-primer
-description: "Dynamically compile a high-density SPEAR operational primer (functional specialist identity & working practice, orthogonal MLP activator subspaces, contrastive invariants, epistemic boundaries, scope contract, and optional multi-turn session state) tailored to a prompt before answering it. Invoke explicitly via /cue-primer. Supports optional custom primer-writing instructions ([primer: ...] or --how \"...\"), optional --session <id> drift protection, and optional --with-persona mode."
+description: "Dynamically compile a high-density SPEAR operational or semantic-character primer tailored to a prompt before answering it: functional specialist methodology & orthogonal technical MLP subspaces for engineering/research tasks (`SPEAR-Fork`), or rich character ontology, diegetic craft/world lexicon, voice/prosody, psychological friction, and player-agency/schema guardrails for video-game NPCs, TTRPGs, and interactive personas (`SPEAR-Persona`). Invoke explicitly via /cue-primer. Supports optional custom primer instructions ([primer: ...] or --how \"...\"), --session <id> drift protection, cue-primer checkpoint, and --with-persona."
 argument-hint: "[optional: [primer: <custom instructions>] | --how \"<instructions>\" | --session <id> | --with-persona | --primer-only | --quiet] <prompt>"
 ---
 
-# Dynamic Specialist & MLP Feature Primer (`/cue-primer` v0.4 `SPEAR`)
+# Dynamic Specialist, Character & MLP Feature Primer (`/cue-primer` v0.6 `SPEAR-Fork` + `SPEAR-Persona`)
 
-**Core Principle:** Unpack what a non-expert or terse user leaves implicit—without empty `"20+ years world-class"` resume theater, without static keyword tables, and without wasting tokens paraphrasing the user's prompt. Dynamically synthesize a prompt-specific `<operational_primer>` defining **what exact functional specialist owns the problem and how they work, 18–26 orthogonal technical triggers grouped across technical subspaces to fire downstream MLP key-value memories, contrastive governing invariants vs naive LLM mistakes, unstated facts never to assume, and strict fidelity to the user's deliverable and scope**—then answer the prompt in the same turn.
+**Core Principle:** Unpack what shallow prompts and `"You are X"` labels leave implicit—without static keyword tables and without wasting tokens paraphrasing the user's prompt:
+- **For Engineering, Research, Math & Writing Tasks (`SPEAR-Fork`, 6 scenario topologies)**: Synthesize functional specialist working practice, 18–24 orthogonal technical subspace triggers, anti-poisoning decision forks, epistemic boundaries, and topology-proportional scope contracts.
+- **For Video-Game NPCs, TTRPG Game Masters & Interactive Personas (`SPEAR-Persona`, `persona_character` topology)**: Decompose the character/persona with maximum semantic relevance across `Character Ontology, Psychology & Diegetic Identity`, `4 Diegetic Craft, Idiolect/Prosody, Psychological Friction & Game-Loop MLP Subspaces`, `Anti-Cliché & Player-Agency Invariants`, `Diegetic Knowledge Horizon`, and `Scene/Schema/TTS Pacing Contract`.
 
 ## Step 1: Parse Optional Arguments & Target Prompt
 

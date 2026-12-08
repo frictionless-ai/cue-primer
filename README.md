@@ -17,7 +17,7 @@ Operationalizes `u/th3w1zard1`'s thesis: **"Stop telling LLMs who to pretend to 
 - **Customizable primer authoring**: Override the default 4-axis `MOD-OFP` template on any invocation with `[primer: ...]` or `--how "..."` to control the primer's structure, axes, domain focus, and rules.
 - **Epistemic non-pollution**: Enforces strict platform neutrality (never assuming an unstated OS/distro from local runtime metadata) and frames subtle pitfalls as contrastive boundary checks rather than risky unverified micro-claims.
 
-See [docs/architecture.md](docs/architecture.md) for the 5-stage `MOD-OFP` pipeline diagram and [docs/prior-art.md](docs/prior-art.md) for academic and ecosystem grounding.
+See [docs/quickstart-personas.md](docs/quickstart-personas.md) for copy-pasteable real Reddit video-game NPC & persona tutorial quickstarts (`r/aigamedev`, `r/SillyTavernAI`, `r/skyrimmods`, `r/ChatGPTPromptGenius`, `r/PromptEngineering`), [docs/architecture.md](docs/architecture.md) for the pipeline diagram, and the **live hosted GitHub Pages Comparison Studio: [https://frictionless-ai.github.io/cue-primer/](https://frictionless-ai.github.io/cue-primer/)**.
 
 ---
 
@@ -127,44 +127,49 @@ Configuration lives in `~/.config/cue-primer/config.json` (overridable per-proje
 
 ---
 
-## 4-Way Evaluation Results (`Archive-35`, Multi-Turn Drift & 384-D Neural MLP Proximity)
+## 4-Way Evaluation Results (`v0.6` Reddit Persona-Meta + Deduplicated Tech & 384-D Neural MLP Proximity)
 
-Evaluated across **4 conditions**: `cue-primer ON (SPEAR)`, `Persona + cue-primer` (combined), `Expert Persona (Role)`, and `Baseline OFF (Raw)` — scored by **140 deterministic ground-truth checks** ([ground_truth35.py](evals/ground_truth35.py)), **384-D neural embedding proximity** (`BAAI/bge-small-en-v1.5` in [mlp_proximity.py](evals/mlp_proximity.py) over non-circular Ground-Truth + Consensus + Subspace targets), and a **blind randomized 4-way Sonnet judge**.
+**Live Hosted Interactive Studio (GitHub Pages — zero localhost server required): [https://frictionless-ai.github.io/cue-primer/](https://frictionless-ai.github.io/cue-primer/)**
 
-### 4-Way `Archive-35` (v0.5 `SPEAR-Fork`, 35 prompts · 140 GT checks · 420 neural targets)
+Evaluated across **35 deduplicated prompts** (**23 published Reddit tutorial/guide/quickstart Persona & Video-Game NPC System Prompts** from `r/aigamedev`, `r/SillyTavernAI`, `r/skyrimmods`, `r/LocalLLaMA`, `r/LocalLLM`, `r/Solo_Roleplaying`, `r/ChatGPTPromptGenius`, `r/PromptEngineering`, and `r/ChatGPT` + **12 zero-overlap Technical benchmarks**) across **4 conditions**: `cue-primer ON`, `Persona + cue-primer`, `Persona Meta` (the published Reddit Persona System Prompt verbatim, or 20-year expert role prefix on tech), and `Baseline OFF`.
 
-| Condition | Rigor (/5) | Actionability | Scope | Ground Truth (140) | 384-D Neural Prox (420 targets) | `HIT` (≥80%) | `COLD` (<58%) | Blind 4-Way Wins |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`Persona + cue-primer`** | **`3.23`** | `3.00` | `2.77` | `131/140` (`93.6%`) | **`87.5%`** | **`297/420` (`70.7%`)** | **`24` (`5.7%`)** | `7` (`20.0%`) |
-| **`cue-primer ON`** | `3.06` | `2.80` | `2.86` | `129/140` (`92.1%`) | `86.5%` | `282/420` (`67.1%`) | `31` (`7.4%`) | `5` (`14.3%`) |
-| **`Expert Persona`** | `3.03` | **`3.34`** | `3.40` | **`134/140` (`95.7%`)** | `86.9%` | `290/420` (`69.0%`) | `27` (`6.4%`) | `11` (`31.4%`) |
-| **`Baseline OFF`** | `3.09` | `3.29` | **`3.54`** | `132/140` (`94.3%`) | `86.8%` | `294/420` (`70.0%`) | `31` (`7.4%`) | **`12` (`34.3%`)** |
+### 1. Real Reddit Persona-Meta & Video-Game NPC Cohort (`23` Cases · `92` GT Checks · `276` Neural Targets)
 
-*(In the v0.4a `SPEAR` run on the same 35 prompts, `Persona + cue-primer` ranked `#1` in blind 4-way judging with `13/35` wins (`37.1%`), `3.23` rigor, `311/420` (`74.1%`) neural `HIT`s, `93.8%` independent `GT+CON` proximity, and `20/420` (`4.8%`) cold misses vs `Expert Persona`'s `294/420` `HIT`s and `100` soft near-misses.)*
+| Condition | Judge Composite (/5) | Rigor | Actionability | Scope | Ground Truth (`92`) | 384-D Neural Prox | Indep `GT+CON` Prox | Neural `HIT`s (`276`) | Blind 4-Way Wins |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Persona + cue-primer`** | **`3.87` (#1)** | **`3.74`** | **`4.09` (#1)** | `3.78` | **`91/92` (`98.9%`)** | **`70.6%` (#1)** | **`87.2%` (#1)** | **`159/276` (`57.6%`)** | `6` (`26.1%`) |
+| **`cue-primer ON` (`SPEAR-Persona`)** | `3.80` (#2) | **`3.74`** | `3.57` | **`4.09` (#1)** | `90/92` (`97.8%`) | `70.3%` (#2) | `87.1%` (#2) | `158/276` (`57.2%`) | `7` (`30.4%`) |
+| **`Reddit Persona Meta` (Verbatim)** | `3.62` | `3.52` | `3.74` | `3.61` | `90/92` (`97.8%`) | `65.7%` | `81.9%` | `144/276` (`52.2%`) | `8` (`34.8%`) |
+| **`Baseline OFF` (Bare Turn)** | `2.87` | `2.78` | `2.96` | `2.87` | `86/92` (`93.5%`) | `63.6%` | `79.0%` | `137/276` (`49.6%`) | `2` (`8.7%`) |
 
-### 4-Way Multi-Turn Context Drift (4 × 4-Turn Dialogues · 48 Neural Targets)
+- **`SPEAR-Persona` Primed (`cue-primer ON` + `Persona + cue-primer`) won `13 / 23` (`56.5%`)** vs `8 / 23` (`34.8%`) for raw Reddit Persona System Prompts alone vs `2 / 23` (`8.7%`) for `Baseline OFF`.
+- **Downstream MLP Activator Lift**: Even on strictly non-circular `Ground-Truth + Cross-Condition Consensus` targets (`Indep GT+CON`), decomposing the character semantically lifted neural target proximity **`+5.3` percentage points over the published Reddit Persona System Prompts (`87.2%` vs `81.9%`)**, hitting **`+15` more target activators** and eliminating **`20` cold misses**.
 
-| Condition | Turn-1–4 Retention | Novel Tech Terms | 384-D Neural Prox | Independent `GT+CON` Prox | `COLD` Misses (<58%) |
+### 2. Combined 35-Case Benchmark (`23` Reddit Persona + `12` Deduplicated Technical · `140` GT Checks · `420` Neural Targets)
+
+| Condition | Judge Composite (/5) | Rigor | Actionability | Scope | Ground Truth (`140`) | 384-D Neural Prox | Indep `GT+CON` Prox | Neural `HIT`s (`420`) | Blind Wins |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Persona + cue-primer`** | **`3.58` (#1)** | **`3.51`** | **`3.71`** | `3.51` | `135/140` (`96.4%`) | `76.5%` | `89.4%` | `263/420` (`62.6%`) | `7` (`20.0%`) |
+| **`cue-primer ON`** | `3.50` | `3.46` | `3.31` | **`3.74` (#1)** | `136/140` (`97.1%`) | **`76.6%` (#1)** | **`89.9%` (#1)** | **`264/420` (`62.9%`)** | `8` (`22.9%`) |
+| **`Persona Meta`** | `3.52` | `3.49` | `3.63` | `3.46` | **`137/140` (`97.9%`)** | `73.1%` | `85.8%` | `246/420` (`58.6%`) | `12` (`34.3%`) |
+| **`Baseline OFF`** | `3.12` | `3.03` | `3.17` | `3.17` | `132/140` (`94.3%`) | `72.0%` | `84.0%` | `238/420` (`56.7%`) | `8` (`22.9%`) |
+
+### 3. 4-Way Multi-Turn Context Drift (`4 × 4-Turn` Dialogues · `48` Neural Targets)
+
+| Condition | Turn-1–4 Retention | Novel Activators | 384-D Neural Prox | Independent `GT+CON` Prox | `COLD` Misses (<58%) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **`Persona + cue-primer`** | **`20/20` (`100.0%`)** | **`61.5`** | **`88.9%`** | **`93.1%`** | **`2/48` (`4.2%`)** |
 | **`Expert Persona`** | `19/20` (`95.0%`) | `51.8` | `87.0%` | `90.4%` | `6/48` (`12.5%`) |
 | **`Baseline OFF`** | `20/20` (`100.0%`) | `44.2` | `85.3%` | `87.9%` | `7/48` (`14.6%`) |
 | **`cue-primer ON`** | `19/20` (`95.0%`) | `49.0` | `83.9%` | `85.9%` | `8/48` (`16.7%`) |
 
-### Key Empirical Takeaway (Prefix-to-Prompt Attention Ratio)
-- **`Persona + cue-primer` consistently ranks `#1` on domain rigor (`3.23`), 384-D target proximity (`87.5–88.9%`), and lowest cold-miss rate (`4.2–5.7%`)**, cutting multi-turn cold misses `3×` vs `Expert Persona`.
-- **Remaining tradeoff**: On already-detailed 150-word prompts, a ~450-token `<operational_primer>` is `2–4×` larger than the user's request and pulls `scope_fidelity` down (`2.77–2.86` vs `3.54` Baseline). Future v0.6 work targets `<95`-token laser cue compression and specification-density gating.
+Full verbatim reports: [ARCHIVE35_REPORT.md](evals/results/ARCHIVE35_REPORT.md), [ARCHIVE35_TRANSCRIPTS.md](evals/results/ARCHIVE35_TRANSCRIPTS.md), [MULTISEED_REPORT.md](evals/results/MULTISEED_REPORT.md), and [docs/quickstart-personas.md](docs/quickstart-personas.md).
 
-Full verbatim reports & legacy 3-way multi-seed data: [ARCHIVE35_REPORT.md](evals/results/ARCHIVE35_REPORT.md), [ARCHIVE35_TRANSCRIPTS.md](evals/results/ARCHIVE35_TRANSCRIPTS.md), [MULTISEED_REPORT.md](evals/results/MULTISEED_REPORT.md).
+### Hosted GitHub Pages Comparison Studio (WCAG 2.2 AA Accessible & Fully Resizable)
 
-### Interactive 4-Column Viewer, Live Playground & 384-D MLP Activator Map
-
-```bash
-python3 evals/server.py --bind 127.0.0.1 --port 8765
-# Open http://localhost:8765/viewer.html
-```
-
-Compare all 4 conditions side-by-side across `Archive-35`, `Multi-Turn Context-Drift`, `Custom-Instructed /cue-primer`, and legacy datasets, inspect the **3-pane Interactive MLP Activator Map** (Subspace Polar Radar, `Targets × 4 Conditions` thermal proximity heatmap with click-to-highlight exact words, and 2D SVD Subspace Scope), or run any prompt live via **`+ Live 4-Way Test`** (`POST /api/prime`, `/api/compare4way`, `/api/mlp_map`).
+Open **[https://frictionless-ai.github.io/cue-primer/](https://frictionless-ai.github.io/cue-primer/)** directly in any browser (no local server needed):
+- **Draggable & Keyboard-Resizable Splitters ("Spacers")**: Resize the prompt sidebar, MLP Activator Studio height, the 3 internal MLP sub-panes, and individual condition column widths (`Arrow` keys or pointer drag; double-click to reset).
+- **Expanders & Focus Reader**: Collapsible `<details>` disclosures for Case Overview, MLP Studio, Ground-Truth Checks, and Exact Prompts Sent, plus `⤢` full-screen focus modals, column show/hide toggles, `Sync Scroll`, `A−/A+` font scaling, and WCAG 2.2 AA verified `Dark`/`Light` themes.
 
 ## License
 

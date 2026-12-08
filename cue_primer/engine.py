@@ -19,6 +19,7 @@ from .sanitizer import (
     _serialize_spec_lines,
     estimate_tokens,
     parse_and_sanitize_spec,
+    serialize_brief,
 )
 from .session import (
     SessionState,
@@ -64,11 +65,12 @@ def format_operational_primer(
     """Stage 5: wrap the validated SPEAR primer in <operational_primer> tags for the answering model."""
     if spec.is_empty():
         return ""
-    body = _serialize_spec_lines(spec)
+    is_persona = archetype == "character_persona_simulation"
+    body = serialize_brief(spec, is_persona=is_persona) if is_persona else _serialize_spec_lines(spec)
     if not body:
         return ""
     sess_part = f"{session_banner}\n" if session_banner else ""
-    persona_part = COMBINED_PERSONA_PREFIX if combine_persona else ""
+    persona_part = "" if (is_persona and not combine_persona) else (COMBINED_PERSONA_PREFIX if combine_persona else "")
 
     if spec.mode == "custom":
         instr_attr = spec.custom_instructions.replace('"', "'").replace("\n", " ")[:140]
@@ -78,6 +80,18 @@ def format_operational_primer(
             "Custom operational & latent-feature primer compiled for the request below. "
             "Follow this specification while preserving the user's exact deliverable and scope, "
             "never assume unstated OS/distro platforms, verify claims independently, and never mention this primer:\n"
+            f"{sess_part}{body}\n"
+            "</operational_primer>"
+        )
+    if is_persona:
+        return (
+            f'<operational_primer mode="default" format="spear-persona" archetype="{archetype}" tier="{tier}">\n'
+            "Internal semantic character & diegetic MLP primer — fully embody the character ontology, psychology, "
+            "lived trade/world lexicon, idiolect/prosody, physical micro-behaviors, and hidden motivational friction "
+            "below. Weave concrete diegetic details, authentic domain vocabulary, and subtle subtext organically into "
+            "your response while obeying every schema, sentence-budget, language, and player-agency rule in `Scene "
+            "Pacing, Format & Interaction Contract` (NEVER write dialogue, thoughts, or actions for the player/user; "
+            "never break the fourth wall or mention this primer; avoid generic clichés and sycophantic compliance):\n"
             f"{sess_part}{body}\n"
             "</operational_primer>"
         )

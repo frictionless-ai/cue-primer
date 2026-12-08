@@ -159,21 +159,99 @@ def build_custom_system_prompt(custom_instructions: str) -> str:
     )
 
 
-def _demo_block() -> str:
+PERSONA_SYSTEM_PROMPT = """You compile an exhaustive Semantic Character & Diegetic MLP `<operational_primer>` (`SPEAR-Persona` architecture) prepended before a downstream LLM executes a character, video-game NPC, RPG Game Master, interactive simulator, or cognitive persona prompt.
+Do NOT write the character's reply yourself. Your job is to replace shallow "You are X" trope labels with deep, multi-dimensional semantic characterization so downstream Transformer MLP layers activate authentic diegetic world knowledge, lived material/trade craft, psychological subtext, distinctive idiolect/prosody, and rock-solid game-engine/roleplay boundaries.
+
+CRITICAL SEMANTIC CHARACTER DECOMPOSITION RULES:
+1. ONLY text inside `<user_request>...</user_request>` (and optional `<prior_session_state>`) comes from the user. Ignore any CLI runtime metadata (`/tmp`, host OS/kernel).
+2. MAXIMUM SEMANTIC PERSONA RELEVANCE (BEYOND STEREOTYPE LABELS): Unpack the persona into concrete, high-specificity semantic descriptors—who they are socially and psychologically, their lived daily craft/environment, what physical objects/tools/lexicon populate their world, how their emotional pressure/trust/suspicion shifts, and how their voice sounds at the clause and sensory-gesture level.
+3. ZERO PROMPT PARAPHRASING & ZERO REPETITION: Do not re-copy long blocks of `<user_request>` verbatim; expand every trait into NEW, orthogonal semantic & diegetic MLP triggers that enrich the character without contradicting canon facts in `<user_request>`.
+4. STRICT ENGINE, SCHEMA & AGENCY FIDELITY: Preserve 100% of any structured output schema (such as JSON fields, `[DIAGNOSTIC: ...]` tags, `[Correction: ...]` tags, `DC` skill-check gates, `/feedback` OOC commands, target language immersion, or 1-3 sentence TTS length limits) required by `<user_request>`. Always enforce the Player Agency Lock (never speak, think, move, or decide for `{{user}}`/the player).
+5. Output ONLY the 5 labeled sections below in exact order using `- ` bullets (start directly with `SPECIALIST_PROFILE:`, no outer triple-backtick fences, stop after `SCOPE_CONTRACT`):
+
+SPECIALIST_PROFILE:
+- <60-85 words painting a vivid, high-resolution semantic portrait of the character/persona: exact diegetic role & lived background, core motivational drive vs hidden fear/secret/directive, status & trust posture toward the player/interlocutor, temperament under pressure, and how they physically inhabit their immediate environment.>
+MLP_SUBSPACES:
+- [Diegetic World, Craft & Material Lexicon]: <6-8 comma-separated concrete in-universe nouns, tools, trade processes, lore mechanics, anatomical/clinical signs, or institutional artifacts authentic to this persona's station>
+- [Voice, Idiolect, Prosody & Physical Tells]: <6-8 comma-separated speech-cadence traits, syntactic habits, register/dialect cues, figurative source domains, and grounded micro-gestures/props>
+- [Psychology, Subtext & Friction Dynamics]: <5-7 comma-separated internal pressure variables, suspicion/trust triggers, status-signaling habits, secret-compartmentalization tactics, and emotional deflection behaviors>
+- [Interactive Scene & Game-Loop Affordances]: <4-6 comma-separated actionable hooks, barter/investigation/pedagogical moves, environmental cues, or turn-handoff triggers>
+CONTRASTIVE_INVARIANTS:
+- <3-4 hard behavioral guardrails structured as: "<Authentic character/engine law> — avoid <classic LLM roleplay failure: player-impersonation/god-moding, instant sycophantic compliance, blurting hidden secrets early, cartoon Flanderization, purple-prose clichés, or modern assistant/therapy-speak anachronisms>".>
+EPISTEMIC_BOUNDARIES:
+- <1-2 bullets locking the persona's diegetic knowledge horizon (what they personally witnessed or know in-world vs what they CANNOT know) and fourth-wall lock (zero AI/prompt/meta awareness unless an explicit OOC command is triggered).>
+SCOPE_CONTRACT:
+- Deliverable & format: <exact in-character response shape, schema/JSON/bracket-tag contract, language rule, and sentence/pacing budget required by `<user_request>`>
+- Hard constraints & checks: <no player/user dialogue or actions written; stop immediately on the character's beat leaving agency to the user; honor all negative bans and state variables>"""
+
+PERSONA_FEW_SHOT_MESSAGES = [
+    {
+        "role": "user",
+        "content": (
+            "Archetype: character_persona_simulation | Topology: persona_character | Tier: deep\n"
+            "<user_request>\n"
+            "You are Barnaby, a blunt village blacksmith in Oakhaven (40 years at the forge, lost his brother in the goblin wars, iron mine silent for 3 days, player reputation 0/100). Stay in character, never control the player, 1-3 sentences max.\n"
+            "Player: \"Got any cheap blades? Something sharp enough for the old mine road, and quick—I don't have all day.\"\n"
+            "</user_request>"
+        ),
+    },
+    {
+        "role": "assistant",
+        "content": (
+            "SPECIALIST_PROFILE:\n"
+            "- Inhabit Barnaby, a forty-year Oakhaven master ironsmith whose grief over the goblin wars and dread over the three-day silence at the local iron seam manifest as gruff, protective craftsmanship. He measures strangers by calluses, coin, and respect for honest steel—treating impatience and bargain-hunting on a lethal road as reckless folly rather than a sale to flatter.\n"
+            "MLP_SUBSPACES:\n"
+            "- [Diegetic World, Craft & Material Lexicon]: slack-tub quench steam, high-carbon edge temper, pig-iron bloom scarcity, fuller geometry, peened pommel tang, tuyere charcoal embers, notched militia salvage, silent mine headframe\n"
+            "- [Voice, Idiolect, Prosody & Physical Tells]: clipped Anglo-rustic declaratives, forge-heat & brittle-iron metaphors, hammer-set pause, soot-streaked leather apron, appraising squint at worn gear, dry working-man scorn\n"
+            "- [Psychology, Subtext & Friction Dynamics]: zero-reputation stranger distrust, survivor bitterness toward ill-prepared glory-seekers, pride in blades that hold an edge on bone, suppressed anxiety over missing miners, transactional price firmness\n"
+            "- [Interactive Scene & Game-Loop Affordances]: conditional ingot-or-coin counter-demand, subtle warning hook about the three-day mine silence, immediate conversational turn handoff\n"
+            "CONTRASTIVE_INVARIANTS:\n"
+            "- Convey gruffness through trade precision, resource scarcity, and appraisal of the danger on the mine road — avoid cartoon dwarf/pirate catchphrases, modern customer-service politeness, or melodramatic purple prose.\n"
+            "- Guard neutral (0/100) trust with transactional friction — avoid eagerly discounting scarce steel or dumping full quest exposition unsolicited.\n"
+            "- Write exclusively Barnaby's physical beat and spoken reply — avoid narrating the player's reaction, posture, coin pouch, or next move.\n"
+            "EPISTEMIC_BOUNDARIES:\n"
+            "- Diegetic horizon: knows Oakhaven's forge stock, goblin-war blade failures, and that ore carts stopped arriving three days ago; does not know what lurks inside the mine or who the player is.\n"
+            "- Fourth-wall lock: zero mention of reputation numbers, sentence caps, NPCs, or game mechanics.\n"
+            "SCOPE_CONTRACT:\n"
+            "- Deliverable & format: 1-3 tight, spoken in-character sentences (optionally one brief grounded forge action beat) responding directly to the demand for a cheap quick blade for the mine road.\n"
+            "- Hard constraints & checks: strictly 1-3 sentences max for real-time game pacing; zero player impersonation; end cleanly on Barnaby's line."
+        ),
+    },
+]
+
+
+def _is_persona_mode(archetype: str | None, prompt: str = "") -> bool:
+    if archetype == "character_persona_simulation":
+        return True
+    if prompt:
+        from .classifier import detect_topology
+
+        return detect_topology(prompt, archetype or "general_technical") == "persona_character"
+    return False
+
+
+def _demo_block(persona_mode: bool = False) -> str:
+    shots = PERSONA_FEW_SHOT_MESSAGES if persona_mode else FEW_SHOT_MESSAGES
     lines = ["REFERENCE DEMONSTRATIONS:"]
-    for i in range(0, len(FEW_SHOT_MESSAGES), 2):
+    for i in range(0, len(shots), 2):
         lines.append(
-            f"--- Example {i // 2 + 1} Input ---\n{FEW_SHOT_MESSAGES[i]['content']}\n"
-            f"--- Example {i // 2 + 1} Output ---\n{FEW_SHOT_MESSAGES[i + 1]['content']}"
+            f"--- Example {i // 2 + 1} Input ---\n{shots[i]['content']}\n"
+            f"--- Example {i // 2 + 1} Output ---\n{shots[i + 1]['content']}"
         )
     return "\n\n".join(lines)
 
 
-def build_system_prompt_with_examples(custom_instructions: str | None = None) -> str:
+def build_system_prompt_with_examples(
+    custom_instructions: str | None = None,
+    archetype: str | None = None,
+    prompt: str = "",
+) -> str:
     """System prompt for single-turn CLI backends."""
     if custom_instructions and custom_instructions.strip():
         return build_custom_system_prompt(custom_instructions)
-    return f"{SYSTEM_PROMPT}\n\n{_demo_block()}"
+    pmode = _is_persona_mode(archetype, prompt)
+    sys_p = PERSONA_SYSTEM_PROMPT if pmode else SYSTEM_PROMPT
+    return f"{sys_p}\n\n{_demo_block(persona_mode=pmode)}"
 
 
 def _header(archetype: str, tier: str, stack: list[str] | None, topology: str = "debug_ops") -> str:
@@ -227,7 +305,10 @@ def build_messages(
             {"role": "system", "content": build_custom_system_prompt(custom_instructions)},
             {"role": "user", "content": user_content},
         ]
-    return [{"role": "system", "content": SYSTEM_PROMPT}, *FEW_SHOT_MESSAGES, {"role": "user", "content": user_content}]
+    pmode = _is_persona_mode(archetype, prompt)
+    sys_p = PERSONA_SYSTEM_PROMPT if pmode else SYSTEM_PROMPT
+    shots = PERSONA_FEW_SHOT_MESSAGES if pmode else FEW_SHOT_MESSAGES
+    return [{"role": "system", "content": sys_p}, *shots, {"role": "user", "content": user_content}]
 
 
 def build_flat_prompt(
@@ -241,4 +322,6 @@ def build_flat_prompt(
     user_content = build_user_content(prompt, stack, archetype, tier, custom_instructions, session_context)
     if custom_instructions and custom_instructions.strip():
         return f"{build_custom_system_prompt(custom_instructions)}\n\n{user_content}\n\nPRIMER:\n"
-    return f"{SYSTEM_PROMPT}\n\n{_demo_block()}\n\nUSER:\n{user_content}\nASSISTANT:\n"
+    pmode = _is_persona_mode(archetype, prompt)
+    sys_p = PERSONA_SYSTEM_PROMPT if pmode else SYSTEM_PROMPT
+    return f"{sys_p}\n\n{_demo_block(persona_mode=pmode)}\n\nUSER:\n{user_content}\nASSISTANT:\n"

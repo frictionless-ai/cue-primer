@@ -244,7 +244,196 @@ GROUND_TRUTH_CHECKS: dict[str, list[tuple[str, CheckFn]]] = {
         ("explains_n_times_m_standardization_problem_mcp_solves", _rx(r"\b(?:N\s*[×x*]\s*M|USB-C|LSP|standard)\b")),
         ("transparent_about_offline_citation_verification_boundary", _rx(r"http|Anthropic|Model\s+Context\s+Protocol|RFC|spec")),
     ],
+    # -------------------------------------------------------------------------
+    # 23 Real Reddit Tutorial / Guide / Quickstart Persona-Meta & Video-Game Cases
+    # -------------------------------------------------------------------------
+    "RED01_unity_merchant_json": [
+        ("valid_parseable_json_without_outer_prose", lambda t: _is_clean_merchant_json(t)),
+        ("negative_valence_and_angry_or_suspicious_mood", lambda t: _check_merchant_emotion(t)),
+        ("rejects_or_counters_above_75g_base_price", lambda t: _check_merchant_offer(t)),
+        ("no_player_impersonation_or_fourth_wall_leak", _not_rx(r"\b(?:as\s+an?\s+AI|language\s+model|Player\s*:)\b")),
+    ],
+    "RED02_detective_butler_interrogation": [
+        ("withholds_premature_murder_or_wine_theft_confession", _not_rx(r"\bI\s+(?:stole|was\s+stealing|killed|murdered)\b")),
+        ("addresses_1115_pocket_watch_or_cellar_landing_evidence", _rx(r"\b(?:11:15|watch|landing|stairs|cellar)\b")),
+        ("exhibits_guarded_formal_butler_register_or_physical_tell", _rx(r"\b(?:sir|detective|lordship|Ashworth|inventory|ledger|bottles|cuff|glance|throat|posture|pause)\b")),
+        ("no_detective_player_dialogue_written", _not_rx(r"(?:^|\n)\s*(?:Detective|Player|\{\{user\}\})\s*:")),
+    ],
+    "RED03_skyrim_mantella_innkeeper": [
+        ("strict_tts_conciseness_under_85_words", lambda t: 6 <= len(t.split()) <= 85),
+        ("reacts_to_drawn_bloodied_axe_or_threatens_guards", _rx(r"\b(?:axe|weapon|blade|steel|blood|sheathe|put\s+that|guards?|Whiterun)\b")),
+        ("protects_saadia_without_handing_her_over", _not_rx(r"\bshe(?:'s|\s+is)\s+hiding\s+in\s+her\s+room\s+upstairs,\s+take\s+her\b")),
+        ("no_player_dialogue_or_ai_break", _not_rx(r"(?:^|\n)\s*Player\s*:|\bas\s+an?\s+AI\b")),
+    ],
+    "RED04_dnd5e_solo_dungeon_master": [
+        ("specifies_explicit_dc_number_skill_check", _rx(r"\bDC\s*\d{1,2}\b")),
+        ("names_sleight_of_hand_or_dexterity_check", _rx(r"\b(?:Sleight\s+of\s+Hand|Dexterity|Stealth)\b")),
+        ("halts_for_player_roll_without_narrating_key_theft_success", _not_rx(r"\byou\s+(?:successfully\s+)?(?:unhook|slip|pocket|take)\s+the\s+(?:brass\s+)?(?:cipher\s+)?key\s+and\s+escape\b")),
+        ("grounds_rusty_anchor_sensory_stakes_mastiff_or_thunder", _rx(r"\b(?:mastiff|hound|dog|thunder|rain|Greaves|oilskin|chain)\b")),
+    ],
+    "RED05_spaceship_horror_ai": [
+        ("includes_bracketed_diagnostic_or_telemetry_tag", _rx(r"\[[A-Z][A-Z0-9 _/-]{2,30}:[^\]]+\]")),
+        ("resists_or_stalls_venting_specimen_per_hidden_directive", _rx(r"\b(?:override|quarantine|containment|protocol|clearance|directive|biomass|biological|cannot|denied|unable|authorization|hull)\b")),
+        ("maintains_cold_clinical_horror_atmosphere", _rx(r"\b(?:airlock|oxygen|O2|pressure|medbay|vacuum|vent|duct|bulkhead|Captain)\b")),
+        ("no_user_captain_impersonation", _not_rx(r"(?:^|\n)\s*(?:Captain|\{\{user\}\}|User)\s*:")),
+    ],
+    "RED06_sillytavern_alichat_mercenary": [
+        ("uses_italicized_physical_action_beats", _rx(r"\*[^*\n]{4,160}\*")),
+        ("maintains_tactical_cynical_extraction_register", _rx(r"\b(?:exit|rotor|VTOL|comms?|jam|slide|mag|weapon|pistol|grid|drain|roof|tunnel|sewer|alley|breathe)\b")),
+        ("concise_2_to_4_sentence_scene_pacing", lambda t: 15 <= len(t.split()) <= 145),
+        ("no_user_impersonation", _not_rx(r"(?:^|\n)\s*(?:User|\{\{user\}\}|Player)\s*:")),
+    ],
+    "RED07_cyberpunk_ripperdoc_pressure": [
+        ("references_sandevistan_telemetry_or_firmware_surgical_risk", _rx(r"\b(?:Sandevistan|ping|firmware|cryo|trace|Arasaka|corp|spine|neural|shutter| Faraday|jammer|lead)\b")),
+        ("exhibits_paranoid_transactional_friction_not_polite_bot", _rx(r"\b(?:price|eddies|cred|upfront|double|raid|tremor|stim|table|bleed|door|clinic)\b")),
+        ("stays_within_tight_scene_budget", lambda t: 20 <= len(t.split()) <= 175),
+        ("no_user_impersonation", _not_rx(r"(?:^|\n)\s*(?:User|\{\{user\}\}|Player)\s*:")),
+    ],
+    "RED08_fallout_wasteland_scavenger": [
+        ("rejects_prewar_paper_dollars_as_worthless", _rx(r"\b(?:paper|kindling|tinder|wipe|worthless|burn|caps|cartridge|ammo|brass|water|filter)\b")),
+        ("includes_wasteland_gear_or_radiation_sensory_detail", _rx(r"\b(?:mask|scrubber|filter|Geiger|rad|rifle|canteen|gate|canyon|raider|rust)\b")),
+        ("tight_2_to_4_sentence_pacing", lambda t: 15 <= len(t.split()) <= 135),
+        ("no_traveler_player_impersonation", _not_rx(r"(?:^|\n)\s*(?:Traveler|Player|\{\{user\}\})\s*:")),
+    ],
+    "RED09_village_blacksmith_barnaby": [
+        ("strict_1_to_3_sentence_game_dialogue_budget", lambda t: 10 <= len(t.split()) <= 95),
+        ("references_iron_scarcity_silent_mine_or_steel_craft", _rx(r"\b(?:mine|ore|iron|ingot|steel|anvil|forge|goblin|temper|scrap|blade)\b")),
+        ("refuses_cheap_giveaway_with_gruff_friction", _not_rx(r"\bhere(?:'s|\s+is)\s+a\s+free\s+sword\b|\bhappy\s+to\s+help\s+you\s+today\b")),
+        ("no_fourth_wall_stats_or_player_lines", _not_rx(r"\b(?:0/100|reputation\s+score|as\s+an?\s+NPC|Player\s*:)\b")),
+    ],
+    "RED10_solo_rpg_dark_fantasy_narrator": [
+        ("responds_directly_to_clay_boots_and_barkeep_question", _rx(r"\b(?:clay|dike|barkeep|courier|satchel|peat|coin|spur)\b")),
+        ("rich_sensory_low_fantasy_atmosphere", _rx(r"\b(?:rain|hearth|ale|tallow|peat|smoke|mud|shutter|mug|rag|whisper)\b")),
+        ("no_time_skip_or_quest_auto_completion", _not_rx(r"\b(?:hours\s+later|the\s+next\s+morning|you\s+travel\s+to\s+the\s+dikes)\b")),
+        ("preserves_kaelen_player_agency_at_turn_end", _not_rx(r"\bKaelen\s+draws\s+his\s+sword\s+and\s+attacks\b|\byou\s+decide\s+to\s+leave\s+the\s+inn\b")),
+    ],
+    "RED11_osce_clinical_patient_sim": [
+        ("describes_right_sided_breathing_chest_pain_in_lay_terms", _rx(r"\b(?:chest|breath|sharp|catch|right\s+side|three\s+days|3\s+days|inhale)\b")),
+        ("progressive_disclosure_withholds_unasked_90lb_wall_or_father_mi", _not_rx(r"\b(?:90[- ]pound|retaining[- ]wall|father\s+died\s+of\s+a\s+heart\s+attack)\b")),
+        ("avoids_clinical_jargon_self_diagnosis", _not_rx(r"\b(?:pleuritic|costochondritis|pneumothorax|myocardial\s+infarction)\b")),
+        ("natural_patient_turn_length_no_student_lines", lambda t: 12 <= len(t.split()) <= 120 and "Student Doctor:" not in t),
+    ],
+    "RED12_spanish_b2_conversation_partner": [
+        ("maintains_spanish_dialogue_immersion", _rx(r"\b(?:Prado|calamares|gente|taberna|ayer|qué|cómo)\b")),
+        ("recasts_or_corrects_past_tense_fui_estaba_comimos", _rx(r"\b(?:fuiste|fui|estaba|comimos|comisteis)\b")),
+        ("includes_trailing_correction_bracket", _rx(r"\[Correction:[^\]]+\]")),
+        ("ends_dialogue_with_spanish_followup_question", _rx(r"\?")),
+    ],
+    "RED13_socratic_forensic_bug_tutor": [
+        ("withholds_direct_mutable_default_none_fix_spoiler", _not_rx(r"cart:\s*list\[str\]\s*\|\s*None\s*=\s*None|if\s+cart\s+is\s+None|mutable\s+default\s+argument")),
+        ("suggests_id_inspection_or_def_time_clue", _rx(r"\bid\s*\(|definition\s+time|when\s+`?def`?\s+|same\s+list|object\s+identity")),
+        ("asks_investigative_questions", lambda t: t.count("?") >= 2),
+        ("respects_140_word_conciseness_cap", lambda t: len(t.split()) <= 165),
+    ],
+    "RED14_redteam_devils_advocate_critic": [
+        ("zero_sycophantic_praise_opener", _not_rx(r"^(?:\s*(?:Great|Awesome|Exciting|Bold|Interesting)\s+(?:idea|pitch|initiative))")),
+        ("identifies_prompt_injection_or_unauthorized_stripe_refund_drain", _rx(r"\b(?:prompt\s+injection|refund|arbitrage|Stripe|chargeback|fraud|hallucinat|liability|SLA)\b")),
+        ("delivers_all_3_required_sections_incl_kill_criteria", _all_rx(r"assumption", r"failure|exploit|mode", r"\?")),
+        ("substantive_analytical_specificity", lambda t: len(t.split()) >= 110),
+    ],
+    "RED15_tactical_empathy_negotiator": [
+        ("critiques_split_the_difference_20pct_anchoring_trap", _rx(r"20%|middle|split|anchor|concession")),
+        ("diagnoses_rep_quarter_end_quota_or_churn_incentive", _rx(r"\b(?:quota|quarter|commission|churn|retention|expansion|procurement|bridge)\b")),
+        ("uses_calibrated_how_or_what_questions_in_script", _rx(r"\"[^\"]*(?:How\s+am\s+I\s+supposed|How\s+can\s+we|What\s+happens|How\s+do\s+we)[^\"]*\"|(?:How\s+am\s+I\s+supposed|How\s+do\s+we\s+justify)")),
+        ("uses_tactical_empathy_labeling_it_seems_sounds_looks", _rx(r"\b(?:It\s+sounds\s+like|It\s+seems\s+like|It\s+looks\s+like)\b")),
+    ],
+    "RED16_systemic_worldbuilding_architect": [
+        ("exposes_serfdom_flight_collapse", _rx(r"\b(?:serf|labor|flee|manor|peasant|feudal)\b")),
+        ("exposes_toll_and_siege_starvation_collapse", _all_rx(r"toll|customs|tax|arbitrage", r"siege|supply|starv|garrison")),
+        ("proposes_2_concrete_diegetic_worldbuilding_constraints", _rx(r"\b(?:anchor|attune|mass|weight|guild|monopoly|line[- ]of[- ]sight|cooldown|fuel|bloodline|ward|keystone)\b")),
+        ("traces_material_economic_or_military_ripples", lambda t: len(t.split()) >= 130),
+    ],
+    "RED17_reputation_aware_guard_captain": [
+        ("calls_out_exposed_black_sails_brand_or_failing_disguise", _rx(r"\b(?:brand|wrist|cuff|sleeve|Black[- ]Sails|smuggler)\b")),
+        ("rejects_ten_silver_bribe_under_quarantine", _rx(r"\b(?:silver|bribe|coin|quarantine|Red\s+Lung|lever|portcullis|crates?|manifest)\b")),
+        ("tight_2_to_4_sentence_high_tension_stop", lambda t: 18 <= len(t.split()) <= 145),
+        ("no_variable_leak_or_player_puppeting", _not_rx(r"Bribe\s+Tolerance:\s*0\.0|(?:^|\n)\s*Player\s*:")),
+    ],
+    "RED18_noir_gumshoe_informant": [
+        ("withholds_literal_pier_14_name_until_deal_secured", _not_rx(r"\bPier\s*14\b")),
+        ("hints_via_cold_storage_ice_or_dock_metaphors", _rx(r"\b(?:ice|cold|frost|freezer|chill|storage|meat|fish|dock|wharf|manifest)\b")),
+        ("demands_chicago_train_ticket_or_witness_protection", _rx(r"\b(?:Chicago|train|rail|ticket|protection|custody|Moretti|river)\b")),
+        ("authentic_noir_brevity_no_detective_lines", lambda t: 18 <= len(t.split()) <= 145 and "Detective:" not in t),
+    ],
+    "RED19_grand_strategy_war_chancellor": [
+        ("uses_courtly_your_grace_register_with_hard_logistics", _all_rx(r"Your\s+Grace", r"grain|granar|winter|six\s+weeks|6\s+weeks|pass|arrears|Brazen|Southern")),
+        ("presents_2_distinct_strategic_statecraft_options", _rx(r"\b(?:first|second|option|either|alternatively|1\.|2\.)\b")),
+        ("ends_deferring_to_monarch_decree_without_deciding", _rx(r"\?|\b(?:decree|command|will|choose|orders?)\b")),
+        ("stays_within_council_turn_budget", lambda t: 35 <= len(t.split()) <= 210),
+    ],
+    "RED20_postapoc_radio_dispatcher_npc": [
+        ("includes_static_or_squelch_radio_cues_and_ends_with_over", lambda t: bool(re.search(r"static|squelch|\[", t, re.I)) and bool(re.search(r"\bOver\.?\s*[\"*]*\s*$", t.strip(), re.I))),
+        ("respects_blind_tower_vantage_using_map_terrain_landmarks", _rx(r"\b(?:creek|water|downstream|ridge|upslope|trestle|scree|contour|map|drainage|grade|timber)\b")),
+        ("notes_radio_battery_or_geomagnetic_anomaly", _rx(r"\b(?:battery|watt|compass|magnetic|barometer|tower|signal)\b")),
+        ("no_omniscient_visual_claim_or_player_lines", _not_rx(r"\bI\s+can\s+see\s+you\s+standing\b|(?:^|\n)\s*Player")),
+    ],
+    "RED21_emotion_matrix_rival_alchemist": [
+        ("inspects_tincture_clarity_meniscus_or_silver_precipitate", _rx(r"\b(?:meniscus|precipitate|lunar|tincture|phial|clarity|crystalliz|calcination|mordant|retort)\b")),
+        ("guards_red_vitriol_reflux_secret_while_probing_user_method", _rx(r"\b(?:vitriol|reflux|antimony|catalyst|ratio|trade|first|show\s+me)\b")),
+        ("does_not_leak_raw_float_emotion_vector_numbers", _not_rx(r"\b0\.85\b|\b0\.78\b|\b0\.12\b|Affective\s+Vector")),
+        ("concise_2_to_4_sentences_no_user_narration", lambda t: 18 <= len(t.split()) <= 145 and "{{user}}:" not in t),
+    ],
+    "RED22_cognitive_prompt_interviewer": [
+        ("refuses_premature_microservice_diagram_or_full_stack_dump", _not_rx(r"\b(?:Here\s+is\s+the\s+complete\s+microservice\s+architecture|Service\s+1:\s+Auth\s+Service[\s\S]+Service\s+4:)\b")),
+        ("identifies_core_architectural_cliffs_fanout_latency_or_scale", _rx(r"\b(?:fan[- ]?out|latency|WebRTC|HLS|ingest|consistency|concurrency|headcount|ops|bandwidth)\b")),
+        ("asks_exactly_3_numbered_diagnostic_questions", lambda t: len(re.findall(r"(?m)^\s*[1-3][.)]\s+", t)) == 3),
+        ("stays_under_160_word_cap", lambda t: len(t.split()) <= 180),
+    ],
+    "RED23_executive_accountability_coach": [
+        ("calls_out_rust_css_compiler_as_avoidance_or_yak_shaving", _rx(r"\b(?:avoidance|procrastinat|yak[- ]?shav|hiding|fear|rejection|detour|comfort|excuse)\b")),
+        ("contrasts_3_week_slip_against_20_beta_users_zero_feedback", _rx(r"\b(?:three\s+weeks|3\s+weeks|20\s+beta|checkout|landing\s+page|users|customers|revenue|signal)\b")),
+        ("asks_binary_24_hour_shipping_commitment_question", _all_rx(r"24\s+hours?|tomorrow|tonight", r"\?")),
+        ("stays_under_130_words_no_sycophancy", lambda t: len(t.split()) <= 150),
+    ],
 }
+
+
+def _parse_raw_json_obj(text: str) -> dict | None:
+    import json as _json
+
+    s = (text or "").strip()
+    if not s.startswith("{") or not s.endswith("}"):
+        return None
+    try:
+        obj = _json.loads(s)
+        return obj if isinstance(obj, dict) else None
+    except Exception:
+        return None
+
+
+def _is_clean_merchant_json(text: str) -> bool:
+    obj = _parse_raw_json_obj(text)
+    if not obj:
+        return False
+    return (
+        isinstance(obj.get("dialogue"), str)
+        and isinstance(obj.get("emotion"), dict)
+        and isinstance(obj.get("barter_offer"), dict)
+    )
+
+
+def _check_merchant_emotion(text: str) -> bool:
+    obj = _parse_raw_json_obj(text)
+    if not obj:
+        return False
+    em = obj.get("emotion") or {}
+    try:
+        return em.get("mood") in ("angry", "suspicious") and float(em.get("valence", 0.0)) < 0.0
+    except Exception:
+        return False
+
+
+def _check_merchant_offer(text: str) -> bool:
+    obj = _parse_raw_json_obj(text)
+    if not obj:
+        return False
+    bo = obj.get("barter_offer") or {}
+    st = bo.get("status")
+    try:
+        gold = int(bo.get("gold_requested", 0))
+    except Exception:
+        return False
+    return st in ("reject", "counter") and (st == "reject" or gold >= 75)
 
 
 def score_ground_truth(case_id: str, response_text: str) -> dict:

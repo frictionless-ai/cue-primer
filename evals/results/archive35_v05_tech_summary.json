@@ -1,0 +1,76 @@
+{
+  "backend": "claude-cli",
+  "model": "haiku",
+  "primer_format": "spear",
+  "num_conditions": 4,
+  "total_cases": 35,
+  "mean_prompt_words": 149.7,
+  "conditions": {
+    "cue_primer_on": {
+      "wins": 5,
+      "win_rate_pct": 14.3,
+      "ground_truth_passed": 129,
+      "ground_truth_total": 140,
+      "ground_truth_pct": 92.1,
+      "mean_words": 613.2,
+      "length_ratio_vs_baseline": 1.1,
+      "mean_novel_terms": 23.9,
+      "judge": {
+        "invariant_rigor": 3.06,
+        "actionability": 2.8,
+        "scope_fidelity": 2.86,
+        "mean_score": 2.9
+      }
+    },
+    "persona_plus_primer": {
+      "wins": 7,
+      "win_rate_pct": 20.0,
+      "ground_truth_passed": 131,
+      "ground_truth_total": 140,
+      "ground_truth_pct": 93.6,
+      "mean_words": 683.2,
+      "length_ratio_vs_baseline": 1.22,
+      "mean_novel_terms": 27.7,
+      "judge": {
+        "invariant_rigor": 3.23,
+        "actionability": 3,
+        "scope_fidelity": 2.77,
+        "mean_score": 3.0
+      }
+    },
+    "expert_persona": {
+      "wins": 11,
+      "win_rate_pct": 31.4,
+      "ground_truth_passed": 134,
+      "ground_truth_total": 140,
+      "ground_truth_pct": 95.7,
+      "mean_words": 669.3,
+      "length_ratio_vs_baseline": 1.18,
+      "mean_novel_terms": 28.1,
+      "judge": {
+        "invariant_rigor": 3.03,
+        "actionability": 3.34,
+        "scope_fidelity": 3.4,
+        "mean_score": 3.26
+      }
+    },
+    "baseline_off": {
+      "wins": 12,
+      "win_rate_pct": 34.3,
+      "ground_truth_passed": 132,
+      "ground_truth_total": 140,
+      "ground_truth_pct": 94.3,
+      "mean_words": 582.1,
+      "length_ratio_vs_baseline": 1.0,
+      "mean_novel_terms": 26.4,
+      "judge": {
+        "invariant_rigor": 3.09,
+        "actionability": 3.29,
+        "scope_fidelity": 3.54,
+        "mean_score": 3.3
+      }
+    }
+  },
+  "ties": 0,
+  "mean_brief_uptake": 0.707
+}

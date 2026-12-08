@@ -46,28 +46,38 @@ def _eval_one(
     conditions: tuple[str, ...] = CONDITIONS_4WAY,
 ) -> dict:
     eff_custom = item.get("custom_instructions") or custom_instructions
+    persona_prompt = item.get("persona_prompt")
+    bare_prompt = item.get("bare_prompt")
+    prime_target = persona_prompt or item["prompt"]
+
     primer_cfg = Config(**cue_cfg.to_dict())
     primer_cfg.cache_enabled = False
-    compiled_primer = prime_prompt(item["prompt"], config=primer_cfg, custom_instructions=eff_custom)
+    compiled_primer = prime_prompt(prime_target, config=primer_cfg, custom_instructions=eff_custom)
 
-    runs = {}
-    for cond in conditions:
-        run_cfg = Config(**cue_cfg.to_dict())
-        run_cfg.cache_enabled = False
-        runs[cond] = run_single_condition(
-            raw_prompt=item["prompt"],
-            invariants=(),
-            condition=cond,
-            target_model=target_model,
-            cue_cfg=run_cfg,
-            custom_instructions=eff_custom,
-            prebuilt_primer=compiled_primer if cond in {"cue_primer_on", "persona_plus_primer"} else None,
-        )
+    with ThreadPoolExecutor(max_workers=len(conditions)) as cond_pool:
+        cond_futs = {}
+        for cond in conditions:
+            run_cfg = Config(**cue_cfg.to_dict())
+            run_cfg.cache_enabled = False
+            cond_futs[cond] = cond_pool.submit(
+                run_single_condition,
+                raw_prompt=item["prompt"],
+                invariants=(),
+                condition=cond,
+                target_model=target_model,
+                cue_cfg=run_cfg,
+                custom_instructions=eff_custom,
+                prebuilt_primer=compiled_primer if cond in {"cue_primer_on", "persona_plus_primer"} else None,
+                persona_prompt=persona_prompt,
+                bare_prompt=bare_prompt,
+            )
+        runs = {cond: cond_futs[cond].result() for cond in conditions}
 
     responses = {c: runs[c].response_text for c in conditions}
     run_dicts = {c: asdict(runs[c]) for c in conditions}
+    ref_prompt_for_novel = persona_prompt or item["prompt"]
     for c in conditions:
-        run_dicts[c]["novel_terms"] = novel_term_count(runs[c].response_text, item["prompt"])
+        run_dicts[c]["novel_terms"] = novel_term_count(runs[c].response_text, ref_prompt_for_novel)
         gt = score_ground_truth(item["id"], runs[c].response_text)
         run_dicts[c]["ground_truth"] = gt
         run_dicts[c]["invariant_hits"] = gt["passed"]
@@ -81,14 +91,24 @@ def _eval_one(
         if c in run_dicts:
             run_dicts[c]["brief_uptake"] = round(brief_uptake(runs[c].response_text, on_cues), 3)
 
-    judge_res = judge_case_blind(item["id"], item["prompt"], responses, judge_model=judge_model)
+    judge_res = judge_case_blind(
+        item["id"],
+        ref_prompt_for_novel,
+        responses,
+        judge_model=judge_model,
+        is_persona_case=bool(persona_prompt),
+    )
     return {
         "id": item["id"],
+        "title": item.get("title", ""),
+        "cohort": item.get("cohort", "persona_reddit" if persona_prompt else "technical_dedup"),
         "source_platform": item["source_platform"],
-        "prompt_words": item["words"],
+        "reddit_url": item.get("reddit_url", ""),
+        "prompt_words": item.get("words") or len(ref_prompt_for_novel.split()),
         "custom_instructions": eff_custom or "",
         "conditions": list(conditions),
-        "prompt": item["prompt"],
+        "prompt": ref_prompt_for_novel,
+        "bare_prompt": bare_prompt or "",
         "runs": run_dicts,
         "judge": judge_res,
     }
@@ -141,6 +161,40 @@ def _build_summary(results: list[dict], cfg: Config, conditions: tuple[str, ...]
                 ),
             },
         }
+    cohorts: dict[str, dict] = {}
+    for cohort_key in ("persona_reddit", "technical_dedup"):
+        sub = [r for r in results if r.get("cohort") == cohort_key]
+        if not sub:
+            continue
+        c_stats: dict = {"cases": len(sub), "conditions": {}}
+        for cond in conditions:
+            j_sub = [r["judge"]["scores"][cond] for r in sub]
+            gt_p = sum(r["runs"][cond]["invariant_hits"] for r in sub)
+            gt_t = sum(r["runs"][cond]["invariant_total"] for r in sub)
+            wins_c = sum(1 for r in sub if r["judge"]["winner"] == cond)
+            c_stats["conditions"][cond] = {
+                "wins": wins_c,
+                "win_rate_pct": round(100.0 * wins_c / len(sub), 1),
+                "ground_truth_passed": gt_p,
+                "ground_truth_total": gt_t,
+                "ground_truth_pct": round(100.0 * gt_p / max(1, gt_t), 1),
+                "mean_words": round(statistics.mean(r["runs"][cond]["word_count"] for r in sub), 1),
+                "mean_novel_terms": round(statistics.mean(r["runs"][cond].get("novel_terms", 0) for r in sub), 1),
+                "judge": {
+                    "invariant_rigor": round(statistics.mean(s["invariant_rigor"] for s in j_sub), 2),
+                    "actionability": round(statistics.mean(s["actionability"] for s in j_sub), 2),
+                    "scope_fidelity": round(statistics.mean(s["scope_fidelity"] for s in j_sub), 2),
+                    "mean_score": round(
+                        statistics.mean(
+                            (s["invariant_rigor"] + s["actionability"] + s["scope_fidelity"]) / 3.0 for s in j_sub
+                        ),
+                        2,
+                    ),
+                },
+            }
+        cohorts[cohort_key] = c_stats
+    if cohorts:
+        out["by_cohort"] = cohorts
     return out
 
 

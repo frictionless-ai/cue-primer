@@ -95,7 +95,37 @@ def build_condition_prompt(
     cfg: Config | None = None,
     custom_instructions: str | None = None,
     prebuilt_primer: PrimeResult | None = None,
+    persona_prompt: str | None = None,
+    bare_prompt: str | None = None,
 ) -> tuple[str, PrimeResult | None]:
+    """Assemble the exact prompt sent for each of the 4 experimental conditions.
+
+    - For technical cases (`persona_prompt` is None):
+      * baseline_off        : raw_prompt verbatim
+      * expert_persona      : EXPERT_PERSONA_PREFIX + raw_prompt
+      * cue_primer_on       : <operational_primer> + raw_prompt
+      * persona_plus_primer : EXPERT_PERSONA_PREFIX + <operational_primer> + raw_prompt
+
+    - For Reddit Persona-Meta / Video-Game cases (`persona_prompt` and `bare_prompt` provided):
+      * baseline_off        : bare_prompt (minimal task/turn without Reddit persona meta or primer)
+      * expert_persona      : persona_prompt (the real Reddit tutorial/guide Persona System Prompt verbatim)
+      * cue_primer_on       : <operational_primer format="spear-persona"> + bare_prompt (semantic character decomposition standalone)
+      * persona_plus_primer : <operational_primer format="spear-persona"> + persona_prompt (Reddit persona meta + semantic primer combined)
+    """
+    if persona_prompt:
+        eff_bare = bare_prompt or raw_prompt
+        if condition == "baseline_off":
+            return eff_bare, None
+        if condition == "expert_persona":
+            return persona_prompt, None
+        if condition in {"cue_primer_on", "persona_plus_primer"}:
+            res = prebuilt_primer or prime_prompt(persona_prompt, config=cfg, custom_instructions=custom_instructions)
+            if res.injected_text:
+                target_body = persona_prompt if condition == "persona_plus_primer" else eff_bare
+                return f"{res.injected_text}\n\n{target_body}", res
+            return (persona_prompt if condition == "persona_plus_primer" else eff_bare), res
+        raise ValueError(f"Unknown condition: {condition}")
+
     if condition == "baseline_off":
         return raw_prompt, None
     if condition == "expert_persona":
@@ -136,6 +166,8 @@ def run_single_condition(
     cue_cfg: Config | None = None,
     custom_instructions: str | None = None,
     prebuilt_primer: PrimeResult | None = None,
+    persona_prompt: str | None = None,
+    bare_prompt: str | None = None,
 ) -> ConditionRun:
     prompt_sent, cue_res = build_condition_prompt(
         raw_prompt,
@@ -143,6 +175,8 @@ def run_single_condition(
         cfg=cue_cfg,
         custom_instructions=custom_instructions,
         prebuilt_primer=prebuilt_primer,
+        persona_prompt=persona_prompt,
+        bare_prompt=bare_prompt,
     )
     resp_text, model_ms = call_target_llm(prompt_sent, model=target_model)
     hits, total, rate, matched, missed, theater = score_deterministic(resp_text, invariants)

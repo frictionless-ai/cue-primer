@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cue-primer"
-version = "0.5.0"
+version = "0.6.0"
 description = "Dynamic opt-in skill (/cue-primer) for zero-persona operational methodology & downstream MLP feature priming."
 readme = "README.md"
 license = { text = "MIT" }

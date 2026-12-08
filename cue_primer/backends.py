@@ -245,6 +245,11 @@ def _call_claude_cli(
             header += f" | Workspace stack: {', '.join(stack)}"
         user_input = f"{header}\nRequest: {prompt.strip()}"
 
+    sys_prompt = (
+        tpl.build_system_prompt_with_examples(custom_instructions, archetype=archetype, prompt=prompt)
+        if "archetype" in tpl.build_system_prompt_with_examples.__code__.co_varnames
+        else tpl.build_system_prompt_with_examples(custom_instructions)
+    )
     cmd = [
         "claude",
         "-p",
@@ -255,7 +260,7 @@ def _call_claude_cli(
         "--disable-slash-commands",
         "--exclude-dynamic-system-prompt-sections",
         "--system-prompt",
-        tpl.build_system_prompt_with_examples(custom_instructions),
+        sys_prompt,
         "--strict-mcp-config",
         "--mcp-config",
         '{"mcpServers":{}}',

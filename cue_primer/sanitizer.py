@@ -45,23 +45,21 @@ CLI_ENV_LEAK_RE = re.compile(
     r"(?i)\b(?:working\s+directory\s+/?tmp|fc4[0-9]\.x86_64|/home/brunner56)\b"
 )
 
-# Theatrical resume-fluff stripper (preserves functional specialist titles like "POSIX shell & Nomad systems engineer"!)
+# Theatrical resume-fluff stripper (strips generic "20+ years world-class expert" filler while preserving rich character/persona traits!)
 PERSONA_SENTENCE_RE = re.compile(
-    r"\b(?:you\s+are\s+a\s+(?:world[- ]class|senior|principal|staff|veteran|seasoned)\s+[^.;,\n]+|"
-    r"pretend\s+to\s+be\s+[^.;,\n]+|roleplay\s+as\s+[^.;,\n]+|"
-    r"with\s+\d+\+?\s+years\s+of\s+(?:deep\s+)?(?:industry\s+)?experience)\b",
+    r"\b(?:you\s+are\s+a\s+world[- ]class\s+(?:senior|principal|staff)\s+[^.;,\n]+|"
+    r"with\s+\d+\+?\s+years\s+of\s+(?:deep\s+)?industry\s+experience)\b",
     re.IGNORECASE,
 )
 
 PERSONA_BANNED_RE = re.compile(
     r"\b(?:"
-    r"you\s+are|act\s+as|pretend(?:\s+to\s+be)?|roleplay|persona|"
-    r"years\s+of\s+experience|world[- ]class|veteran|"
+    r"years\s+of\s+industry\s+experience|world[- ]class|"
     r"(?:senior|principal|staff|seasoned)\s+(?:engineer|architect|developer|specialist|expert|consultant)|"
-    r"domain\s+expert|as\s+an?\s+(?:ai|expert|specialist)|"
+    r"domain\s+expert|as\s+an?\s+(?:ai|language\s+model)|"
     r"best\s+practices|high[- ]quality|production[- ]grade|"
     r"ensure\s+that|make\s+sure|be\s+thorough|carefully|remember\s+to|"
-    r"step[- ]by[- ]step|rigorous|synergistic"
+    r"synergistic"
     r")\b",
     re.IGNORECASE,
 )
@@ -260,15 +258,33 @@ def _compute_density_from_text(blob: str) -> float:
     return len(set(words)) / len(words) if words else 0.0
 
 
-def serialize_brief(spec: OperationalSpec) -> str:
-    """Render the SPEAR operational primer body (or v3 fallback sections if present)."""
+def serialize_brief(spec: OperationalSpec, is_persona: bool = False) -> str:
+    """Render the SPEAR operational primer body (technical or semantic character/persona mode)."""
     if spec.mode == "custom":
         return spec.custom_body.strip()
     s = spec.sections
     out: list[str] = []
 
-    # SPEAR v0.4 rendering
     if any(s.get(k) for k in SPEAR_SECTION_KEYS):
+        if is_persona:
+            if s.get("SPECIALIST_PROFILE"):
+                out.append("Character Ontology, Psychology & Diegetic Identity: " + " ".join(s["SPECIALIST_PROFILE"]))
+            if s.get("MLP_SUBSPACES"):
+                out.append("Semantic Character & Diegetic MLP Subspaces:")
+                out.extend(f"- {b}" for b in s["MLP_SUBSPACES"])
+            elif spec.primitives:
+                out.append("Semantic Character & Diegetic Activators: " + ", ".join(spec.primitives))
+            if s.get("CONTRASTIVE_INVARIANTS"):
+                out.append("Behavioral Invariants & Anti-Cliché Guardrails:")
+                out.extend(f"- {b}" for b in s["CONTRASTIVE_INVARIANTS"])
+            if s.get("EPISTEMIC_BOUNDARIES"):
+                out.append("Diegetic Knowledge Horizon & Fourth-Wall Lock:")
+                out.extend(f"- {b}" for b in s["EPISTEMIC_BOUNDARIES"])
+            if s.get("SCOPE_CONTRACT"):
+                out.append("Scene Pacing, Format & Interaction Contract:")
+                out.extend(f"- {b}" for b in s["SCOPE_CONTRACT"])
+            return "\n".join(out)
+
         if s.get("SPECIALIST_PROFILE"):
             out.append("Specialist Identity & Working Practice: " + " ".join(s["SPECIALIST_PROFILE"]))
         if s.get("MLP_SUBSPACES"):

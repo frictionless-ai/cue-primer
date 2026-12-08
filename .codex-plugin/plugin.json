@@ -1,6 +1,6 @@
 {
   "name": "cue-primer",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Dynamic opt-in skill (/cue-primer) that compiles zero-persona operational methodology & downstream MLP feature-activation primers tailored to your prompt, with an optional argument to customize how the primer is written.",
   "author": {
     "name": "frictionless-ai"

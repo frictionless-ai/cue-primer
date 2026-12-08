@@ -21,7 +21,22 @@ class PromptClassification:
     topology: str = "debug_ops"  # debug_ops | compare_curate | codebase_patch | math_algo_proof | research_strategy | writing_editing
 
 
+_PERSONA_META_PATTERN = re.compile(
+    r"(?m)(?:^\s*(?:you\s+are\s+(?:an?\s+|simulating\s+)?[A-Za-z][^\n]{4,90}|"
+    r"\[(?:SYSTEM|GLOBAL\s+SYSTEM|System\s+Instructions|Context\s*&\s*Setting|RPG\s+Engine|"
+    r"1947\s+Detective|Grand-Strategy|Survival-Horror|Affective\s+Matrix|Character\()|"
+    r"<SystemInstructions>|<system_instructions>|#\s*SYSTEM\s+ROLE)|"
+    r"\{\{char\}\}|\{\{user\}\}|<PatientPersona>|Ali:Chat|"
+    r"\b(?:non-player\s+character|npc\b|roleplay(?:ing)?|in[- ]character|break\s+character|"
+    r"dungeon\s+master|game\s+master|ttrpg|solo\s+rpg|barter_offer|interrogat(?:ed|ion)|"
+    r"sillytavern|standardized\s+patient|osce\b|socratic(?:\s+\w+){0,2}\s+(?:tutor|mentor|detective|interview)|"
+    r"conversation\s+partner|devil'?s\s+advocate|master\s+negotiator|worldbuilding\s+architect|"
+    r"execution\s+coach)\b)",
+    re.IGNORECASE,
+)
+
 TOPOLOGY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("persona_character", _PERSONA_META_PATTERN),
     (
         "compare_curate",
         re.compile(
@@ -77,6 +92,10 @@ TOPOLOGY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 TOPOLOGY_GUIDANCE: dict[str, str] = {
+    "persona_character": (
+        "Decompose the character/persona with maximum semantic density across psychology, lived trade/lore lexicon, "
+        "idiolect/prosody/physical tells, hidden drives/friction, diegetic epistemic limits, and strict player-agency/schema rules."
+    ),
     "debug_ops": (
         "Isolate the failing layer in strict causal order; provide discriminating diagnostic forks and minimal runnable fixes; "
         "include one decisive verification check only when diagnosing/configuring live systems."
@@ -105,6 +124,7 @@ TOPOLOGY_GUIDANCE: dict[str, str] = {
 
 
 ARCHETYPE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("character_persona_simulation", _PERSONA_META_PATTERN),
     (
         "diagnostics_systems",
         re.compile(
@@ -189,6 +209,12 @@ ARCHETYPE_METHODOLOGY_DEFAULTS: dict[str, str] = {
 
 
 def detect_topology(prompt: str, archetype: str = "general_technical") -> str:
+    if len(_PERSONA_META_PATTERN.findall(prompt)) >= 2 or re.search(
+        r"(?m)^\s*(?:you\s+are\s+|\[(?:SYSTEM|GLOBAL\s+SYSTEM|System\s+Instructions|Context\s*&\s*Setting|RPG\s+Engine|1947\s+Detective|Grand-Strategy|Survival-Horror|Affective\s+Matrix|Character\()|<SystemInstructions>|<system_instructions>|#\s*SYSTEM\s+ROLE)",
+        prompt,
+        re.IGNORECASE,
+    ):
+        return "persona_character"
     best_top = "debug_ops"
     best_hits = 0
     for name, pat in TOPOLOGY_PATTERNS:
@@ -209,6 +235,12 @@ def detect_topology(prompt: str, archetype: str = "general_technical") -> str:
 
 
 def detect_archetype(prompt: str) -> str:
+    if len(_PERSONA_META_PATTERN.findall(prompt)) >= 2 or re.search(
+        r"(?m)^\s*(?:you\s+are\s+|\[(?:SYSTEM|GLOBAL\s+SYSTEM|System\s+Instructions|Context\s*&\s*Setting|RPG\s+Engine|1947\s+Detective|Grand-Strategy|Survival-Horror|Affective\s+Matrix|Character\()|<SystemInstructions>|<system_instructions>|#\s*SYSTEM\s+ROLE)",
+        prompt,
+        re.IGNORECASE,
+    ):
+        return "character_persona_simulation"
     best_arch = "general_technical"
     best_hits = 0
     for name, pat in ARCHETYPE_PATTERNS:
@@ -256,6 +288,8 @@ def classify_prompt(
     max_cap = getattr(config, "max_tokens", 500)
     if custom_instructions:
         max_cap = max(max_cap, 560)
+    elif topology == "persona_character":
+        max_cap = max(max_cap, 520)
     elif topology in {"compare_curate", "writing_editing"}:
         max_cap = min(max_cap, 340)
 
@@ -263,7 +297,7 @@ def classify_prompt(
         tier, budget = "compact", min(260, max_cap)
     elif depth_pref == "standard":
         tier, budget = "standard", min(400, max_cap)
-    elif depth_pref == "deep" or custom_instructions:
+    elif depth_pref == "deep" or custom_instructions or topology == "persona_character":
         tier, budget = "deep", max_cap
     else:
         if complexity < 2.2 and wc < 18:

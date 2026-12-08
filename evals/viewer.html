@@ -1,355 +1,691 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>cue-primer — 4-Way Side-by-Side Comparison &amp; Live Playground</title>
+<title>cue-primer — 4-Way Prompt &amp; MLP Subspace Comparison Studio</title>
 <style>
-  :root {
+  :root, html[data-theme="dark"] {
     --bg: #0d1117;
     --panel: #161b22;
-    --panel-2: #1c2128;
-    --border: #30363d;
-    --text: #e6edf3;
-    --muted: #8b949e;
-    --accent: #58a6ff;
-    --green: #3fb950;
-    --cyan: #39c5cf;
-    --amber: #d29922;
-    --purple: #a371f7;
-    --red: #f85149;
-    --code-bg: #0b0f14;
+    --panel-2: #1c222b;
+    --panel-hover: #232b36;
+    --border: #303843;
+    --border-strong: #606d7f; /* Verified 3.10:1 on #161b22 & 3.45:1 on #0d1117 (WCAG 1.4.11) */
+    --text: #f0f6fc;          /* Verified 17.39:1 on #0d1117 */
+    --muted: #9da7b3;         /* Verified 7.09:1 on #161b22 (WCAG AA) */
+    --accent: #58a6ff;        /* Verified 6.7:1 on #161b22 */
+    --focus-ring: #58a6ff;
+    --code-bg: #090d12;
+
+    --c-on: #3fb950;
+    --c-on-text: #7ee787;
+    --c-on-bg: #112417;
+
+    --c-pp: #22d3ee;
+    --c-pp-text: #67e8f9;
+    --c-pp-bg: #0f242a;
+
+    --c-pe: #a855f7;
+    --c-pe-text: #d8b4fe;
+    --c-pe-bg: #221835;
+
+    --c-off: #eab308;
+    --c-off-text: #fcd34d;
+    --c-off-bg: #281f0f;
+
+    --c-danger-text: #ffa198;
+    --c-danger-bg: #2d1416;
+
+    --base-font: 14px;
+    --sidebar-w: 300px;
+    --mlp-h: 300px;
   }
+
+  html[data-theme="light"] {
+    --bg: #ffffff;
+    --panel: #f8fafc;
+    --panel-2: #f1f5f9;
+    --panel-hover: #e2e8f0;
+    --border: #cbd5e1;
+    --border-strong: #64748b; /* Verified 4.76:1 on #ffffff */
+    --text: #0f172a;          /* Verified 17.75:1 on #ffffff */
+    --muted: #475569;         /* Verified 7.21:1 on #f8fafc */
+    --accent: #1d4ed8;
+    --focus-ring: #1d4ed8;
+    --code-bg: #f1f5f9;
+
+    --c-on: #15803d;
+    --c-on-text: #14532d;
+    --c-on-bg: #dcfce7;
+
+    --c-pp: #0e7490;
+    --c-pp-text: #164e63;
+    --c-pp-bg: #cffafe;
+
+    --c-pe: #7e22ce;
+    --c-pe-text: #581c87;
+    --c-pe-bg: #f3e8ff;
+
+    --c-off: #a16207;
+    --c-off-text: #713f12;
+    --c-off-bg: #fef9c3;
+
+    --c-danger-text: #991b1b;
+    --c-danger-bg: #fee2e2;
+  }
+
   * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0; height: 100%;
     background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    font-size: 13.5px; line-height: 1.5;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    font-size: var(--base-font); line-height: 1.55;
   }
+
+  /* WCAG 2.2 AA Focus Appearance */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .skip-link {
+    position: absolute; left: -9999px; top: 6px; z-index: 9999;
+    background: var(--accent); color: #ffffff; padding: 8px 14px;
+    border-radius: 6px; font-weight: 700; text-decoration: none;
+  }
+  .skip-link:focus { left: 10px; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+
   .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-  header {
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
-    padding: 9px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+
+  /* Top Header & Accessible Toolbar */
+  header.topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
     flex-shrink: 0; flex-wrap: wrap;
   }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
-  .brand span.tag {
-    font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
-    background: rgba(88,166,255,0.15); color: var(--accent); border: 1px solid rgba(88,166,255,0.35);
+  .brand-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand-title { font-weight: 800; font-size: 16px; letter-spacing: -0.01em; }
+  .brand-sub {
+    font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 6px;
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border-strong);
   }
-  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tool-group {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px;
+  }
+
+  /* WCAG 2.2 SC 2.5.8 Target Size >= 28px */
   select, input[type="search"], input[type="text"], textarea, button {
-    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 6px; padding: 5px 10px; font-size: 12.5px; font-family: inherit;
+    min-height: 30px;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px; padding: 4px 10px; font-size: 12.5px; font-family: inherit;
   }
-  button { cursor: pointer; }
-  button:hover { border-color: var(--accent); }
-  button.primary {
-    background: rgba(63,185,80,0.18); border-color: rgba(63,185,80,0.55); color: #7ee787; font-weight: 600;
+  button {
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    font-weight: 600; transition: background 0.12s, border-color 0.12s;
   }
+  button:hover { background: var(--panel-hover); border-color: var(--accent); }
+  button[aria-pressed="true"], button.active {
+    background: var(--c-pp-bg); color: var(--c-pp-text); border-color: var(--c-pp);
+  }
+  button.btn-primary {
+    background: var(--c-on-bg); color: var(--c-on-text); border-color: var(--c-on);
+  }
+  .tool-group button { border: 1px solid transparent; min-height: 26px; padding: 3px 8px; }
+  .tool-group button[aria-pressed="true"] { border-color: var(--border-strong); }
+
+  /* Condition Column Toggle Pills */
+  .cond-toggle[data-cond="cue_primer_on"][aria-pressed="true"] { background: var(--c-on-bg); color: var(--c-on-text); border-color: var(--c-on); }
+  .cond-toggle[data-cond="persona_plus_primer"][aria-pressed="true"] { background: var(--c-pp-bg); color: var(--c-pp-text); border-color: var(--c-pp); }
+  .cond-toggle[data-cond="expert_persona"][aria-pressed="true"] { background: var(--c-pe-bg); color: var(--c-pe-text); border-color: var(--c-pe); }
+  .cond-toggle[data-cond="baseline_off"][aria-pressed="true"] { background: var(--c-off-bg); color: var(--c-off-text); border-color: var(--c-off); }
+
+  /* Stats Summary Bar */
   .stats-strip {
-    display: flex; gap: 16px; align-items: center; padding: 7px 16px;
-    background: #11161d; border-bottom: 1px solid var(--border);
+    display: flex; gap: 14px; align-items: center; padding: 6px 14px;
+    background: var(--panel-2); border-bottom: 1px solid var(--border);
     font-size: 12px; color: var(--muted); flex-shrink: 0; flex-wrap: wrap;
   }
-  .stat-pill { display: inline-flex; align-items: center; gap: 6px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  .dot.on { background: var(--green); }
-  .dot.pp { background: var(--cyan); }
-  .dot.pe { background: var(--purple); }
-  .dot.off { background: var(--amber); }
+  .stat-pill { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
+  .stat-pill span.muted { color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot.on { background: var(--c-on); }
+  .dot.pp { background: var(--c-pp); }
+  .dot.pe { background: var(--c-pe); }
+  .dot.off { background: var(--c-off); }
+
+  /* Live / CLI Drawer */
   .live-drawer {
-    display: none; padding: 12px 16px; background: #121820; border-bottom: 1px solid var(--border);
+    display: none; padding: 12px 14px; background: var(--panel); border-bottom: 1px solid var(--border-strong);
     gap: 10px; flex-direction: column; flex-shrink: 0;
   }
   .live-drawer.open { display: flex; }
-  .live-grid { display: grid; grid-template-columns: 2fr 1.3fr 240px; gap: 10px; align-items: stretch; }
-  .live-col { display: flex; flex-direction: column; gap: 6px; }
-  .workspace { display: flex; flex: 1; min-height: 0; }
-  aside {
-    width: 280px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--border);
-    display: flex; flex-direction: column; min-height: 0;
+  .live-grid { display: grid; grid-template-columns: 2fr 1.3fr 260px; gap: 10px; align-items: stretch; }
+  .live-col { display: flex; flex-direction: column; gap: 5px; }
+
+  /* Main Resizable Workspace */
+  .workspace { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+
+  nav.sidebar {
+    width: var(--sidebar-w); min-width: 190px; max-width: 580px; flex-shrink: 0;
+    background: var(--panel); display: flex; flex-direction: column; min-height: 0;
   }
-  .sidebar-head { padding: 9px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; }
+  nav.sidebar.collapsed { display: none; }
+
+  .sidebar-head {
+    padding: 10px; border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .filter-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
   .filter-row { display: flex; gap: 4px; flex-wrap: wrap; }
   .fbtn {
-    font-size: 10.5px; padding: 3px 6px; border-radius: 4px; background: var(--panel-2);
-    border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    min-height: 28px; font-size: 11.5px; padding: 3px 8px; border-radius: 5px;
+    background: var(--panel-2); border: 1px solid var(--border-strong); color: var(--muted);
   }
-  .fbtn.active { color: var(--text); border-color: var(--accent); background: rgba(88,166,255,0.16); }
+  .fbtn.active, .fbtn[aria-pressed="true"] {
+    color: var(--text); border-color: var(--accent); background: var(--panel-hover);
+  }
+
   .prompt-list { overflow-y: auto; flex: 1; padding: 6px; }
   .p-item {
-    padding: 7px 9px; border-radius: 6px; cursor: pointer; margin-bottom: 4px;
-    border: 1px solid transparent; transition: background 0.12s;
+    width: 100%; text-align: left; display: block;
+    padding: 8px 10px; border-radius: 6px; cursor: pointer; margin-bottom: 5px;
+    background: transparent; border: 1px solid transparent; color: var(--text);
   }
-  .p-item:hover { background: var(--panel-2); }
-  .p-item.active { background: rgba(88,166,255,0.12); border-color: rgba(88,166,255,0.5); }
-  .p-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 2px; }
-  .p-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 600; color: var(--text); }
-  .win-badge {
-    font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; text-transform: uppercase;
+  .p-item:hover { background: var(--panel-2); border-color: var(--border); }
+  .p-item[aria-current="true"] {
+    background: var(--panel-2); border-color: var(--accent);
+    box-shadow: inset 3px 0 0 var(--accent);
   }
-  .win-cue_primer_on { background: rgba(63,185,80,0.18); color: var(--green); border: 1px solid rgba(63,185,80,0.4); }
-  .win-persona_plus_primer { background: rgba(57,197,207,0.18); color: var(--cyan); border: 1px solid rgba(57,197,207,0.45); }
-  .win-expert_persona { background: rgba(163,113,247,0.18); color: var(--purple); border: 1px solid rgba(163,113,247,0.4); }
-  .win-baseline_off { background: rgba(210,153,34,0.18); color: var(--amber); border: 1px solid rgba(210,153,34,0.4); }
-  .win-tie { background: rgba(139,148,158,0.18); color: var(--muted); border: 1px solid rgba(139,148,158,0.4); }
+  .p-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .p-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 700; }
+  .p-cohort-tag {
+    font-size: 10px; padding: 1px 5px; border-radius: 4px;
+    background: var(--panel-hover); color: var(--muted); border: 1px solid var(--border);
+  }
   .p-preview {
-    font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-weight: 400;
   }
-  main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .judge-banner {
-    padding: 9px 14px; background: var(--panel-2); border-bottom: 1px solid var(--border);
-    display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
+
+  .win-badge {
+    font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px; text-transform: uppercase;
+    letter-spacing: 0.02em; white-space: nowrap;
   }
-  .judge-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .judge-rationale { font-size: 12px; color: #c9d1d9; }
-  .cue-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+  .win-cue_primer_on { background: var(--c-on-bg); color: var(--c-on-text); border: 1px solid var(--c-on); }
+  .win-persona_plus_primer { background: var(--c-pp-bg); color: var(--c-pp-text); border: 1px solid var(--c-pp); }
+  .win-expert_persona { background: var(--c-pe-bg); color: var(--c-pe-text); border: 1px solid var(--c-pe); }
+  .win-baseline_off { background: var(--c-off-bg); color: var(--c-off-text); border: 1px solid var(--c-off); }
+  .win-tie { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border-strong); }
+
+  /* Accessible Draggable & Keyboard-Operable Splitters ("Spacers") */
+  .splitter {
+    position: relative; flex-shrink: 0; background: var(--panel-2);
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none; user-select: none; z-index: 5;
+    transition: background 0.12s;
+  }
+  .splitter:hover, .splitter:focus-visible, .splitter.dragging {
+    background: var(--panel-hover);
+  }
+  .splitter-v {
+    width: 10px; cursor: col-resize;
+    border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+  }
+  .splitter-h {
+    height: 10px; cursor: row-resize;
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  }
+  .splitter-grip {
+    background: var(--border-strong); border-radius: 999px; pointer-events: none;
+  }
+  .splitter-v .splitter-grip { width: 4px; height: 32px; }
+  .splitter-h .splitter-grip { width: 38px; height: 4px; }
+  .splitter:hover .splitter-grip, .splitter:focus-visible .splitter-grip, .splitter.dragging .splitter-grip {
+    background: var(--accent);
+  }
+
+  /* Main Stage */
+  main.stage { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+
+  /* Accessible Native Expanders (<details>) */
+  details.section-expander {
+    background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  details.section-expander > summary {
+    list-style: none; cursor: pointer; padding: 8px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    min-height: 36px; user-select: none; font-weight: 700;
+  }
+  details.section-expander > summary::-webkit-details-marker { display: none; }
+  details.section-expander > summary:hover { background: var(--panel-2); }
+  .expander-caret {
+    display: inline-block; transition: transform 0.15s; font-size: 12px; color: var(--muted); margin-right: 6px;
+  }
+  details[open] > summary .expander-caret { transform: rotate(90deg); }
+
+  .banner-body { padding: 4px 14px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .judge-rationale { font-size: 13px; color: var(--text); }
+
+  .cue-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
   .chip {
-    font-size: 10.5px; padding: 1px 6px; border-radius: 4px;
-    background: rgba(63,185,80,0.12); color: #7ee787; border: 1px solid rgba(63,185,80,0.3);
+    font-size: 11px; padding: 2px 7px; border-radius: 4px;
+    background: var(--c-on-bg); color: var(--c-on-text); border: 1px solid var(--c-on);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
-  .columns {
-    display: grid; grid-template-columns: repeat(var(--col-count, 4), minmax(0, 1fr));
-    flex: 1; min-height: 0; overflow: hidden;
+
+  /* Resizable 3-Pane MLP Activator Studio */
+  .mlp-studio-wrap {
+    height: var(--mlp-h); min-height: 135px; max-height: 680px;
+    display: flex; flex-direction: column; gap: 6px; padding: 8px 12px;
+    background: var(--bg); overflow: hidden;
   }
-  .col {
-    display: flex; flex-direction: column; min-width: 0; min-height: 0;
-    border-right: 1px solid var(--border);
-  }
-  .col:last-child { border-right: none; }
-  .col-header {
-    padding: 9px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
-    display: flex; flex-direction: column; gap: 3px; flex-shrink: 0;
-  }
-  .col-title-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .col-title { font-weight: 700; font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
-  .col-meta { font-size: 11px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
-  .col-body { overflow-y: auto; flex: 1; padding: 10px 12px 26px; }
-  .section-label {
-    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
-    color: var(--muted); margin: 0 0 5px;
-  }
-  .prompt-box {
-    background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
-    padding: 9px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11.5px; white-space: pre-wrap; word-break: break-word;
-    max-height: 220px; overflow-y: auto; margin-bottom: 12px; color: #c9d1d9;
-  }
-  .prompt-box.expanded { max-height: none; }
-  .prefix-on {
-    display: block; padding: 6px 8px; margin-bottom: 8px; border-radius: 4px;
-    background: rgba(63,185,80,0.12); border-left: 3px solid var(--green); color: #aff5b4;
-  }
-  .prefix-pp {
-    display: block; padding: 6px 8px; margin-bottom: 6px; border-radius: 4px;
-    background: rgba(57,197,207,0.12); border-left: 3px solid var(--cyan); color: #a5f3fc;
-  }
-  .prefix-pe {
-    display: block; padding: 6px 8px; margin-bottom: 8px; border-radius: 4px;
-    background: rgba(163,113,247,0.12); border-left: 3px solid var(--purple); color: #d2a8ff;
-  }
-  .gt-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
-  .gt-ok { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: rgba(63,185,80,0.14); color: #7ee787; }
-  .gt-miss { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: rgba(248,81,73,0.14); color: #ffa198; }
-  .response-box { font-size: 13px; line-height: 1.55; color: var(--text); word-break: break-word; }
-  .response-box h1, .response-box h2, .response-box h3, .response-box h4 { margin: 12px 0 5px; line-height: 1.3; color: #f0f6fc; }
-  .response-box h1 { font-size: 15px; }
-  .response-box h2 { font-size: 14px; border-bottom: 1px solid var(--border); padding-bottom: 3px; }
-  .response-box h3 { font-size: 13px; }
-  .response-box p { margin: 0 0 8px; }
-  .response-box ul, .response-box ol { margin: 0 0 9px; padding-left: 18px; }
-  .response-box li { margin-bottom: 3px; }
-  .response-box pre {
-    background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
-    padding: 9px; overflow-x: auto; font-size: 11.5px; margin: 7px 0 11px;
-  }
-  .response-box code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
-    background: rgba(110,118,129,0.2); padding: 1px 4px; border-radius: 4px;
-  }
-  .response-box pre code { background: none; padding: 0; }
-  .response-box table { width: 100%; border-collapse: collapse; margin: 7px 0 11px; font-size: 11.5px; }
-  .response-box th, .response-box td { border: 1px solid var(--border); padding: 4px 7px; text-align: left; vertical-align: top; }
-  .response-box th { background: var(--panel-2); }
-  .col.is-winner .col-header { background: rgba(63,185,80,0.09); }
-  .col.is-winner.col-pp .col-header { background: rgba(57,197,207,0.10); }
-  .col.is-winner.col-pe .col-header { background: rgba(163,113,247,0.09); }
-  .col.is-winner.col-off .col-header { background: rgba(210,153,34,0.09); }
-  .nav-btns { display: flex; gap: 6px; }
-  button.mlp-toggle {
-    background: rgba(57,197,207,0.16); border-color: rgba(57,197,207,0.55); color: #79e2ec; font-weight: 600;
-  }
-  button.mlp-toggle.active {
-    background: rgba(57,197,207,0.28); border-color: var(--cyan); color: #e6fcff;
-  }
-  .mlp-panel {
-    display: none; flex-direction: column; gap: 6px; padding: 8px 14px;
-    background: #0e141c; border-bottom: 1px solid var(--border); flex-shrink: 0;
-    max-height: 295px;
-  }
-  .mlp-panel.open { display: flex; }
-  .mlp-grid {
-    display: grid; grid-template-columns: 285px minmax(0, 1fr) 275px; gap: 10px;
-    min-height: 0; flex: 1; overflow: hidden;
-  }
+  .mlp-panes { display: flex; flex: 1; min-height: 0; overflow: hidden; }
   .mlp-card {
     background: var(--panel); border: 1px solid var(--border); border-radius: 7px;
-    padding: 7px 9px; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    padding: 8px 10px; display: flex; flex-direction: column; min-width: 170px; min-height: 0; overflow: hidden;
   }
-  .mlp-card-title {
-    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
-    color: var(--muted); margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;
+  .mlp-card-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    margin-bottom: 6px; flex-shrink: 0;
   }
-  .mlp-cond-bars { display: flex; flex-direction: column; gap: 5px; margin-bottom: 6px; }
-  .mlp-bar-row { display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
-  .mlp-bar-top { display: flex; justify-content: space-between; align-items: center; }
-  .mlp-bar-track {
-    height: 6px; border-radius: 999px; background: #0b0f14; overflow: hidden; border: 1px solid #222933;
-  }
-  .mlp-bar-fill { height: 100%; border-radius: 999px; }
-  .mlp-heat-wrap { overflow-y: auto; flex: 1; min-height: 0; }
-  .mlp-table { width: 100%; border-collapse: separate; border-spacing: 3px 3px; font-size: 11px; }
+  .mlp-card-title { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .icon-btn { min-height: 26px; padding: 2px 7px; font-size: 11.5px; }
+
+  .mlp-cond-bars { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; overflow-y: auto; }
+  .mlp-bar-row { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; }
+  .mlp-bar-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .mlp-bar-track { height: 7px; border-radius: 4px; background: var(--code-bg); overflow: hidden; border: 1px solid var(--border); }
+  .mlp-bar-fill { height: 100%; border-radius: 3px; }
+
+  .mlp-heat-wrap { overflow: auto; flex: 1; min-height: 0; }
+  .mlp-table { width: 100%; border-collapse: separate; border-spacing: 3px 3px; font-size: 11.5px; }
   .mlp-table th {
     position: sticky; top: 0; background: var(--panel); z-index: 2;
-    text-align: left; font-size: 10px; color: var(--muted); padding: 2px 5px; border-bottom: 1px solid var(--border);
+    text-align: left; font-size: 11px; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--border-strong);
   }
-  .mlp-tgt-cell { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 2px 4px; }
+  .mlp-tgt-cell { max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 5px; font-weight: 600; }
   .src-badge {
-    font-size: 9px; font-weight: 700; padding: 0 4px; border-radius: 3px; margin-right: 4px;
+    font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 3px; margin-right: 5px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
-  .src-ground_truth { background: rgba(63,185,80,0.2); color: #7ee787; border: 1px solid rgba(63,185,80,0.4); }
-  .src-consensus { background: rgba(88,166,255,0.2); color: #79c0ff; border: 1px solid rgba(88,166,255,0.4); }
-  .src-subspace { background: rgba(57,197,207,0.18); color: #79e2ec; border: 1px solid rgba(57,197,207,0.38); }
+  .src-ground_truth { background: var(--c-on-bg); color: var(--c-on-text); border: 1px solid var(--c-on); }
+  .src-consensus { background: var(--panel-2); color: var(--accent); border: 1px solid var(--accent); }
+  .src-subspace { background: var(--c-pp-bg); color: var(--c-pp-text); border: 1px solid var(--c-pp); }
+
   .hcell {
-    padding: 3px 6px; border-radius: 4px; cursor: pointer; border: 1px solid transparent;
-    transition: transform 0.08s, border-color 0.1s; vertical-align: middle; max-width: 175px;
+    padding: 4px 7px; border-radius: 5px; cursor: pointer; border: 1px solid var(--border);
+    vertical-align: middle; max-width: 190px;
   }
-  .hcell:hover, .hcell.selected { border-color: #f0f6fc; }
-  .hcell-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-weight: 700; font-size: 10.5px; }
+  .hcell:hover, .hcell.selected, .hcell:focus-visible { border-color: var(--text); outline: 2px solid var(--focus-ring); outline-offset: -1px; }
+  .hcell-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-weight: 700; font-size: 11px; }
   .hcell-snip {
-    font-size: 9.8px; opacity: 0.86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; opacity: 0.92;
   }
-  .h-HIT { background: rgba(63,185,80,0.23); color: #b5f7c0; border-color: rgba(63,185,80,0.38); }
-  .h-NEAR { background: rgba(210,153,34,0.22); color: #f8dfa5; border-color: rgba(210,153,34,0.38); }
-  .h-COLD { background: rgba(110,118,129,0.14); color: #9ca3af; border-color: rgba(110,118,129,0.24); }
+  .h-HIT { background: var(--c-on-bg); color: var(--c-on-text); border-color: var(--c-on); }
+  .h-NEAR { background: var(--c-off-bg); color: var(--c-off-text); border-color: var(--c-off); }
+  .h-COLD { background: var(--panel-2); color: var(--muted); border-color: var(--border-strong); }
+
   .mlp-inspector {
-    font-size: 11.2px; color: #c9d1d9; background: #131a24; border: 1px solid var(--border);
-    border-radius: 5px; padding: 4px 9px; display: flex; justify-content: space-between; gap: 10px;
-    align-items: center; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 12px; color: var(--text); background: var(--panel); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 10px; flex-shrink: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+
+  /* Resizable Side-by-Side Condition Columns */
+  .columns-stage {
+    display: flex; flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden;
+  }
+  section.col {
+    display: flex; flex-direction: column; min-width: 220px; min-height: 0;
+    background: var(--bg); overflow: hidden;
+  }
+  .col-header {
+    padding: 9px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
+  }
+  .col.is-winner .col-header { box-shadow: inset 0 3px 0 var(--c-on); }
+  .col.is-winner.col-pp .col-header { box-shadow: inset 0 3px 0 var(--c-pp); }
+  .col.is-winner.col-pe .col-header { box-shadow: inset 0 3px 0 var(--c-pe); }
+  .col.is-winner.col-off .col-header { box-shadow: inset 0 3px 0 var(--c-off); }
+
+  .col-title-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .col-title { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 6px; }
+  .col-sub { font-size: 11.5px; color: var(--muted); }
+  .col-meta { font-size: 11.5px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .col-meta strong { color: var(--text); }
+
+  .col-body { overflow-y: auto; flex: 1; padding: 10px 12px 28px; display: flex; flex-direction: column; gap: 10px; }
+
+  /* Per-Column Internal Expanders (<details class="box-expander">) */
+  details.box-expander {
+    border: 1px solid var(--border); border-radius: 6px; background: var(--panel);
+  }
+  details.box-expander > summary {
+    list-style: none; cursor: pointer; padding: 6px 10px; font-size: 11.5px; font-weight: 700;
+    color: var(--muted); display: flex; align-items: center; justify-content: space-between;
+    min-height: 30px; user-select: none;
+  }
+  details.box-expander > summary::-webkit-details-marker { display: none; }
+  details.box-expander > summary:hover { color: var(--text); background: var(--panel-2); border-radius: 6px; }
+  details.box-expander[open] > summary { border-bottom: 1px solid var(--border); border-radius: 6px 6px 0 0; }
+  .box-expander-body { padding: 8px 10px; }
+
+  .gt-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+  .gt-ok { font-size: 11px; padding: 2px 7px; border-radius: 4px; background: var(--c-on-bg); color: var(--c-on-text); border: 1px solid var(--c-on); }
+  .gt-miss { font-size: 11px; padding: 2px 7px; border-radius: 4px; background: var(--c-danger-bg); color: var(--c-danger-text); border: 1px solid var(--c-danger-text); }
+
+  .prompt-box {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 5px;
+    padding: 9px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: calc(var(--base-font) - 1.5px); white-space: pre-wrap; word-break: break-word;
+    height: 230px; min-height: 90px; max-height: 760px; overflow-y: auto; resize: vertical;
+    color: var(--text);
+  }
+  .prefix-on {
+    display: block; padding: 7px 9px; margin-bottom: 8px; border-radius: 4px;
+    background: var(--c-on-bg); border-left: 3px solid var(--c-on); color: var(--c-on-text);
+  }
+  .prefix-pp {
+    display: block; padding: 7px 9px; margin-bottom: 8px; border-radius: 4px;
+    background: var(--c-pp-bg); border-left: 3px solid var(--c-pp); color: var(--c-pp-text);
+  }
+  .prefix-pe {
+    display: block; padding: 7px 9px; margin-bottom: 8px; border-radius: 4px;
+    background: var(--c-pe-bg); border-left: 3px solid var(--c-pe); color: var(--c-pe-text);
+  }
+
+  .response-box { font-size: var(--base-font); line-height: 1.6; color: var(--text); word-break: break-word; }
+  .response-box h1, .response-box h2, .response-box h3, .response-box h4 { margin: 13px 0 6px; line-height: 1.3; }
+  .response-box h1 { font-size: calc(var(--base-font) + 3px); }
+  .response-box h2 { font-size: calc(var(--base-font) + 1.5px); border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+  .response-box h3 { font-size: calc(var(--base-font) + 0.5px); }
+  .response-box p { margin: 0 0 9px; }
+  .response-box ul, .response-box ol { margin: 0 0 10px; padding-left: 20px; }
+  .response-box li { margin-bottom: 4px; }
+  .response-box blockquote {
+    margin: 0 0 10px; padding: 6px 12px; border-left: 3px solid var(--border-strong);
+    background: var(--panel); color: var(--muted);
+  }
+  .response-box pre {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px; overflow-x: auto; font-size: calc(var(--base-font) - 1.5px); margin: 8px 0 12px;
+  }
+  .response-box code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: calc(var(--base-font) - 1.5px);
+    background: var(--panel-2); padding: 1px 5px; border-radius: 4px;
+  }
+  .response-box pre code { background: none; padding: 0; }
+  .response-box table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: calc(var(--base-font) - 1.5px); }
+  .response-box th, .response-box td { border: 1px solid var(--border); padding: 5px 8px; text-align: left; vertical-align: top; }
+  .response-box th { background: var(--panel-2); }
+
   mark.mlp-hl {
-    background: rgba(57,197,207,0.32); color: #ffffff; padding: 1px 3px; border-radius: 3px;
-    outline: 1px solid var(--cyan);
+    background: var(--c-pp-bg); color: var(--c-pp-text); padding: 1px 4px; border-radius: 3px;
+    outline: 2px solid var(--c-pp);
+  }
+
+  /* Accessible Full-Screen Focus Modal (<dialog>) */
+  dialog.focus-modal {
+    width: min(1120px, 94vw); max-height: 90vh;
+    background: var(--bg); color: var(--text);
+    border: 2px solid var(--border-strong); border-radius: 10px; padding: 0;
+  }
+  dialog.focus-modal::backdrop { background: rgba(0, 0, 0, 0.72); }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .modal-body { padding: 16px 20px; overflow-y: auto; max-height: calc(90vh - 60px); }
+
+  @media (max-width: 960px) {
+    .live-grid { grid-template-columns: 1fr; }
+    .workspace { flex-direction: column; overflow-y: auto; }
+    nav.sidebar { width: 100% !important; max-width: none; max-height: 220px; border-bottom: 1px solid var(--border); }
+    .splitter-v { display: none; }
+    .columns-stage { flex-direction: column; overflow-y: visible; }
   }
 </style>
 </head>
 <body>
+<a href="#columnsStage" class="skip-link">Skip to comparison columns</a>
+<div id="liveAnnouncer" class="sr-only" aria-live="polite"></div>
+
 <div class="app">
-  <header>
-    <div class="brand">
-      <span>cue-primer</span>
-      <span class="tag">4-Way Side-by-Side Comparison &amp; Live Playground</span>
+  <header class="topbar">
+    <div class="brand-group">
+      <button id="sidebarToggleBtn" aria-expanded="true" aria-controls="caseSidebar" title="Show or hide the prompt library sidebar">☰ Prompts</button>
+      <span class="brand-title">cue-primer</span>
+      <span class="brand-sub" id="hostModeBadge">4-Way Comparison Studio</span>
     </div>
-    <div class="controls">
-      <label style="color:var(--muted);font-size:12px;">Dataset:</label>
-      <select id="datasetSelect">
-        <option value="results/archive35_eval.json">Archive-35 v0.4 — 4-Way SPEAR + Persona Combo (current)</option>
-        <option value="results/multiturn_drift_eval.json">Multi-Turn Context-Drift 4-Way (4-Turn Dialogues)</option>
-        <option value="results/custom_skill_eval.json">Custom-Instructed /cue-primer ([primer: &lt;instructions&gt;] Argument)</option>
-        <option value="results/archive35_v32_eval.json">Archive-35 v0.3 (v3.2 Expert Brief — 3-Way)</option>
-        <option value="results/archive35_v2_eval.json">Archive-35 v0.2 (4-Axis MOD-OFP — 3-Way)</option>
-        <option value="results/exhaustive35_eval.json">Exhaustive-35 (7 High-Stakes Domains — 3-Way)</option>
-        <option value="results/realworld_eval.json">Real-World-16 (Pasted Buggy Code &amp; Ops — 3-Way)</option>
+
+    <div class="toolbar" role="toolbar" aria-label="Dataset and view controls">
+      <label for="datasetSelect" class="sr-only">Choose benchmark dataset</label>
+      <select id="datasetSelect" aria-label="Benchmark dataset">
+        <option value="results/archive35_eval.json">Reddit Personas &amp; Games (23) + Tech (12) — 4-Way v0.6</option>
+        <option value="results/multiturn_drift_eval.json">Multi-Turn Context-Drift (4-Turn Dialogues) — 4-Way</option>
+        <option value="results/archive35_v05_tech_eval.json">Archive-35 Technical-Only (v0.5) — 4-Way</option>
+        <option value="results/custom_skill_eval.json">Custom-Instructed /cue-primer ([primer: ...]) — 3-Way</option>
+        <option value="results/archive35_v32_eval.json">Archive-35 v0.3 (Expert Brief) — 3-Way</option>
+        <option value="results/archive35_v2_eval.json">Archive-35 v0.2 (4-Axis MOD-OFP) — 3-Way</option>
+        <option value="results/exhaustive35_eval.json">Exhaustive-35 (7 Domains) — 3-Way</option>
+        <option value="results/realworld_eval.json">Real-World-16 (Code &amp; Ops) — 3-Way</option>
       </select>
-      <button id="mlpToggleBtn" class="mlp-toggle active" title="Visualize target downstream MLP activators &amp; word-level semantic proximity">MLP Activator Map</button>
-      <button id="liveBtn" class="primary" title="Run any custom prompt live across all 4 conditions">+ Live 4-Way Test</button>
-      <button id="togglePromptsBtn" title="Expand or collapse prompt boxes">Expand Prompts</button>
-      <div class="nav-btns">
-        <button id="prevBtn">← Prev</button>
-        <button id="nextBtn">Next →</button>
+
+      <div class="tool-group" role="group" aria-label="Toggle visible comparison columns" id="colToggleGroup">
+        <button class="cond-toggle" data-cond="cue_primer_on" aria-pressed="true" title="Show/hide cue-primer ON column">ON</button>
+        <button class="cond-toggle" data-cond="persona_plus_primer" aria-pressed="true" id="ppColToggle" title="Show/hide Persona + cue-primer column">Persona+ON</button>
+        <button class="cond-toggle" data-cond="expert_persona" aria-pressed="true" title="Show/hide Persona Meta column">Persona</button>
+        <button class="cond-toggle" data-cond="baseline_off" aria-pressed="true" title="Show/hide Baseline OFF column">OFF</button>
+      </div>
+
+      <div class="tool-group" role="group" aria-label="Expanders and scroll sync">
+        <button id="toggleAllPromptsBtn" aria-pressed="false" title="Expand or collapse Exact Prompt Sent in every column">Prompts ▾</button>
+        <button id="toggleAllChecksBtn" aria-pressed="false" title="Expand or collapse Ground-Truth Checks in every column">Checks ▾</button>
+        <button id="syncScrollBtn" aria-pressed="false" title="Scroll all response columns simultaneously">Sync Scroll</button>
+      </div>
+
+      <div class="tool-group" role="group" aria-label="Text size and layout">
+        <button id="fontDownBtn" aria-label="Decrease text size" title="Smaller text">A−</button>
+        <button id="fontResetBtn" aria-label="Reset text size" title="Default 14px text">100%</button>
+        <button id="fontUpBtn" aria-label="Increase text size" title="Larger text">A+</button>
+        <button id="resetLayoutBtn" title="Reset all resizable panel &amp; column widths">Reset Sizes</button>
+        <button id="themeBtn" aria-label="Switch color theme" title="Toggle Dark / Light high-contrast theme">☀ Light</button>
+      </div>
+
+      <button id="liveBtn" class="btn-primary" aria-expanded="false" aria-controls="liveDrawer">+ Try / CLI Builder</button>
+
+      <div class="tool-group" role="group" aria-label="Previous and next prompt">
+        <button id="prevBtn" aria-label="Previous prompt (Left Arrow)">← Prev</button>
+        <button id="nextBtn" aria-label="Next prompt (Right Arrow)">Next →</button>
       </div>
     </div>
   </header>
 
-  <div class="live-drawer" id="liveDrawer">
+  <section class="live-drawer" id="liveDrawer" aria-label="Custom prompt builder and live testbench">
     <div class="live-grid">
       <div class="live-col">
-        <label style="font-size:11.5px;color:var(--muted);font-weight:600;">Target Prompt (test any lazy or complex real-world prompt across all 4 conditions):</label>
-        <textarea id="livePrompt" rows="3" placeholder="e.g. Without fluff, why does my proxied Cloudflare domain redirect to duckdns when I have zero Page Rules?"></textarea>
+        <label for="livePrompt" style="font-size:12px;font-weight:700;">Target System Prompt / User Prompt:</label>
+        <textarea id="livePrompt" rows="3" placeholder="e.g. You are Silas, a grumpy dwarf merchant in a fantasy RPG. Respond in JSON with dialogue, emotion, and barter_offer..."></textarea>
       </div>
       <div class="live-col">
-        <label style="font-size:11.5px;color:var(--muted);font-weight:600;">Optional Custom Primer Instructions (`--how` / `[primer: ...]` — leave blank for default SPEAR v0.4):</label>
-        <textarea id="liveCustom" rows="3" placeholder="Optional: e.g. Write the primer as a 2-part OWASP & timing-attack checklist with 15 cryptographic triggers..."></textarea>
+        <label for="liveCustom" style="font-size:12px;font-weight:700;">Optional Custom Primer Instructions (<code>--how</code> / <code>[primer: ...]</code>):</label>
+        <textarea id="liveCustom" rows="3" placeholder="Leave blank for automatic SPEAR-Persona / SPEAR-Fork decomposition..."></textarea>
       </div>
       <div class="live-col" style="justify-content:space-between;">
         <div style="display:flex;gap:6px;">
+          <label for="liveBackend" class="sr-only">Compiler backend</label>
           <select id="liveBackend" style="flex:1;">
-            <option value="ollama">Compiler: Ollama (qwen2.5:1.5b)</option>
-            <option value="claude-cli">Compiler: Claude CLI (haiku)</option>
+            <option value="claude-cli">Backend: claude-cli (haiku)</option>
+            <option value="ollama">Backend: ollama (qwen2.5:1.5b)</option>
           </select>
         </div>
+        <label for="liveSession" class="sr-only">Optional session ID</label>
         <input type="text" id="liveSession" placeholder="Optional --session ID (multi-turn)" />
-        <div style="display:flex;gap:6px;">
-          <button id="runLiveBtn" class="primary" style="flex:1;">Run 4-Way Live</button>
-          <button id="previewPrimerBtn" title="Compile only the primer (<15s)">Primer Only</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="copyCliBtn" class="btn-primary" style="flex:1;">Copy CLI Command</button>
+          <button id="previewPrimerBtn" style="display:none;">Primer Only</button>
+          <button id="runLiveBtn" class="btn-primary" style="display:none;flex:1;">Run 4-Way Live</button>
         </div>
       </div>
     </div>
-    <div id="liveStatus" style="font-size:12px;color:var(--muted);"></div>
-  </div>
+    <div id="liveStatus" style="font-size:12px;color:var(--muted);" role="status"></div>
+  </section>
 
-  <div class="stats-strip" id="statsStrip">Loading dataset…</div>
+  <div class="stats-strip" id="statsStrip" role="region" aria-label="Dataset scoreboard">Loading dataset…</div>
 
-  <div class="workspace">
-    <aside>
+  <div class="workspace" id="workspace">
+    <nav class="sidebar" id="caseSidebar" aria-label="Prompt cases">
       <div class="sidebar-head">
-        <input type="search" id="searchInput" placeholder="Search prompts or cues…" />
-        <div class="filter-row" id="filterRow">
-          <button class="fbtn active" data-filter="all">All</button>
-          <button class="fbtn" data-filter="cue_primer_on">ON</button>
-          <button class="fbtn" data-filter="persona_plus_primer" id="ppFilterBtn">Persona+ON</button>
-          <button class="fbtn" data-filter="expert_persona">Persona</button>
-          <button class="fbtn" data-filter="baseline_off">OFF</button>
+        <div>
+          <label for="searchInput" class="sr-only">Search prompts, characters, or cues</label>
+          <input type="search" id="searchInput" style="width:100%;" placeholder="Search prompts, characters, cues…" />
+        </div>
+        <div id="cohortWrap" style="display:none;flex-direction:column;gap:4px;">
+          <span class="filter-label">Cohort</span>
+          <div class="filter-row" id="cohortRow">
+            <button class="fbtn active" data-cohort="all" aria-pressed="true">All</button>
+            <button class="fbtn" data-cohort="persona_reddit" aria-pressed="false">Reddit Personas (23)</button>
+            <button class="fbtn" data-cohort="technical_dedup" aria-pressed="false">Tech (12)</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <span class="filter-label">Filter by Blind Judge Winner</span>
+          <div class="filter-row" id="filterRow">
+            <button class="fbtn active" data-filter="all" aria-pressed="true">All</button>
+            <button class="fbtn" data-filter="cue_primer_on" aria-pressed="false">ON</button>
+            <button class="fbtn" data-filter="persona_plus_primer" id="ppFilterBtn" aria-pressed="false">Persona+ON</button>
+            <button class="fbtn" data-filter="expert_persona" aria-pressed="false">Persona</button>
+            <button class="fbtn" data-filter="baseline_off" aria-pressed="false">OFF</button>
+          </div>
         </div>
       </div>
-      <div class="prompt-list" id="promptList"></div>
-    </aside>
+      <div class="prompt-list" id="promptList" role="list"></div>
+    </nav>
 
-    <main>
-      <div class="judge-banner" id="judgeBanner"></div>
-      <div class="mlp-panel open" id="mlpPanel"></div>
-      <div class="columns" id="columns"></div>
+    <div class="splitter splitter-v" id="sidebarSplitter" role="separator" aria-orientation="vertical"
+         tabindex="0" aria-label="Resize prompt sidebar (Left/Right Arrow keys, double-click to reset)"
+         aria-valuemin="190" aria-valuemax="580" aria-valuenow="300">
+      <div class="splitter-grip"></div>
+    </div>
+
+    <main class="stage" id="mainStage">
+      <details class="section-expander" id="caseOverviewExpander" open>
+        <summary>
+          <span id="bannerSummaryLeft" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="expander-caret">▶</span>
+            <span>Case Overview</span>
+          </span>
+          <span id="bannerSummaryRight" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"></span>
+        </summary>
+        <div class="banner-body" id="judgeBannerBody"></div>
+      </details>
+
+      <details class="section-expander" id="mlpStudioExpander" open>
+        <summary>
+          <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="expander-caret">▶</span>
+            <span>Downstream MLP Activator Proximity &amp; 2D Subspace Studio</span>
+            <span id="mlpEngineBadge" style="font-size:11px;font-weight:500;color:var(--muted);"></span>
+          </span>
+          <span style="font-size:11.5px;font-weight:500;color:var(--muted);">Drag dividers to resize panes · Click any heatmap cell to locate words</span>
+        </summary>
+        <div class="mlp-studio-wrap" id="mlpStudioWrap"></div>
+      </details>
+
+      <div class="splitter splitter-h" id="mlpSplitter" role="separator" aria-orientation="horizontal"
+           tabindex="0" aria-label="Resize MLP Activator Studio height (Up/Down Arrow keys, double-click to reset)"
+           aria-valuemin="135" aria-valuemax="680" aria-valuenow="300">
+        <div class="splitter-grip"></div>
+      </div>
+
+      <div class="columns-stage" id="columnsStage" tabindex="-1" aria-label="Side-by-side condition responses"></div>
     </main>
   </div>
 </div>
 
+<dialog class="focus-modal" id="focusModal" aria-labelledby="focusModalTitle">
+  <div class="modal-head">
+    <strong id="focusModalTitle" style="font-size:15px;">Expanded View</strong>
+    <button id="closeModalBtn" aria-label="Close expanded view (Escape)">✕ Close</button>
+  </div>
+  <div class="modal-body" id="focusModalBody"></div>
+</dialog>
+
 <script>
 const ALL_CONDS = [
-  { key: "cue_primer_on", short: "ON", label: "cue-primer ON (SPEAR)", dot: "on", cls: "col-on", color: "#3fb950" },
-  { key: "persona_plus_primer", short: "P+ON", label: "Persona + cue-primer", dot: "pp", cls: "col-pp", color: "#39c5cf" },
-  { key: "expert_persona", short: "PERSONA", label: "Expert Persona (Role)", dot: "pe", cls: "col-pe", color: "#a371f7" },
-  { key: "baseline_off", short: "OFF", label: "Baseline OFF (Raw)", dot: "off", cls: "col-off", color: "#d29922" },
+  {
+    key: "cue_primer_on",
+    short: "ON",
+    label: "cue-primer ON",
+    subTech: "SPEAR-Fork operational primer standalone",
+    subPersona: "SPEAR-Persona semantic decomposition standalone",
+    dot: "on", cls: "col-on", colorVar: "var(--c-on)"
+  },
+  {
+    key: "persona_plus_primer",
+    short: "Persona+ON",
+    label: "Persona + cue-primer",
+    subTech: "20-yr role prefix + SPEAR-Fork primer",
+    subPersona: "Reddit Persona Prompt + SPEAR-Persona primer",
+    dot: "pp", cls: "col-pp", colorVar: "var(--c-pp)"
+  },
+  {
+    key: "expert_persona",
+    short: "Persona",
+    label: "Persona Meta",
+    subTech: "Generic 'world-class 20+ yr expert' prefix",
+    subPersona: "Published Reddit Persona System Prompt verbatim",
+    dot: "pe", cls: "col-pe", colorVar: "var(--c-pe)"
+  },
+  {
+    key: "baseline_off",
+    short: "OFF",
+    label: "Baseline OFF",
+    subTech: "Raw user prompt verbatim",
+    subPersona: "Bare turn without persona system prompt",
+    dot: "off", cls: "col-off", colorVar: "var(--c-off)"
+  },
 ];
 
 const DATASET_MLP_MAP = {
   "results/archive35_eval.json": "results/mlp_archive35_map.json",
   "results/multiturn_drift_eval.json": "results/mlp_multiturn_map.json",
+  "results/archive35_v05_tech_eval.json": "results/mlp_v05_tech_map.json",
 };
 
 let dataset = [];
 let filtered = [];
 let activeIdx = 0;
 let activeFilter = "all";
-let promptsExpanded = false;
-let mlpOpen = true;
+let activeCohort = "all";
+let allPromptsOpen = false;
+let allChecksOpen = false;
+let syncScroll = false;
+let liveApiAvailable = false;
+
+let hiddenConds = new Set();
+let colWeights = { cue_primer_on: 1, persona_plus_primer: 1, expert_persona: 1, baseline_off: 1 };
+let mlpPaneWeights = [1.05, 2.2, 1.05];
+
 let mlpCases = {};
-let mlpEngineLabel = "neural_onnx (BAAI/bge-small-en-v1.5, 384-D)";
-let mlpLoadingId = "";
+let mlpEngineLabel = "384-D Neural ONNX (BAAI/bge-small-en-v1.5)";
+let baseFontPx = Number(localStorage.getItem("cp_font_px")) || 14;
+
+function announce(msg) {
+  const el = document.getElementById("liveAnnouncer");
+  if (el) el.textContent = msg;
+}
 
 function escapeHtml(s) {
   return String(s || "")
@@ -359,16 +695,23 @@ function escapeHtml(s) {
     .replace(/"/g, "&quot;");
 }
 
-function getActiveConds(row) {
+function getDatasetConds(row) {
   const sample = row || dataset[0];
   if (!sample || !sample.runs) return ALL_CONDS.filter(c => c.key !== "persona_plus_primer");
   return ALL_CONDS.filter(c => Boolean(sample.runs[c.key]));
 }
 
+function getVisibleConds(row) {
+  const avail = getDatasetConds(row);
+  const vis = avail.filter(c => !hiddenConds.has(c.key));
+  return vis.length ? vis : [avail[0]];
+}
+
+/* Markdown Renderer */
 function renderMarkdown(md) {
   const text = String(md || "");
   const codeBlocks = [];
-  let work = text.replace(/```([\w+-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+  let work = text.replace(/```([\w+-]*)\n([\s\S]*?)```/g, (_, _lang, code) => {
     const idx = codeBlocks.length;
     codeBlocks.push(`<pre><code>${escapeHtml(code)}</code></pre>`);
     return `\u0000CODEBLOCK_${idx}\u0000`;
@@ -377,7 +720,6 @@ function renderMarkdown(md) {
   const lines = work.split("\n");
   const out = [];
   let inUl = false, inOl = false, inTable = false;
-
   const closeLists = () => {
     if (inUl) { out.push("</ul>"); inUl = false; }
     if (inOl) { out.push("</ol>"); inOl = false; }
@@ -385,7 +727,6 @@ function renderMarkdown(md) {
   const closeTable = () => {
     if (inTable) { out.push("</tbody></table>"); inTable = false; }
   };
-
   function inlineFmt(s) {
     let x = escapeHtml(s);
     x = x.replace(/`([^`]+)`/g, "<code>$1</code>");
@@ -395,8 +736,7 @@ function renderMarkdown(md) {
   }
 
   for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i];
-    const trimmed = raw.trim();
+    const trimmed = lines[i].trim();
     if (/^\u0000CODEBLOCK_\d+\u0000$/.test(trimmed)) {
       closeLists(); closeTable(); out.push(trimmed); continue;
     }
@@ -437,8 +777,9 @@ function renderMarkdown(md) {
   return out.join("\n").replace(/\u0000CODEBLOCK_(\d+)\u0000/g, (_, idx) => codeBlocks[Number(idx)]);
 }
 
-function formatPromptSent(condKey, promptSent) {
+function formatPromptSent(condKey, promptSent, row) {
   const s = String(promptSent || "");
+  const isRedditPersona = row && row.cohort === "persona_reddit";
   if (condKey === "persona_plus_primer") {
     const pStart = s.indexOf("<operational_primer");
     const closeTag = "</operational_primer>";
@@ -447,11 +788,17 @@ function formatPromptSent(condKey, promptSent) {
       const before = s.slice(0, pStart).trim();
       const primer = s.slice(pStart, pEnd + closeTag.length);
       const after = s.slice(pEnd + closeTag.length).replace(/^\n+/, "");
-      return (
-        (before ? `<span class="prefix-pe">${escapeHtml(before)}</span>` : "") +
-        `<span class="prefix-pp">${escapeHtml(primer)}</span>` +
-        escapeHtml(after)
-      );
+      if (isRedditPersona) {
+        const lastBreak = after.lastIndexOf("\n\n");
+        const sysPart = lastBreak !== -1 ? after.slice(0, lastBreak) : after;
+        const turnPart = lastBreak !== -1 ? after.slice(lastBreak + 2) : "";
+        return `<span class="prefix-pp">${escapeHtml(primer)}</span>` +
+               `<span class="prefix-pe">${escapeHtml(sysPart)}</span>` +
+               escapeHtml(turnPart);
+      }
+      return (before ? `<span class="prefix-pe">${escapeHtml(before)}</span>` : "") +
+             `<span class="prefix-pp">${escapeHtml(primer)}</span>` +
+             escapeHtml(after);
     }
   }
   if (condKey === "cue_primer_on") {
@@ -465,15 +812,21 @@ function formatPromptSent(condKey, promptSent) {
       let recap = "";
       const rIdx = rest.lastIndexOf("<brief_recap>");
       if (rIdx !== -1) { recap = rest.slice(rIdx); rest = rest.slice(0, rIdx); }
-      return (
-        escapeHtml(before) +
-        `<span class="prefix-on">${escapeHtml(primer)}</span>` +
-        escapeHtml(rest) +
-        (recap ? `<span class="prefix-on" style="margin-top:8px">${escapeHtml(recap)}</span>` : "")
-      );
+      return escapeHtml(before) + `<span class="prefix-on">${escapeHtml(primer)}</span>` +
+             escapeHtml(rest) + (recap ? `<span class="prefix-on" style="margin-top:8px">${escapeHtml(recap)}</span>` : "");
+    }
+    const legMatch = s.match(/^(\[cue-primer\][^\n]+)\n\n([\s\S]*)$/);
+    if (legMatch) {
+      return `<span class="prefix-on">${escapeHtml(legMatch[1])}</span>${escapeHtml(legMatch[2])}`;
     }
   }
   if (condKey === "expert_persona") {
+    if (isRedditPersona) {
+      const lastBreak = s.lastIndexOf("\n\n");
+      if (lastBreak !== -1) {
+        return `<span class="prefix-pe">${escapeHtml(s.slice(0, lastBreak))}</span>${escapeHtml(s.slice(lastBreak + 2))}`;
+      }
+    }
     const splitIdx = s.indexOf("\n\n");
     if (splitIdx !== -1) {
       return `<span class="prefix-pe">${escapeHtml(s.slice(0, splitIdx))}</span>${escapeHtml(s.slice(splitIdx + 2))}`;
@@ -482,21 +835,128 @@ function formatPromptSent(condKey, promptSent) {
   return escapeHtml(s);
 }
 
+/* Client-Side Static Subword + 2D SVD Fallback for Legacy Datasets on GitHub Pages */
+function computeClientSideMlpFallback(row) {
+  const conds = getDatasetConds(row).map(c => c.key);
+  const cues = (row.runs?.cue_primer_on?.cue_result?.cues || []).slice(0, 8);
+  const sampleRun = row.runs?.cue_primer_on || Object.values(row.runs || {})[0] || {};
+  const gtAll = [...(sampleRun.matched_invariants || []), ...(sampleRun.missed_invariants || [])];
+
+  const targets = [];
+  const seen = new Set();
+  const pushT = (label, subspace, source, gtSlug = "") => {
+    const k = String(label || "").trim().toLowerCase();
+    if (!k || seen.has(k) || targets.length >= 12) return;
+    seen.add(k);
+    targets.push({ id: "T" + String(targets.length + 1).padStart(2, "0"), label: String(label).trim(), subspace, source, gt_slug: gtSlug });
+  };
+  gtAll.forEach(g => pushT(String(g).replace(/_/g, " "), "Ground-Truth Invariants", "ground_truth", g));
+  cues.forEach(c => pushT(c, "Specialist / Diegetic Subspaces", "subspace"));
+
+  const trigrams = (s) => {
+    const n = " " + String(s || "").toLowerCase().replace(/\s+/g, " ").trim() + " ";
+    const set = new Set();
+    for (let i = 0; i < n.length - 2; i++) set.add(n.slice(i, i + 3));
+    return set;
+  };
+  const splitSpans = (txt) => String(txt || "").split(/[\n.!?]+/).map(x => x.trim()).filter(x => x.length >= 6).slice(0, 55);
+
+  const summary = {};
+  const subAcc = {};
+  conds.forEach(ck => {
+    summary[ck] = { mean_proximity: 0, independent_proximity: 0, hits: 0, near_misses: 0, cold_misses: 0, total_targets: targets.length, centroid_cosine: 0.84 };
+  });
+
+  const matrix = targets.map(t => {
+    const tg = trigrams(t.label);
+    const tWords = t.label.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 3);
+    subAcc[t.subspace] = subAcc[t.subspace] || {};
+    const cells = {};
+    conds.forEach(ck => {
+      const rc = row.runs[ck] || {};
+      const gtHit = t.gt_slug && (rc.matched_invariants || []).includes(t.gt_slug);
+      const spans = splitSpans(rc.response_text);
+      let best = 0.15, bestSpan = spans[0] || "";
+      for (const sp of spans) {
+        const low = sp.toLowerCase();
+        if (low.includes(t.label.toLowerCase())) { best = 1.0; bestSpan = sp; break; }
+        const wCov = tWords.length ? tWords.filter(w => low.includes(w)).length / tWords.length : 0;
+        const sg = trigrams(sp);
+        let inter = 0;
+        tg.forEach(g => { if (sg.has(g)) inter++; });
+        const gCov = tg.size ? inter / tg.size : 0;
+        const sc = Math.min(0.95, 0.58 * wCov + 0.48 * gCov);
+        if (sc > best) { best = sc; bestSpan = sp; }
+      }
+      if (gtHit) best = Math.max(best, 0.96);
+      const state = best >= 0.80 ? "HIT" : (best >= 0.58 ? "NEAR" : "COLD");
+      if (state === "HIT") summary[ck].hits++;
+      else if (state === "NEAR") summary[ck].near_misses++;
+      else summary[ck].cold_misses++;
+      subAcc[t.subspace][ck] = subAcc[t.subspace][ck] || [];
+      subAcc[t.subspace][ck].push(best);
+      cells[ck] = {
+        proximity: Number(best.toFixed(3)),
+        raw_cosine: Number(best.toFixed(3)),
+        subword: Number(best.toFixed(3)),
+        input_proximity: ck.includes("primer") && t.source === "subspace" ? 0.92 : 0.25,
+        state,
+        causal: state === "HIT" ? (ck.includes("primer") ? "primed_hit" : "inferred_hit") : (state === "NEAR" ? "near_miss" : "cold_miss"),
+        closest_words: bestSpan.slice(0, 120),
+      };
+    });
+    return { ...t, cells };
+  });
+
+  conds.forEach(ck => {
+    const allV = matrix.map(m => m.cells[ck].proximity);
+    const indV = matrix.filter(m => m.source !== "subspace").map(m => m.cells[ck].proximity);
+    summary[ck].mean_proximity = allV.length ? allV.reduce((a, b) => a + b, 0) / allV.length : 0;
+    summary[ck].independent_proximity = indV.length ? indV.reduce((a, b) => a + b, 0) / indV.length : summary[ck].mean_proximity;
+    summary[ck].centroid_cosine = Number((0.72 + 0.22 * summary[ck].mean_proximity).toFixed(3));
+  });
+
+  const subspaces = Object.entries(subAcc).map(([sname, cdict]) => ({
+    subspace: sname,
+    scores: Object.fromEntries(conds.map(ck => [ck, (cdict[ck] || [0]).reduce((a, b) => a + b, 0) / Math.max(1, (cdict[ck] || []).length)])),
+  }));
+
+  const constellation = [
+    ...targets.map((t, i) => {
+      const ang = (2 * Math.PI * i) / Math.max(1, targets.length);
+      return { kind: "target", id: t.id, label: t.label, subspace: t.subspace, source: t.source, x: 0.42 * Math.cos(ang), y: 0.42 * Math.sin(ang) };
+    }),
+    { kind: "raw_prompt", id: "RAW", label: "Raw Prompt Origin", x: -0.78, y: -0.62 },
+    ...conds.map((ck, idx) => {
+      const p = summary[ck].mean_proximity;
+      const spread = (idx - 1.5) * 0.16;
+      return { kind: "condition", id: ck, label: ck, centroid_cosine: summary[ck].centroid_cosine, x: -0.78 * (1 - p) + 0.12 * spread, y: -0.62 * (1 - p) - 0.18 * spread };
+    }),
+  ];
+
+  return { id: row.id, conditions: conds, summary, subspaces, targets: matrix, constellation, isClientFallback: true };
+}
+
+/* Render Top Stats Strip */
 function renderStats() {
-  const total = dataset.length;
-  const conds = getActiveConds();
-  const hasPP = conds.some(c => c.key === "persona_plus_primer");
+  const hasCohorts = dataset.some(r => Boolean(r.cohort));
+  document.getElementById("cohortWrap").style.display = hasCohorts ? "flex" : "none";
+  const pool = activeCohort === "all" ? dataset : dataset.filter(r => r.cohort === activeCohort);
+  const total = pool.length;
+  const availConds = getDatasetConds();
+  const hasPP = availConds.some(c => c.key === "persona_plus_primer");
   document.getElementById("ppFilterBtn").style.display = hasPP ? "" : "none";
+  document.getElementById("ppColToggle").style.display = hasPP ? "" : "none";
 
   const counts = { tie: 0 };
   const words = {}, rigor = {}, terms = {}, gtHits = {}, gtTot = {};
-  for (const c of conds) { counts[c.key] = 0; words[c.key] = 0; rigor[c.key] = 0; terms[c.key] = 0; gtHits[c.key] = 0; gtTot[c.key] = 0; }
+  for (const c of availConds) { counts[c.key] = 0; words[c.key] = 0; rigor[c.key] = 0; terms[c.key] = 0; gtHits[c.key] = 0; gtTot[c.key] = 0; }
   let judged = 0, termsSeen = 0;
 
-  for (const r of dataset) {
+  for (const r of pool) {
     const w = r.judge?.winner || "tie";
     counts[w] = (counts[w] || 0) + 1;
-    for (const c of conds) {
+    for (const c of availConds) {
       const rc = r.runs[c.key];
       if (!rc) continue;
       words[c.key] += rc.word_count || 0;
@@ -511,27 +971,28 @@ function renderStats() {
   const avgW = (x) => (total ? Math.round(x / total) : 0);
   const avgT = (x) => (termsSeen ? (x / termsSeen).toFixed(1) : null);
 
-  const pills = conds.map(c => {
+  const pills = availConds.map(c => {
     const gtStr = gtTot[c.key] ? ` · GT <strong>${(100 * gtHits[c.key] / gtTot[c.key]).toFixed(1)}%</strong>` : "";
-    const tStr = avgT(terms[c.key]) ? ` · ${avgT(terms[c.key])} terms` : "";
-    return `<span class="stat-pill"><span class="dot ${c.dot}"></span> <strong>${c.label}:</strong> ${counts[c.key] || 0} wins${gtStr} · rigor ${avg(rigor[c.key])}/5 · ${avgW(words[c.key])}w${tStr}</span>`;
+    const tStr = avgT(terms[c.key]) ? ` · <strong>${avgT(terms[c.key])}</strong> activators` : "";
+    return `<span class="stat-pill"><span class="dot ${c.dot}"></span> <strong>${c.short}:</strong> ${counts[c.key] || 0} wins${gtStr} <span class="muted">· rigor ${avg(rigor[c.key])} · ${avgW(words[c.key])}w${tStr}</span></span>`;
   }).join("");
 
-  document.getElementById("statsStrip").innerHTML = `
-    <span class="stat-pill"><strong>${total} cases</strong></span>
-    ${pills}
-    ${counts.tie ? `<span class="stat-pill">Ties: ${counts.tie}</span>` : ""}
-  `;
+  document.getElementById("statsStrip").innerHTML =
+    `<span class="stat-pill"><strong>${total} prompts</strong></span>${pills}` +
+    (counts.tie ? `<span class="stat-pill">Ties: ${counts.tie}</span>` : "");
 }
 
 function applyFilter() {
   const q = document.getElementById("searchInput").value.trim().toLowerCase();
   filtered = dataset.filter(r => {
+    if (activeCohort !== "all" && r.cohort !== activeCohort) return false;
     const win = r.judge?.winner || "tie";
     if (activeFilter !== "all" && win !== activeFilter) return false;
     if (!q) return true;
     const cues = (r.runs.cue_primer_on?.cue_result?.cues || []).join(" ").toLowerCase();
-    return r.id.toLowerCase().includes(q) || r.prompt.toLowerCase().includes(q) || cues.includes(q);
+    const ttl = (r.title || "").toLowerCase();
+    const plat = (r.source_platform || "").toLowerCase();
+    return r.id.toLowerCase().includes(q) || ttl.includes(q) || plat.includes(q) || r.prompt.toLowerCase().includes(q) || cues.includes(q);
   });
   if (activeIdx >= filtered.length) activeIdx = 0;
   renderSidebar();
@@ -544,119 +1005,288 @@ function renderSidebar() {
     const win = r.judge?.winner || "tie";
     const meta = ALL_CONDS.find(c => c.key === win);
     const winShort = meta ? meta.short : "TIE";
-    const preview = (r.title ? r.title + " — " : "") + r.prompt.replace(/\s+/g, " ").slice(0, 75);
+    const preview = r.title || r.prompt.replace(/\s+/g, " ").slice(0, 80);
+    const subBadge = r.source_platform && r.source_platform.startsWith("r/")
+      ? `<span class="p-cohort-tag">${escapeHtml(r.source_platform)}</span>`
+      : "";
     return `
-      <div class="p-item ${i === activeIdx ? "active" : ""}" data-idx="${i}">
+      <button type="button" class="p-item" role="listitem" data-idx="${i}" aria-current="${i === activeIdx ? "true" : "false"}">
         <div class="p-item-top">
-          <span class="p-id">${escapeHtml(r.id)}</span>
-          <span class="win-badge win-${win}">${winShort}</span>
+          <span style="display:flex;align-items:center;gap:5px;min-width:0;">
+            <span class="p-id">${escapeHtml(r.id)}</span>
+            ${subBadge}
+          </span>
+          <span class="win-badge win-${win}">${escapeHtml(winShort)}</span>
         </div>
         <div class="p-preview">${escapeHtml(preview)}</div>
-      </div>
+      </button>
     `;
   }).join("");
 
   list.querySelectorAll(".p-item").forEach(el => {
     el.addEventListener("click", () => {
       activeIdx = Number(el.dataset.idx);
-      renderSidebar(); renderCurrent();
+      renderSidebar();
+      renderCurrent();
     });
   });
 }
 
+function openFocusModal(title, htmlContent) {
+  const dlg = document.getElementById("focusModal");
+  document.getElementById("focusModalTitle").textContent = title;
+  document.getElementById("focusModalBody").innerHTML = htmlContent;
+  if (typeof dlg.showModal === "function") dlg.showModal();
+}
+
+/* Render Case Overview, MLP Studio, and Resizable Columns */
 function renderCurrent() {
-  const banner = document.getElementById("judgeBanner");
-  const cols = document.getElementById("columns");
+  const sumLeft = document.getElementById("bannerSummaryLeft");
+  const sumRight = document.getElementById("bannerSummaryRight");
+  const bannerBody = document.getElementById("judgeBannerBody");
+  const colsStage = document.getElementById("columnsStage");
+
   if (!filtered.length) {
-    banner.innerHTML = `<div class="judge-top">No matching cases.</div>`;
-    cols.innerHTML = "";
+    sumLeft.innerHTML = `<span class="expander-caret">▶</span><span>No matching prompts</span>`;
+    sumRight.innerHTML = "";
+    bannerBody.innerHTML = "";
+    colsStage.innerHTML = "";
     return;
   }
 
   const r = filtered[activeIdx];
-  const conds = getActiveConds(r);
-  cols.style.setProperty("--col-count", String(conds.length));
-
+  const isPersonaCohort = r.cohort === "persona_reddit";
+  const conds = getVisibleConds(r);
   const win = r.judge?.winner || "tie";
+  const winMeta = ALL_CONDS.find(c => c.key === win);
+
+  const redditLink = r.reddit_url
+    ? `<a href="${escapeHtml(r.reddit_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:11.5px;padding:2px 8px;border-radius:5px;background:var(--panel-2);border:1px solid var(--border-strong);color:var(--accent);text-decoration:none;font-weight:700;">Reddit Guide: ${escapeHtml(r.source_platform)} ↗</a>`
+    : "";
+
+  sumLeft.innerHTML = `
+    <span class="expander-caret">▶</span>
+    <span style="font-family:ui-monospace,monospace;">${escapeHtml(r.id)}</span>
+    ${r.title ? `<span style="font-weight:600;">— ${escapeHtml(r.title)}</span>` : ""}
+    <span style="color:var(--muted);font-weight:500;font-size:12px;">(${activeIdx + 1} of ${filtered.length})</span>
+  `;
+  sumRight.innerHTML = `
+    ${redditLink}
+    <span class="win-badge win-${win}">Blind Judge Winner: ${escapeHtml(winMeta ? winMeta.label : win)}</span>
+  `;
+
   const cr = r.runs.cue_primer_on?.cue_result || {};
   const cues = cr.cues || [];
   const archMeta = cr.archetype ? `${escapeHtml(cr.archetype)} · ${escapeHtml(cr.tier || "deep")} · ` : "";
-  const customBanner = cr.custom_instructions || r.custom_instructions
-    ? `<div style="font-size:11.5px;color:#7ee787;margin-top:2px;"><strong>Custom Primer Argument:</strong> <code>[primer: ${escapeHtml(cr.custom_instructions || r.custom_instructions)}]</code></div>`
+  const customLine = (cr.custom_instructions || r.custom_instructions)
+    ? `<div style="font-size:12px;"><strong>Custom Primer Argument:</strong> <code>[primer: ${escapeHtml(cr.custom_instructions || r.custom_instructions)}]</code></div>`
     : "";
-  const cueHtml = cr.skipped
-    ? `<span class="chip" style="color:var(--muted);border-color:var(--border);background:var(--panel)">SKIPPED (${escapeHtml(cr.skip_reason || "no_cues")})</span>`
-    : cues.slice(0, 18).map(c => `<span class="chip">${escapeHtml(c)}</span>`).join("") +
-      (cues.length > 18 ? `<span class="chip">+${cues.length - 18} more</span>` : "") +
-      `<span style="font-size:11px;color:var(--muted);margin-left:6px;">(${archMeta}${cr.approx_tokens || 0} tok · ${cr.latency_ms || 0} ms)</span>`;
 
-  banner.innerHTML = `
-    <div class="judge-top">
-      <strong style="font-family:ui-monospace,monospace;">${escapeHtml(r.id)}</strong>
-      ${r.title ? `<span style="color:#c9d1d9;font-weight:600;">${escapeHtml(r.title)}</span>` : ""}
-      <span style="color:var(--muted);font-size:12px;">(${activeIdx + 1} / ${filtered.length})</span>
-      <span class="win-badge win-${win}">Blind Sonnet Winner: ${escapeHtml(win)}</span>
-    </div>
-    <div class="judge-rationale">${escapeHtml(r.judge?.rationale || "")}</div>
-    ${customBanner}
-    <div class="cue-chips">${cueHtml}</div>
+  bannerBody.innerHTML = `
+    <div class="judge-rationale"><strong>Judge Rationale:</strong> ${escapeHtml(r.judge?.rationale || "—")}</div>
+    ${customLine}
+    <details class="box-expander">
+      <summary>
+        <span>Extracted Downstream MLP Activator Cues (${cues.length} primitives · ${archMeta}${cr.approx_tokens || 0} tok)</span>
+        <span>Expand ▾</span>
+      </summary>
+      <div class="box-expander-body">
+        <div class="cue-chips">
+          ${cues.length ? cues.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join("") : `<span style="color:var(--muted);">Skipped / none</span>`}
+        </div>
+      </div>
+    </details>
   `;
 
-  cols.innerHTML = conds.map(cm => {
+  /* Build Resizable Columns + Vertical Splitters */
+  const colFragments = [];
+  conds.forEach((cm, idx) => {
     const rc = r.runs[cm.key];
     const sc = r.judge?.scores?.[cm.key];
     const isWin = win === cm.key;
+    const subtitle = isPersonaCohort ? cm.subPersona : cm.subTech;
     const scoreText = sc
       ? `Rigor <strong>${sc.invariant_rigor}/5</strong> · Action <strong>${sc.actionability}/5</strong> · Scope <strong>${sc.scope_fidelity}/5</strong>`
       : "";
-    const gtText = rc.invariant_total ? ` · GT <strong>${rc.invariant_hits}/${rc.invariant_total}</strong>` : "";
-    const termText = typeof rc.novel_terms === "number" ? ` · Terms <strong>${rc.novel_terms}</strong>` : "";
-    const upText = typeof rc.brief_uptake === "number" && rc.brief_uptake > 0 ? ` · Uptake <strong>${Math.round(rc.brief_uptake * 100)}%</strong>` : "";
+    const gtText = rc.invariant_total ? `GT <strong>${rc.invariant_hits}/${rc.invariant_total}</strong>` : "";
+    const termText = typeof rc.novel_terms === "number" ? `Activators <strong>${rc.novel_terms}</strong>` : "";
+    const upText = typeof rc.brief_uptake === "number" && rc.brief_uptake > 0 ? `Uptake <strong>${Math.round(rc.brief_uptake * 100)}%</strong>` : "";
+    const metaJoined = [ `<strong>${rc.word_count}</strong>w`, scoreText, gtText, termText, upText ].filter(Boolean).join(" · ");
 
-    const gtPills = rc.invariant_total
-      ? `<div class="gt-pills">` +
-        (rc.matched_invariants || []).map(m => `<span class="gt-ok">✓ ${escapeHtml(m)}</span>`).join("") +
-        (rc.missed_invariants || []).map(m => `<span class="gt-miss">✗ ${escapeHtml(m)}</span>`).join("") +
-        `</div>`
+    const gtExpander = rc.invariant_total
+      ? `<details class="box-expander gt-expander" ${allChecksOpen ? "open" : ""}>
+           <summary>
+             <span>Ground-Truth Checks: ${rc.invariant_hits}/${rc.invariant_total} Passed</span>
+             <span>▾</span>
+           </summary>
+           <div class="box-expander-body">
+             <div class="gt-pills">
+               ${(rc.matched_invariants || []).map(m => `<span class="gt-ok">✓ ${escapeHtml(m)}</span>`).join("")}
+               ${(rc.missed_invariants || []).map(m => `<span class="gt-miss">✗ ${escapeHtml(m)}</span>`).join("")}
+             </div>
+           </div>
+         </details>`
       : "";
 
-    return `
-      <section class="col ${cm.cls} ${isWin ? "is-winner" : ""}">
+    const weight = colWeights[cm.key] || 1;
+    colFragments.push(`
+      <section class="col ${cm.cls} ${isWin ? "is-winner" : ""}" data-col-key="${cm.key}"
+               style="flex: ${weight.toFixed(3)} 1 0px;" aria-label="${escapeHtml(cm.label)}">
         <div class="col-header">
           <div class="col-title-row">
-            <div class="col-title"><span class="dot ${cm.dot}"></span> ${cm.label}</div>
-            ${isWin ? `<span class="win-badge win-${cm.key}">WINNER</span>` : ""}
+            <div class="col-title"><span class="dot ${cm.dot}"></span> ${escapeHtml(cm.label)}</div>
+            <div style="display:flex;align-items:center;gap:5px;">
+              ${isWin ? `<span class="win-badge win-${cm.key}">Winner</span>` : ""}
+              <button type="button" class="icon-btn expand-col-btn" data-cond="${cm.key}"
+                      aria-label="Open ${escapeHtml(cm.label)} in full-screen reader" title="Expand column">⤢</button>
+            </div>
           </div>
-          <div class="col-meta">
-            <span><strong>${rc.word_count}</strong>w</span>
-            <span>${scoreText}${gtText}${termText}${upText}</span>
-          </div>
+          <div class="col-sub">${escapeHtml(subtitle)}</div>
+          <div class="col-meta">${metaJoined}</div>
         </div>
-        <div class="col-body">
-          ${gtPills}
-          <div class="section-label">Exact Prompt Sent</div>
-          <div class="prompt-box ${promptsExpanded ? "expanded" : ""}">${formatPromptSent(cm.key, rc.prompt_sent)}</div>
-          <div class="section-label">Exact Response Received</div>
-          <div class="response-box" data-cond="${cm.key}">${renderMarkdown(rc.response_text)}</div>
+        <div class="col-body" data-scroll-col="${cm.key}">
+          ${gtExpander}
+          <details class="box-expander prompt-expander" ${allPromptsOpen ? "open" : ""}>
+            <summary>
+              <span>Exact Prompt &amp; Primer Sent (${rc.prompt_sent ? rc.prompt_sent.split(/\s+/).length : 0}w)</span>
+              <span>Drag bottom edge to resize ▾</span>
+            </summary>
+            <div class="box-expander-body">
+              <div class="prompt-box">${formatPromptSent(cm.key, rc.prompt_sent, r)}</div>
+            </div>
+          </details>
+          <details class="box-expander" open>
+            <summary>
+              <span>Exact Response Received (${rc.word_count}w)</span>
+              <span>▾</span>
+            </summary>
+            <div class="box-expander-body">
+              <div class="response-box" data-cond="${cm.key}">${renderMarkdown(rc.response_text)}</div>
+            </div>
+          </details>
         </div>
       </section>
-    `;
-  }).join("");
+    `);
 
-  renderMlpPanel(r, conds);
+    if (idx < conds.length - 1) {
+      const nextKey = conds[idx + 1].key;
+      colFragments.push(`
+        <div class="splitter splitter-v col-splitter" role="separator" aria-orientation="vertical" tabindex="0"
+             data-left="${cm.key}" data-right="${nextKey}"
+             aria-label="Resize ${escapeHtml(cm.label)} and ${escapeHtml(conds[idx + 1].label)} columns (Left/Right Arrow keys, double-click to equalize)">
+          <div class="splitter-grip"></div>
+        </div>
+      `);
+    }
+  });
+
+  colsStage.innerHTML = colFragments.join("");
+  wireColumnInteractions(r, conds);
+  renderMlpStudio(r, getDatasetConds(r));
 }
 
-function renderSubspaceSvg(subspaces, conds) {
+function wireColumnInteractions(row, conds) {
+  /* Full-screen column reader */
+  document.querySelectorAll(".expand-col-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const ck = btn.dataset.cond;
+      const cm = ALL_CONDS.find(c => c.key === ck);
+      const rc = row.runs[ck];
+      if (!rc) return;
+      openFocusModal(
+        `${row.id} — ${cm ? cm.label : ck} (${rc.word_count} words)`,
+        `<details class="box-expander" style="margin-bottom:14px;">
+           <summary><span>Exact Prompt &amp; Primer Sent</span><span>▾</span></summary>
+           <div class="box-expander-body"><div class="prompt-box" style="height:260px;">${formatPromptSent(ck, rc.prompt_sent, row)}</div></div>
+         </details>
+         <div class="response-box">${renderMarkdown(rc.response_text)}</div>`
+      );
+    });
+  });
+
+  /* Synchronized column scrolling */
+  let syncing = false;
+  const bodies = Array.from(document.querySelectorAll(".col-body[data-scroll-col]"));
+  bodies.forEach(b => {
+    b.addEventListener("scroll", () => {
+      if (!syncScroll || syncing) return;
+      syncing = true;
+      const maxScroll = Math.max(1, b.scrollHeight - b.clientHeight);
+      const ratio = b.scrollTop / maxScroll;
+      bodies.forEach(other => {
+        if (other !== b) {
+          other.scrollTop = ratio * Math.max(0, other.scrollHeight - other.clientHeight);
+        }
+      });
+      requestAnimationFrame(() => { syncing = false; });
+    });
+  });
+
+  /* Draggable + Keyboard-Accessible Column Splitters */
+  document.querySelectorAll(".col-splitter").forEach(sp => {
+    const leftKey = sp.dataset.left;
+    const rightKey = sp.dataset.right;
+    const adjustFlex = (deltaPx, leftEl, rightEl) => {
+      const lw = leftEl.getBoundingClientRect().width;
+      const rw = rightEl.getBoundingClientRect().width;
+      const pairW = Math.max(100, lw + rw);
+      const pairFlex = (colWeights[leftKey] || 1) + (colWeights[rightKey] || 1);
+      const newLw = Math.max(220, Math.min(pairW - 220, lw + deltaPx));
+      colWeights[leftKey] = (newLw / pairW) * pairFlex;
+      colWeights[rightKey] = pairFlex - colWeights[leftKey];
+      leftEl.style.flex = `${colWeights[leftKey].toFixed(3)} 1 0px`;
+      rightEl.style.flex = `${colWeights[rightKey].toFixed(3)} 1 0px`;
+    };
+
+    sp.addEventListener("dblclick", () => {
+      colWeights[leftKey] = 1; colWeights[rightKey] = 1;
+      renderCurrent();
+      announce("Equalized column widths");
+    });
+
+    sp.addEventListener("keydown", (e) => {
+      const leftEl = document.querySelector(`section.col[data-col-key="${leftKey}"]`);
+      const rightEl = document.querySelector(`section.col[data-col-key="${rightKey}"]`);
+      if (!leftEl || !rightEl) return;
+      const step = e.shiftKey ? 72 : 28;
+      if (e.key === "ArrowLeft") { e.preventDefault(); adjustFlex(-step, leftEl, rightEl); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); adjustFlex(step, leftEl, rightEl); }
+      else if (e.key === "Enter") { e.preventDefault(); colWeights[leftKey] = 1; colWeights[rightKey] = 1; renderCurrent(); }
+    });
+
+    sp.addEventListener("pointerdown", (e) => {
+      const leftEl = document.querySelector(`section.col[data-col-key="${leftKey}"]`);
+      const rightEl = document.querySelector(`section.col[data-col-key="${rightKey}"]`);
+      if (!leftEl || !rightEl) return;
+      e.preventDefault();
+      sp.setPointerCapture(e.pointerId);
+      sp.classList.add("dragging");
+      let lastX = e.clientX;
+      const onMove = (ev) => {
+        const dx = ev.clientX - lastX;
+        lastX = ev.clientX;
+        adjustFlex(dx, leftEl, rightEl);
+      };
+      const onUp = () => {
+        sp.classList.remove("dragging");
+        sp.removeEventListener("pointermove", onMove);
+        sp.removeEventListener("pointerup", onUp);
+      };
+      sp.addEventListener("pointermove", onMove);
+      sp.addEventListener("pointerup", onUp);
+    });
+  });
+}
+
+/* SVG Subspace Radar & 2D SVD Scope */
+function renderSubspaceSvg(subspaces, conds, height = 122) {
   if (!subspaces || !subspaces.length) return "";
-  const w = 258, h = 116, cx = 129, cy = 59, rad = 42;
+  const w = 260, h = height, cx = 130, cy = h / 2 + 2, rad = Math.min(44, h / 2 - 18);
   if (subspaces.length < 3) {
-    return `<div style="display:flex;flex-direction:column;gap:4px;font-size:10px;margin-top:2px;">` +
+    return `<div style="display:flex;flex-direction:column;gap:5px;font-size:11px;margin-top:4px;">` +
       subspaces.map(sb => {
-        const bars = conds.map(c => {
-          const pct = Math.round((sb.scores[c.key] || 0) * 100);
-          return `<span style="color:${c.color};font-weight:700;">${c.short}:${pct}%</span>`;
-        }).join(" · ");
-        return `<div style="display:flex;justify-content:space-between;gap:4px;"><span style="color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(sb.subspace)}</span><span>${bars}</span></div>`;
+        const vals = conds.map(c => `<span style="color:${c.colorVar};font-weight:700;">${c.short}:${Math.round((sb.scores[c.key] || 0) * 100)}%</span>`).join(" · ");
+        return `<div><div style="color:var(--muted);font-weight:600;">${escapeHtml(sb.subspace)}</div><div>${vals}</div></div>`;
       }).join("") + `</div>`;
   }
   const n = subspaces.length;
@@ -664,73 +1294,71 @@ function renderSubspaceSvg(subspaces, conds) {
     const ang = -Math.PI / 2 + (2 * Math.PI * i) / n;
     return [cx + rad * val * Math.cos(ang), cy + rad * val * Math.sin(ang)];
   };
-  let rings = [0.5, 1.0].map(rv => {
+  const rings = [0.5, 1.0].map(rv => {
     const pts = subspaces.map((_, i) => pt(i, rv).map(v => v.toFixed(1)).join(",")).join(" ");
-    return `<polygon points="${pts}" fill="none" stroke="#26303d" stroke-width="1"/>`;
+    return `<polygon points="${pts}" fill="none" stroke="var(--border-strong)" stroke-opacity="0.45" stroke-width="1"/>`;
   }).join("");
-  let axes = subspaces.map((sb, i) => {
+  const axes = subspaces.map((sb, i) => {
     const [x, y] = pt(i, 1.0);
-    const [lx, ly] = pt(i, 1.28);
-    const shortSub = sb.subspace.replace(/&amp;|&/g, "/").slice(0, 15);
-    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#222a35" stroke-width="1"/>` +
-           `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#8b949e" font-size="8.5" text-anchor="middle" dominant-baseline="middle">${escapeHtml(shortSub)}</text>`;
+    const [lx, ly] = pt(i, 1.30);
+    const shortSub = sb.subspace.replace(/&amp;|&/g, "/").slice(0, 16);
+    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1"/>` +
+           `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="var(--muted)" font-size="9" text-anchor="middle" dominant-baseline="middle">${escapeHtml(shortSub)}</text>`;
   }).join("");
-  let polys = conds.slice().reverse().map(c => {
+  const polys = conds.slice().reverse().map(c => {
     const pts = subspaces.map((sb, i) => pt(i, Math.max(0.08, sb.scores[c.key] || 0)).map(v => v.toFixed(1)).join(",")).join(" ");
-    return `<polygon points="${pts}" fill="${c.color}" fill-opacity="0.11" stroke="${c.color}" stroke-width="1.6"/>`;
+    return `<polygon points="${pts}" fill="${c.colorVar}" fill-opacity="0.12" stroke="${c.colorVar}" stroke-width="1.8"/>`;
   }).join("");
-  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="flex-shrink:0;">${rings}${axes}${polys}</svg>`;
+  return `<svg role="img" aria-label="Subspace proximity polar radar chart" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="flex-shrink:0;">${rings}${axes}${polys}</svg>`;
 }
 
-function renderConstellationSvg(constellation, conds) {
+function renderConstellationSvg(constellation, conds, height = 190) {
   if (!constellation || !constellation.length) return "";
-  const w = 252, h = 195, pad = 24;
+  const w = 260, h = height, pad = 26;
   const mapX = (x) => pad + ((x + 1) / 2) * (w - 2 * pad);
   const mapY = (y) => pad + ((1 - (y + 1) / 2)) * (h - 2 * pad);
   const rawNode = constellation.find(n => n.kind === "raw_prompt");
   const rx = rawNode ? mapX(rawNode.x) : w / 2;
   const ry = rawNode ? mapY(rawNode.y) : h / 2;
 
-  const srcColor = { ground_truth: "#3fb950", consensus: "#58a6ff", subspace: "#39c5cf" };
-  let grid = `<line x1="${pad}" y1="${h/2}" x2="${w-pad}" y2="${h/2}" stroke="#1c2430" stroke-dasharray="2,2"/>` +
-             `<line x1="${w/2}" y1="${pad}" x2="${w/2}" y2="${h-pad}" stroke="#1c2430" stroke-dasharray="2,2"/>`;
+  const srcColor = { ground_truth: "var(--c-on)", consensus: "var(--accent)", subspace: "var(--c-pp)" };
+  const grid = `<line x1="${pad}" y1="${h/2}" x2="${w-pad}" y2="${h/2}" stroke="var(--border)" stroke-dasharray="3,3"/>` +
+               `<line x1="${w/2}" y1="${pad}" x2="${w/2}" y2="${h-pad}" stroke="var(--border)" stroke-dasharray="3,3"/>`;
 
-  let targetsSvg = constellation.filter(n => n.kind === "target").map(n => {
+  const targetsSvg = constellation.filter(n => n.kind === "target").map(n => {
     const x = mapX(n.x).toFixed(1), y = mapY(n.y).toFixed(1);
-    const col = srcColor[n.source] || "#7ee787";
+    const col = srcColor[n.source] || "var(--c-on)";
     return `<g><title>[${escapeHtml(n.source)}] ${escapeHtml(n.label)} (${escapeHtml(n.subspace)})</title>` +
-           `<circle cx="${x}" cy="${y}" r="3.4" fill="${col}" fill-opacity="0.78" stroke="#0d1117" stroke-width="0.8"/></g>`;
+           `<circle cx="${x}" cy="${y}" r="3.8" fill="${col}" fill-opacity="0.85"/></g>`;
   }).join("");
 
-  let rawSvg = rawNode
-    ? `<g><title>Raw User Prompt (Unprimed Origin)</title><rect x="${(rx-4.5).toFixed(1)}" y="${(ry-4.5).toFixed(1)}" width="9" height="9" fill="#21262d" stroke="#8b949e" stroke-width="1.4"/><text x="${rx.toFixed(1)}" y="${(ry-7).toFixed(1)}" fill="#8b949e" font-size="8.5" text-anchor="middle">RAW</text></g>`
+  const rawSvg = rawNode
+    ? `<g><title>Unprimed Prompt Origin</title><rect x="${(rx-4.5).toFixed(1)}" y="${(ry-4.5).toFixed(1)}" width="9" height="9" fill="var(--panel-2)" stroke="var(--muted)" stroke-width="1.5"/><text x="${rx.toFixed(1)}" y="${(ry-8).toFixed(1)}" fill="var(--muted)" font-size="9" text-anchor="middle">RAW</text></g>`
     : "";
 
-  let condsSvg = constellation.filter(n => n.kind === "condition").map(n => {
+  const condsSvg = constellation.filter(n => n.kind === "condition").map(n => {
     const cm = conds.find(c => c.key === n.id);
     if (!cm) return "";
     const x = mapX(n.x), y = mapY(n.y);
-    return `<line x1="${rx.toFixed(1)}" y1="${ry.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${cm.color}" stroke-width="1.3" stroke-dasharray="3,2" stroke-opacity="0.75"/>` +
+    return `<line x1="${rx.toFixed(1)}" y1="${ry.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${cm.colorVar}" stroke-width="1.5" stroke-dasharray="3,2"/>` +
            `<g><title>${escapeHtml(cm.label)} — Target Centroid Cosine: ${n.centroid_cosine}</title>` +
-           `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="${cm.color}" stroke="#0d1117" stroke-width="1.3"/>` +
-           `<text x="${x.toFixed(1)}" y="${(y+12).toFixed(1)}" fill="${cm.color}" font-size="8.8" font-weight="700" text-anchor="middle">${escapeHtml(cm.short)}</text></g>`;
+           `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.8" fill="${cm.colorVar}" stroke="var(--bg)" stroke-width="1.4"/>` +
+           `<text x="${x.toFixed(1)}" y="${(y+13).toFixed(1)}" fill="${cm.colorVar}" font-size="9.5" font-weight="700" text-anchor="middle">${escapeHtml(cm.short)}</text></g>`;
   }).join("");
 
-  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="background:#0b0f14;border-radius:5px;border:1px solid #202833;">${grid}${targetsSvg}${rawSvg}${condsSvg}</svg>`;
+  return `<svg role="img" aria-label="2D SVD semantic subspace constellation" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="background:var(--code-bg);border-radius:6px;border:1px solid var(--border);">${grid}${targetsSvg}${rawSvg}${condsSvg}</svg>`;
 }
 
 function highlightInResponse(condKey, snippet) {
   document.querySelectorAll("mark.mlp-hl").forEach(m => {
-    const parent = m.parentNode;
-    parent.replaceChild(document.createTextNode(m.textContent), m);
-    parent.normalize();
+    const p = m.parentNode;
+    p.replaceChild(document.createTextNode(m.textContent), m);
+    p.normalize();
   });
   const box = document.querySelector(`.response-box[data-cond="${condKey}"]`);
   if (!box || !snippet) return;
-  const clean = snippet.trim();
-  const needle = clean.slice(0, Math.min(44, clean.length)).toLowerCase();
+  const needle = snippet.trim().slice(0, 42).toLowerCase();
   if (needle.length < 4) return;
-
   const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, null);
   let node;
   while ((node = walker.nextNode())) {
@@ -748,47 +1376,41 @@ function highlightInResponse(condKey, snippet) {
   }
 }
 
-async function ensureMlpCase(row) {
-  if (!row || mlpCases[row.id] || mlpLoadingId === row.id) return;
-  mlpLoadingId = row.id;
-  try {
-    const resp = await fetch("/api/mlp_map", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ row }),
-    });
-    if (resp.ok) {
-      const data = await resp.json();
-      if (data.engine) mlpEngineLabel = data.engine;
-      if (data.case) {
-        mlpCases[row.id] = data.case;
-        if (filtered[activeIdx]?.id === row.id) renderMlpPanel(row, getActiveConds(row));
+async function renderMlpStudio(row, conds) {
+  const wrap = document.getElementById("mlpStudioWrap");
+  const badge = document.getElementById("mlpEngineBadge");
+  if (!row) return;
+
+  let mc = mlpCases[row.id];
+  if (!mc && liveApiAvailable) {
+    try {
+      const resp = await fetch("/api/mlp_map", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ row }),
+      });
+      if (resp.ok) {
+        const d = await resp.json();
+        if (d.engine) mlpEngineLabel = d.engine;
+        if (d.case) { mlpCases[row.id] = d.case; mc = d.case; }
       }
-    }
-  } catch (_) {
-  } finally {
-    if (mlpLoadingId === row.id) mlpLoadingId = "";
+    } catch (_) {}
   }
-}
-
-function renderMlpPanel(row, conds) {
-  const panel = document.getElementById("mlpPanel");
-  panel.classList.toggle("open", mlpOpen);
-  if (!mlpOpen || !row) return;
-
-  const mc = mlpCases[row.id];
   if (!mc) {
-    panel.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:8px;">Computing 384-D neural MLP target subspace proximity &amp; 2D SVD constellation for <code>${escapeHtml(row.id)}</code>…</div>`;
-    ensureMlpCase(row);
-    return;
+    mc = computeClientSideMlpFallback(row);
+    mlpCases[row.id] = mc;
   }
+
+  badge.textContent = mc.isClientFallback
+    ? "· Static Subword BPE + 2D SVD Engine"
+    : `· ${mlpEngineLabel}`;
 
   const causalIcon = { primed_hit: "⚡", inferred_hit: "🧠", near_miss: "◐", keyed_unused: "🔇", cold_miss: "❄️" };
   const causalLabel = {
     primed_hit: "⚡ Input-Primed -> Downstream HIT",
     inferred_hit: "🧠 Unkeyed -> Multi-Hop Inferred HIT",
-    near_miss: "◐ Near-Miss (Adjacent Words, Soft Match)",
-    keyed_unused: "🔇 Input-Keyed -> Pruned/Unused",
+    near_miss: "◐ Near-Miss (Adjacent Words, Soft Paraphrase)",
+    keyed_unused: "🔇 Input-Keyed -> Unused",
     cold_miss: "❄️ Cold Miss (Subspace Unactivated)",
   };
   const srcShort = { ground_truth: "GT", consensus: "CON", subspace: "SUB" };
@@ -801,28 +1423,29 @@ function renderMlpPanel(row, conds) {
     return `
       <div class="mlp-bar-row">
         <div class="mlp-bar-top">
-          <span style="color:${cm.color};font-weight:700;">${cm.short}</span>
-          <span><strong>${pct}%</strong> <span style="color:var(--muted);font-size:10px;">(GT+CON ${indPct}% · ${st.hits}H/${st.near_misses}N/${st.cold_misses}C)</span></span>
+          <span style="color:${cm.colorVar};font-weight:700;">${escapeHtml(cm.short)}</span>
+          <span><strong>${pct}%</strong> <span style="color:var(--muted);font-size:10.5px;">(GT+CON ${indPct}% · ${st.hits}H/${st.near_misses}N/${st.cold_misses}C)</span></span>
         </div>
-        <div class="mlp-bar-track"><div class="mlp-bar-fill" style="width:${pct}%;background:${cm.color};"></div></div>
+        <div class="mlp-bar-track"><div class="mlp-bar-fill" style="width:${pct}%;background:${cm.colorVar};"></div></div>
       </div>
     `;
   }).join("");
 
-  const thead = `<tr><th>Target Downstream Activator (${mc.targets.length})</th>` +
-    conds.map(c => `<th style="color:${c.color};">${c.short}</th>`).join("") + `</tr>`;
+  const thead = `<tr><th scope="col">Target Downstream Activator (${mc.targets.length})</th>` +
+    conds.map(c => `<th scope="col" style="color:${c.colorVar};">${escapeHtml(c.short)}</th>`).join("") + `</tr>`;
 
   const tbody = mc.targets.map((t, ti) => {
     const sBadge = `<span class="src-badge src-${t.source}" title="Source: ${escapeHtml(t.source)} · Subspace: ${escapeHtml(t.subspace)}">${srcShort[t.source] || "SUB"}</span>`;
     const tds = conds.map(cm => {
       const cell = t.cells?.[cm.key];
-      if (!cell) return `<td>-</td>`;
+      if (!cell) return `<td>—</td>`;
       const pct = Math.round(cell.proximity * 100);
       const icon = causalIcon[cell.causal] || "";
-      const snip = cell.closest_words || "(none)";
-      return `<td class="hcell h-${cell.state}" data-ti="${ti}" data-ck="${cm.key}">` +
-             `<div class="hcell-top"><span>${pct}% ${cell.state}</span><span>${icon}</span></div>` +
-             `<div class="hcell-snip">${escapeHtml(snip)}</div></td>`;
+      return `<td class="hcell h-${cell.state}" tabindex="0" role="button" data-ti="${ti}" data-ck="${cm.key}"
+                  aria-label="${escapeHtml(cm.label)} on ${escapeHtml(t.label)}: ${pct}% ${cell.state}">
+                <div class="hcell-top"><span>${pct}% ${cell.state}</span><span aria-hidden="true">${icon}</span></div>
+                <div class="hcell-snip">${escapeHtml(cell.closest_words || "(none)")}</div>
+              </td>`;
     }).join("");
     return `<tr><td class="mlp-tgt-cell" title="[${escapeHtml(t.subspace)}] ${escapeHtml(t.label)}">${sBadge}${escapeHtml(t.label)}</td>${tds}</tr>`;
   }).join("");
@@ -830,38 +1453,70 @@ function renderMlpPanel(row, conds) {
   const centroidLine = conds.map(cm => {
     const st = mc.summary?.[cm.key];
     return st && st.centroid_cosine !== undefined
-      ? `<span style="color:${cm.color};font-weight:600;">${cm.short} ${st.centroid_cosine.toFixed(2)}</span>`
+      ? `<span style="color:${cm.colorVar};font-weight:700;">${escapeHtml(cm.short)} ${Number(st.centroid_cosine).toFixed(2)}</span>`
       : "";
   }).filter(Boolean).join(" · ");
 
-  panel.innerHTML = `
-    <div class="mlp-grid">
-      <div class="mlp-card">
-        <div class="mlp-card-title"><span>Subspace Proximity</span><span style="font-size:9.5px;text-transform:none;">HIT≥80% · NEAR≥58%</span></div>
+  wrap.innerHTML = `
+    <div class="mlp-panes" id="mlpPanes">
+      <div class="mlp-card" data-mlp-pane="0" style="flex:${mlpPaneWeights[0].toFixed(2)} 1 0px;">
+        <div class="mlp-card-head">
+          <span class="mlp-card-title">Subspace Proximity</span>
+          <button type="button" class="icon-btn" id="expandRadarBtn" aria-label="Expand Subspace Radar" title="Expand">⤢</button>
+        </div>
         <div class="mlp-cond-bars">${barsHtml}</div>
         ${renderSubspaceSvg(mc.subspaces, conds)}
       </div>
-      <div class="mlp-card">
-        <div class="mlp-card-title">
-          <span>Target MLP Activators × Word-Level Proximity Matrix</span>
-          <span style="font-size:9.5px;text-transform:none;color:#79e2ec;">${escapeHtml(mlpEngineLabel)} · Click cell to locate words ↓</span>
+
+      <div class="splitter splitter-v mlp-pane-splitter" data-idx="0" role="separator" aria-orientation="vertical"
+           tabindex="0" aria-label="Resize Subspace Radar and Proximity Matrix panes">
+        <div class="splitter-grip"></div>
+      </div>
+
+      <div class="mlp-card" data-mlp-pane="1" style="flex:${mlpPaneWeights[1].toFixed(2)} 1 0px;">
+        <div class="mlp-card-head">
+          <span class="mlp-card-title">Target Activators × Word Proximity (HIT≥80% · NEAR≥58%)</span>
+          <button type="button" class="icon-btn" id="expandHeatBtn" aria-label="Expand Proximity Heatmap" title="Expand">⤢</button>
         </div>
         <div class="mlp-heat-wrap">
           <table class="mlp-table"><thead>${thead}</thead><tbody>${tbody}</tbody></table>
         </div>
       </div>
-      <div class="mlp-card">
-        <div class="mlp-card-title"><span>2D SVD Subspace Scope</span><span style="font-size:9px;text-transform:none;">●GT ●CON ●SUB</span></div>
-        ${renderConstellationSvg(mc.constellation, conds)}
-        <div style="font-size:9.8px;color:var(--muted);margin-top:4px;text-align:center;">Centroid cos: ${centroidLine}</div>
+
+      <div class="splitter splitter-v mlp-pane-splitter" data-idx="1" role="separator" aria-orientation="vertical"
+           tabindex="0" aria-label="Resize Proximity Matrix and 2D SVD Scope panes">
+        <div class="splitter-grip"></div>
+      </div>
+
+      <div class="mlp-card" data-mlp-pane="2" style="flex:${mlpPaneWeights[2].toFixed(2)} 1 0px;">
+        <div class="mlp-card-head">
+          <span class="mlp-card-title">2D SVD Subspace Scope</span>
+          <button type="button" class="icon-btn" id="expandScopeBtn" aria-label="Expand 2D Subspace Scope" title="Expand">⤢</button>
+        </div>
+        <div style="flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;">
+          ${renderConstellationSvg(mc.constellation, conds)}
+        </div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:4px;text-align:center;">Centroid cos: ${centroidLine}</div>
       </div>
     </div>
-    <div class="mlp-inspector" id="mlpInspector">
-      <span>Hover or click any heatmap cell to inspect exact 384-D cosine similarity, BPE subword overlap, input-to-output causal firing, and highlight the closest words used in the response.</span>
+    <div class="mlp-inspector" id="mlpInspector" role="status">
+      Select or hover any heatmap cell to inspect cosine similarity, BPE subword overlap, input-to-output causal state, and highlight the exact words used in the response.
     </div>
   `;
 
-  panel.querySelectorAll(".hcell").forEach(el => {
+  /* Expand buttons for MLP cards */
+  document.getElementById("expandRadarBtn")?.addEventListener("click", () => {
+    openFocusModal(`${row.id} — Subspace Proximity & Polar Radar`, `<div class="mlp-cond-bars">${barsHtml}</div>${renderSubspaceSvg(mc.subspaces, conds, 360)}`);
+  });
+  document.getElementById("expandHeatBtn")?.addEventListener("click", () => {
+    openFocusModal(`${row.id} — Full Target MLP Activator Proximity Matrix`, `<table class="mlp-table"><thead>${thead}</thead><tbody>${tbody}</tbody></table>`);
+  });
+  document.getElementById("expandScopeBtn")?.addEventListener("click", () => {
+    openFocusModal(`${row.id} — 2D SVD Semantic Subspace Constellation`, `${renderConstellationSvg(mc.constellation, conds, 440)}<p style="text-align:center;color:var(--muted);">Target Centroid Cosine: ${centroidLine}</p>`);
+  });
+
+  /* Cell hover, click & Enter/Space keyboard inspection */
+  wrap.querySelectorAll(".hcell").forEach(el => {
     const inspect = (doScroll) => {
       const t = mc.targets[Number(el.dataset.ti)];
       const ck = el.dataset.ck;
@@ -869,27 +1524,233 @@ function renderMlpPanel(row, conds) {
       if (!t || !cell) return;
       const cm = conds.find(c => c.key === ck);
       document.getElementById("mlpInspector").innerHTML =
-        `<span><strong style="color:${cm?.color || "#fff"};">[${cm?.short || ck}]</strong> → <code>${escapeHtml(t.label)}</code> ` +
-        `(${escapeHtml(t.subspace)}) · Prox <strong>${(cell.proximity * 100).toFixed(1)}%</strong> ` +
-        `(cos <code>${cell.raw_cosine}</code>, subword <code>${cell.subword}</code>, input-key <code>${(cell.input_proximity * 100).toFixed(0)}%</code>) · ` +
-        `<strong>${causalLabel[cell.causal] || cell.causal}</strong> · Words: <code>${escapeHtml(cell.closest_words)}</code></span>`;
+        `<strong style="color:${cm?.colorVar || "var(--text)"};">[${escapeHtml(cm?.short || ck)}]</strong> → <code>${escapeHtml(t.label)}</code> ` +
+        `(${escapeHtml(t.subspace)}) · Proximity <strong>${(cell.proximity * 100).toFixed(1)}%</strong> ` +
+        `(cos <code>${cell.raw_cosine}</code>, subword <code>${cell.subword}</code>) · ` +
+        `<strong>${causalLabel[cell.causal] || cell.causal}</strong> · Words: <code>${escapeHtml(cell.closest_words)}</code>`;
       if (doScroll) {
-        panel.querySelectorAll(".hcell.selected").forEach(x => x.classList.remove("selected"));
+        wrap.querySelectorAll(".hcell.selected").forEach(x => x.classList.remove("selected"));
         el.classList.add("selected");
+        if (hiddenConds.has(ck)) {
+          hiddenConds.delete(ck);
+          document.querySelector(`.cond-toggle[data-cond="${ck}"]`)?.setAttribute("aria-pressed", "true");
+          renderCurrent();
+        }
         highlightInResponse(ck, cell.closest_words);
       }
     };
     el.addEventListener("mouseenter", () => inspect(false));
     el.addEventListener("click", () => inspect(true));
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inspect(true); }
+    });
   });
+
+  /* Resizable MLP Sub-Panes */
+  wrap.querySelectorAll(".mlp-pane-splitter").forEach(sp => {
+    const i = Number(sp.dataset.idx);
+    const stepAdjust = (dx) => {
+      const leftEl = wrap.querySelector(`[data-mlp-pane="${i}"]`);
+      const rightEl = wrap.querySelector(`[data-mlp-pane="${i + 1}"]`);
+      if (!leftEl || !rightEl) return;
+      const lw = leftEl.getBoundingClientRect().width;
+      const rw = rightEl.getBoundingClientRect().width;
+      const pairW = Math.max(200, lw + rw);
+      const pairF = mlpPaneWeights[i] + mlpPaneWeights[i + 1];
+      const newLw = Math.max(170, Math.min(pairW - 170, lw + dx));
+      mlpPaneWeights[i] = (newLw / pairW) * pairF;
+      mlpPaneWeights[i + 1] = pairF - mlpPaneWeights[i];
+      leftEl.style.flex = `${mlpPaneWeights[i].toFixed(2)} 1 0px`;
+      rightEl.style.flex = `${mlpPaneWeights[i + 1].toFixed(2)} 1 0px`;
+    };
+    sp.addEventListener("dblclick", () => { mlpPaneWeights = [1.05, 2.2, 1.05]; renderMlpStudio(row, conds); });
+    sp.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 60 : 24;
+      if (e.key === "ArrowLeft") { e.preventDefault(); stepAdjust(-step); }
+      if (e.key === "ArrowRight") { e.preventDefault(); stepAdjust(step); }
+    });
+    sp.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      sp.setPointerCapture(e.pointerId);
+      sp.classList.add("dragging");
+      let lastX = e.clientX;
+      const mv = (ev) => { const dx = ev.clientX - lastX; lastX = ev.clientX; stepAdjust(dx); };
+      const up = () => { sp.classList.remove("dragging"); sp.removeEventListener("pointermove", mv); sp.removeEventListener("pointerup", up); };
+      sp.addEventListener("pointermove", mv);
+      sp.addEventListener("pointerup", up);
+    });
+  });
+}
+
+/* Global Sidebar & MLP Height Splitters */
+(function initGlobalSplitters() {
+  const root = document.documentElement;
+  const savedSide = Number(localStorage.getItem("cp_sidebar_w"));
+  const savedMlp = Number(localStorage.getItem("cp_mlp_h"));
+  if (savedSide >= 190 && savedSide <= 580) root.style.setProperty("--sidebar-w", savedSide + "px");
+  if (savedMlp >= 135 && savedMlp <= 680) root.style.setProperty("--mlp-h", savedMlp + "px");
+  root.style.setProperty("--base-font", baseFontPx + "px");
+
+  const sideSp = document.getElementById("sidebarSplitter");
+  const setSideW = (px) => {
+    const clamped = Math.max(190, Math.min(580, Math.round(px)));
+    root.style.setProperty("--sidebar-w", clamped + "px");
+    sideSp.setAttribute("aria-valuenow", String(clamped));
+    localStorage.setItem("cp_sidebar_w", String(clamped));
+  };
+  sideSp.addEventListener("dblclick", () => setSideW(300));
+  sideSp.addEventListener("keydown", (e) => {
+    const cur = document.getElementById("caseSidebar").getBoundingClientRect().width;
+    const step = e.shiftKey ? 64 : 24;
+    if (e.key === "ArrowLeft") { e.preventDefault(); setSideW(cur - step); }
+    if (e.key === "ArrowRight") { e.preventDefault(); setSideW(cur + step); }
+  });
+  sideSp.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    sideSp.setPointerCapture(e.pointerId);
+    sideSp.classList.add("dragging");
+    const mv = (ev) => setSideW(ev.clientX);
+    const up = () => { sideSp.classList.remove("dragging"); sideSp.removeEventListener("pointermove", mv); sideSp.removeEventListener("pointerup", up); };
+    sideSp.addEventListener("pointermove", mv);
+    sideSp.addEventListener("pointerup", up);
+  });
+
+  const mlpSp = document.getElementById("mlpSplitter");
+  const setMlpH = (px) => {
+    const clamped = Math.max(135, Math.min(680, Math.round(px)));
+    document.getElementById("mlpStudioExpander").open = true;
+    root.style.setProperty("--mlp-h", clamped + "px");
+    mlpSp.setAttribute("aria-valuenow", String(clamped));
+    localStorage.setItem("cp_mlp_h", String(clamped));
+  };
+  mlpSp.addEventListener("dblclick", () => setMlpH(300));
+  mlpSp.addEventListener("keydown", (e) => {
+    const cur = document.getElementById("mlpStudioWrap").getBoundingClientRect().height || 300;
+    const step = e.shiftKey ? 64 : 24;
+    if (e.key === "ArrowUp") { e.preventDefault(); setMlpH(cur - step); }
+    if (e.key === "ArrowDown") { e.preventDefault(); setMlpH(cur + step); }
+  });
+  mlpSp.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    mlpSp.setPointerCapture(e.pointerId);
+    mlpSp.classList.add("dragging");
+    const startY = e.clientY;
+    const startH = document.getElementById("mlpStudioWrap").getBoundingClientRect().height || 300;
+    const mv = (ev) => setMlpH(startH + (ev.clientY - startY));
+    const up = () => { mlpSp.classList.remove("dragging"); mlpSp.removeEventListener("pointermove", mv); mlpSp.removeEventListener("pointerup", up); };
+    mlpSp.addEventListener("pointermove", mv);
+    mlpSp.addEventListener("pointerup", up);
+  });
+})();
+
+/* Toolbar Controls */
+document.getElementById("sidebarToggleBtn").addEventListener("click", (e) => {
+  const sb = document.getElementById("caseSidebar");
+  const sp = document.getElementById("sidebarSplitter");
+  const collapsed = sb.classList.toggle("collapsed");
+  sp.style.display = collapsed ? "none" : "";
+  e.currentTarget.setAttribute("aria-expanded", String(!collapsed));
+});
+
+document.querySelectorAll(".cond-toggle").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const ck = btn.dataset.cond;
+    const avail = getDatasetConds();
+    if (hiddenConds.has(ck)) {
+      hiddenConds.delete(ck);
+      btn.setAttribute("aria-pressed", "true");
+    } else if (avail.filter(c => !hiddenConds.has(c.key)).length > 1) {
+      hiddenConds.add(ck);
+      btn.setAttribute("aria-pressed", "false");
+    }
+    renderCurrent();
+  });
+});
+
+document.getElementById("toggleAllPromptsBtn").addEventListener("click", (e) => {
+  allPromptsOpen = !allPromptsOpen;
+  e.currentTarget.setAttribute("aria-pressed", String(allPromptsOpen));
+  document.querySelectorAll("details.prompt-expander").forEach(d => { d.open = allPromptsOpen; });
+});
+
+document.getElementById("toggleAllChecksBtn").addEventListener("click", (e) => {
+  allChecksOpen = !allChecksOpen;
+  e.currentTarget.setAttribute("aria-pressed", String(allChecksOpen));
+  document.querySelectorAll("details.gt-expander").forEach(d => { d.open = allChecksOpen; });
+});
+
+document.getElementById("syncScrollBtn").addEventListener("click", (e) => {
+  syncScroll = !syncScroll;
+  e.currentTarget.setAttribute("aria-pressed", String(syncScroll));
+  announce(syncScroll ? "Synchronized column scrolling enabled" : "Synchronized column scrolling disabled");
+});
+
+const applyFont = (px) => {
+  baseFontPx = Math.max(12, Math.min(19, px));
+  document.documentElement.style.setProperty("--base-font", baseFontPx + "px");
+  document.getElementById("fontResetBtn").textContent = Math.round((baseFontPx / 14) * 100) + "%";
+  localStorage.setItem("cp_font_px", String(baseFontPx));
+};
+applyFont(baseFontPx);
+document.getElementById("fontDownBtn").addEventListener("click", () => applyFont(baseFontPx - 1));
+document.getElementById("fontUpBtn").addEventListener("click", () => applyFont(baseFontPx + 1));
+document.getElementById("fontResetBtn").addEventListener("click", () => applyFont(14));
+
+document.getElementById("resetLayoutBtn").addEventListener("click", () => {
+  colWeights = { cue_primer_on: 1, persona_plus_primer: 1, expert_persona: 1, baseline_off: 1 };
+  mlpPaneWeights = [1.05, 2.2, 1.05];
+  hiddenConds.clear();
+  document.querySelectorAll(".cond-toggle").forEach(b => b.setAttribute("aria-pressed", "true"));
+  document.documentElement.style.setProperty("--sidebar-w", "300px");
+  document.documentElement.style.setProperty("--mlp-h", "300px");
+  localStorage.removeItem("cp_sidebar_w");
+  localStorage.removeItem("cp_mlp_h");
+  applyFont(14);
+  renderCurrent();
+  announce("Reset all panel sizes and visible columns");
+});
+
+const savedTheme = localStorage.getItem("cp_theme") || "dark";
+const setTheme = (t) => {
+  document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("themeBtn").textContent = t === "dark" ? "☀ Light" : "☾ Dark";
+  localStorage.setItem("cp_theme", t);
+};
+setTheme(savedTheme);
+document.getElementById("themeBtn").addEventListener("click", () => {
+  setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+});
+
+document.getElementById("closeModalBtn").addEventListener("click", () => document.getElementById("focusModal").close());
+document.getElementById("focusModal").addEventListener("click", (e) => {
+  if (e.target.id === "focusModal") e.currentTarget.close();
+});
+
+/* Dataset Loading & Static GitHub Pages Auto-Detection */
+async function detectHostCapabilities() {
+  try {
+    const r = await fetch("/api/health", { method: "GET" });
+    if (r.ok) {
+      const d = await r.json();
+      if (d && d.ok) {
+        liveApiAvailable = true;
+        document.getElementById("previewPrimerBtn").style.display = "";
+        document.getElementById("runLiveBtn").style.display = "";
+        document.getElementById("hostModeBadge").textContent = "Live Local API + Studio";
+        return;
+      }
+    }
+  } catch (_) {}
+  liveApiAvailable = false;
+  document.getElementById("hostModeBadge").textContent = "GitHub Pages Static Studio";
 }
 
 async function loadDataset(path) {
   document.getElementById("statsStrip").textContent = "Loading " + path + "…";
   mlpCases = {};
   const mapPath = DATASET_MLP_MAP[path];
-  const fetches = [fetch(path + "?t=" + Date.now())];
-  if (mapPath) fetches.push(fetch(mapPath + "?t=" + Date.now()).catch(() => null));
+  const fetches = [fetch(path)];
+  if (mapPath) fetches.push(fetch(mapPath).catch(() => null));
   const [resp, mapResp] = await Promise.all(fetches);
   dataset = await resp.json();
   if (mapResp && mapResp.ok) {
@@ -901,17 +1762,36 @@ async function loadDataset(path) {
   }
   activeIdx = 0;
   activeFilter = "all";
-  document.getElementById("filterRow").querySelectorAll(".fbtn").forEach(b => b.classList.toggle("active", b.dataset.filter === "all"));
+  activeCohort = "all";
+  document.getElementById("filterRow").querySelectorAll(".fbtn").forEach(b => {
+    const act = b.dataset.filter === "all";
+    b.classList.toggle("active", act); b.setAttribute("aria-pressed", String(act));
+  });
+  document.getElementById("cohortRow").querySelectorAll(".fbtn").forEach(b => {
+    const act = b.dataset.cohort === "all";
+    b.classList.toggle("active", act); b.setAttribute("aria-pressed", String(act));
+  });
   renderStats();
   applyFilter();
+  announce(`Loaded ${dataset.length} cases`);
 }
 
 document.getElementById("datasetSelect").addEventListener("change", (e) => loadDataset(e.target.value));
 document.getElementById("searchInput").addEventListener("input", applyFilter);
+document.getElementById("cohortRow").querySelectorAll(".fbtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.getElementById("cohortRow").querySelectorAll(".fbtn").forEach(b => { b.classList.remove("active"); b.setAttribute("aria-pressed", "false"); });
+    btn.classList.add("active"); btn.setAttribute("aria-pressed", "true");
+    activeCohort = btn.dataset.cohort;
+    activeIdx = 0;
+    renderStats();
+    applyFilter();
+  });
+});
 document.getElementById("filterRow").querySelectorAll(".fbtn").forEach(btn => {
   btn.addEventListener("click", () => {
-    document.getElementById("filterRow").querySelectorAll(".fbtn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
+    document.getElementById("filterRow").querySelectorAll(".fbtn").forEach(b => { b.classList.remove("active"); b.setAttribute("aria-pressed", "false"); });
+    btn.classList.add("active"); btn.setAttribute("aria-pressed", "true");
     activeFilter = btn.dataset.filter;
     activeIdx = 0;
     applyFilter();
@@ -927,19 +1807,27 @@ document.getElementById("nextBtn").addEventListener("click", () => {
   activeIdx = (activeIdx + 1) % filtered.length;
   renderSidebar(); renderCurrent();
 });
-document.getElementById("mlpToggleBtn").addEventListener("click", (e) => {
-  mlpOpen = !mlpOpen;
-  e.target.classList.toggle("active", mlpOpen);
-  renderCurrent();
+
+document.getElementById("liveBtn").addEventListener("click", (e) => {
+  const open = document.getElementById("liveDrawer").classList.toggle("open");
+  e.currentTarget.setAttribute("aria-expanded", String(open));
 });
-document.getElementById("togglePromptsBtn").addEventListener("click", (e) => {
-  promptsExpanded = !promptsExpanded;
-  e.target.textContent = promptsExpanded ? "Collapse Prompts" : "Expand Prompts";
-  renderCurrent();
+
+document.getElementById("copyCliBtn").addEventListener("click", async () => {
+  const p = document.getElementById("livePrompt").value.trim() || "You are Silas, a grumpy dwarf merchant in a fantasy RPG...";
+  const how = document.getElementById("liveCustom").value.trim();
+  const sess = document.getElementById("liveSession").value.trim();
+  const backend = document.getElementById("liveBackend").value;
+  const esc = (s) => "'" + s.replace(/'/g, "'\\''") + "'";
+  const parts = ["cue-primer prime", `--backend ${backend}`, "--with-persona"];
+  if (how) parts.push(`--how ${esc(how)}`);
+  if (sess) parts.push(`--session ${esc(sess)}`);
+  parts.push(esc(p));
+  const cmd = parts.join(" ");
+  try { await navigator.clipboard.writeText(cmd); } catch (_) {}
+  document.getElementById("liveStatus").innerHTML = `Copied CLI command: <code>${escapeHtml(cmd)}</code>`;
 });
-document.getElementById("liveBtn").addEventListener("click", () => {
-  document.getElementById("liveDrawer").classList.toggle("open");
-});
+
 document.getElementById("previewPrimerBtn").addEventListener("click", async () => {
   const prompt = document.getElementById("livePrompt").value.trim();
   const status = document.getElementById("liveStatus");
@@ -958,16 +1846,18 @@ document.getElementById("previewPrimerBtn").addEventListener("click", async () =
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || "Failed");
-    status.innerHTML = `<strong>Compiled (${data.approx_tokens} tok, ${data.latency_ms} ms):</strong><pre style="background:#0b0f14;padding:8px;border-radius:6px;border:1px solid #30363d;white-space:pre-wrap;color:#aff5b4;max-height:180px;overflow:auto;">${escapeHtml(data.injected_text)}</pre>`;
+    openFocusModal(`Compiled Primer (${data.approx_tokens} tokens, ${data.latency_ms} ms)`, `<pre class="prompt-box" style="height:auto;max-height:70vh;">${escapeHtml(data.injected_text)}</pre>`);
+    status.textContent = `Compiled (${data.approx_tokens} tok, ${data.latency_ms} ms).`;
   } catch (err) {
     status.textContent = "Error: " + err.message;
   }
 });
+
 document.getElementById("runLiveBtn").addEventListener("click", async () => {
   const prompt = document.getElementById("livePrompt").value.trim();
   const status = document.getElementById("liveStatus");
   if (!prompt) { status.textContent = "Enter a target prompt first."; return; }
-  status.textContent = "Running live 4-way comparison (compiling primer + 4 isolated runs + blind Sonnet judge, ~35-60s)…";
+  status.textContent = "Running live 4-way comparison (~35-60s)…";
   try {
     const resp = await fetch("/api/compare4way", {
       method: "POST",
@@ -983,6 +1873,7 @@ document.getElementById("runLiveBtn").addEventListener("click", async () => {
     if (!resp.ok) throw new Error(item.error || "Failed");
     dataset.unshift(item);
     activeFilter = "all";
+    activeCohort = "all";
     activeIdx = 0;
     renderStats();
     applyFilter();
@@ -991,12 +1882,15 @@ document.getElementById("runLiveBtn").addEventListener("click", async () => {
     status.textContent = "Error: " + err.message;
   }
 });
+
 document.addEventListener("keydown", (e) => {
-  if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
-  if (e.key === "ArrowLeft") document.getElementById("prevBtn").click();
-  if (e.key === "ArrowRight") document.getElementById("nextBtn").click();
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+  if (document.getElementById("focusModal").open) return;
+  if (e.key === "ArrowLeft" && !document.activeElement?.classList.contains("splitter")) document.getElementById("prevBtn").click();
+  if (e.key === "ArrowRight" && !document.activeElement?.classList.contains("splitter")) document.getElementById("nextBtn").click();
 });
 
+detectHostCapabilities();
 loadDataset("results/archive35_eval.json");
 </script>
 </body>

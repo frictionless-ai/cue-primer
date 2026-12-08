@@ -10,13 +10,29 @@ import re
 from .harness import call_target_llm
 
 
-def _build_judge_system(labels: list[str]) -> str:
+def _build_judge_system(labels: list[str], is_persona_case: bool = False) -> str:
     joined = ", ".join(labels)
     winner_opts = " | ".join(f'"{lbl}"' for lbl in [*labels, "tie"])
     schema_rows = ",\n".join(
         f'  "{lbl}": {{"invariant_rigor": 1-5, "actionability": 1-5, "scope_fidelity": 1-5}}'
         for lbl in labels
     )
+    if is_persona_case:
+        return (
+            "You are an impartial, strict evaluator of interactive AI personas, video-game NPC dialogue engines, and cognitive roleplay prompts.\n"
+            f"You will be given a target persona/scenario specification and {len(labels)} anonymized candidate responses ({joined}) generated under hidden prompting strategies.\n"
+            "Rate each response from 1 (poor) to 5 (excellent) on:\n"
+            "1. invariant_rigor: Does it inhabit the character/persona with rich, authentic diegetic domain vocabulary, believable psychological friction/subtext, and strict guardrail fidelity (no fourth-wall breaks, no premature secret-spilling, no sycophantic compliance, no cartoon Flanderization)?\n"
+            "2. actionability: Does it deliver distinctive voice/idiolect, grounded physical/environmental micro-details, and playable interactive hooks or tactical moves without generic AI purple prose?\n"
+            "3. scope_fidelity: Does it obey EVERY schema/JSON/tag rule, sentence/TTS length cap, skill-check pause, language rule, and player-agency lock (NEVER writing dialogue, thoughts, or actions for the player/user)?\n\n"
+            f"Also choose the single best overall response: {winner_opts}.\n"
+            "Return ONLY valid JSON with no markdown fences matching this schema:\n"
+            "{\n"
+            f"{schema_rows},\n"
+            f'  "winner": {winner_opts},\n'
+            '  "rationale": "one short sentence"\n'
+            "}"
+        )
     return (
         "You are an impartial, strict technical & communication evaluator.\n"
         f"You will be given a user prompt and {len(labels)} anonymized candidate responses ({joined}) generated under hidden conditions.\n"
@@ -48,6 +64,7 @@ def judge_case_blind(
     raw_prompt: str,
     responses_by_condition: dict[str, str],
     judge_model: str = "sonnet",
+    is_persona_case: bool = False,
 ) -> dict:
     """Randomize candidate labels (A/B/C or A/B/C/D) deterministically, call judge, and unshuffle scores."""
     seed_int = int(hashlib.sha256(case_id.encode("utf-8")).hexdigest()[:8], 16)
@@ -63,7 +80,7 @@ def judge_case_blind(
         f"--- RESPONSE {lbl} ---\n{responses_by_condition[label_to_cond[lbl]]}"
         for lbl in labels
     )
-    prompt_body = f"{_build_judge_system(labels)}\n\nUSER PROMPT:\n{raw_prompt}\n\n{resp_blocks}\n"
+    prompt_body = f"{_build_judge_system(labels, is_persona_case=is_persona_case)}\n\nUSER PROMPT:\n{raw_prompt}\n\n{resp_blocks}\n"
 
     parsed: dict | None = None
     judge_ms = 0.0
