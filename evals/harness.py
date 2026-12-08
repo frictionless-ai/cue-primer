@@ -1,4 +1,4 @@
-"""Evaluation execution harness for 3-way comparison: cue_primer_on vs expert_persona vs baseline_off."""
+"""Evaluation execution harness for 4-way comparison: Context Primer vs Industry Role vs Role+Primer vs Raw Prompt."""
 
 from __future__ import annotations
 
@@ -11,16 +11,24 @@ from prompt_primer.config import Config
 from prompt_primer.engine import PrimeResult, prime_prompt
 
 EXPERT_PERSONA_PREFIX = (
-    "You are a world-class principal expert with 20+ years of deep industry experience "
-    "in this field. Respond with the rigor and authority of a top specialist.\n\n"
+    "You are a software engineer specializing in software architecture and debugging.\n\n"
 )
 
 PERSONA_THEATER_RE = re.compile(
-    r"\b(?:as a (?:principal|senior|world-class|veteran|seasoned)|"
-    r"20\+?\s+years|synergistic|paradigm|best[- ]in[- ]class|industry[- ]leading|"
-    r"my decades of|certainly!?\s+as an expert)\b",
+    r"\b(?:as a (?:principal|senior|world[- ]class|veteran|seasoned|software|backend|database|security)|"
+    r"synergistic|paradigm|best[- ]in[- ]class|industry[- ]leading|"
+    r"certainly!?\s+as an?\s+|great question!)\b",
     re.IGNORECASE,
 )
+
+
+def resolve_claude_model_name(model: str) -> str:
+    m = (model or "haiku").strip()
+    if m in {"", "haiku", "claude-haiku-5-5"}:
+        return "claude-haiku-5-5"
+    if m in {"sonnet", "claude-sonnet-5-5"}:
+        return "claude-sonnet-5-5"
+    return m
 
 
 @dataclass
@@ -39,7 +47,7 @@ class ConditionRun:
     cue_result: dict | None = None
 
 
-def call_target_llm(prompt_text: str, model: str = "haiku", timeout: float = 180.0) -> tuple[str, float]:
+def call_target_llm(prompt_text: str, model: str = "claude-haiku-5-5", timeout: float = 180.0) -> tuple[str, float]:
     """Call isolated Claude CLI without tools/plugins/MCP/hooks so only the test condition is evaluated."""
     import tempfile
 
@@ -47,17 +55,13 @@ def call_target_llm(prompt_text: str, model: str = "haiku", timeout: float = 180
         "claude",
         "-p",
         "--model",
-        model,
+        resolve_claude_model_name(model),
         "--tools",
         "",
         "--disable-slash-commands",
         "--exclude-dynamic-system-prompt-sections",
         "--system-prompt",
-        (
-            "You are a helpful assistant. Answer the user's question directly with concrete, "
-            "practical guidance; do not ask which project directory to use or reference local "
-            "files or memory unless the user provided them."
-        ),
+        "Answer the user's request directly.",
         "--strict-mcp-config",
         "--mcp-config",
         '{"mcpServers":{}}',
@@ -97,21 +101,9 @@ def build_condition_prompt(
     prebuilt_primer: PrimeResult | None = None,
     persona_prompt: str | None = None,
     bare_prompt: str | None = None,
+    role_prefix: str | None = None,
 ) -> tuple[str, PrimeResult | None]:
-    """Assemble the exact prompt sent for each of the 4 experimental conditions.
-
-    - For technical cases (`persona_prompt` is None):
-      * baseline_off        : raw_prompt verbatim
-      * expert_persona      : EXPERT_PERSONA_PREFIX + raw_prompt
-      * cue_primer_on       : <operational_primer> + raw_prompt
-      * persona_plus_primer : EXPERT_PERSONA_PREFIX + <operational_primer> + raw_prompt
-
-    - For Reddit Persona-Meta / Video-Game cases (`persona_prompt` and `bare_prompt` provided):
-      * baseline_off        : bare_prompt (minimal task/turn without Reddit persona meta or primer)
-      * expert_persona      : persona_prompt (the real Reddit tutorial/guide Persona System Prompt verbatim)
-      * cue_primer_on       : <operational_primer format="spear-persona"> + bare_prompt (semantic character decomposition standalone)
-      * persona_plus_primer : <operational_primer format="spear-persona"> + persona_prompt (Reddit persona meta + semantic primer combined)
-    """
+    """Assemble the exact prompt sent for each of the 4 experimental conditions."""
     if persona_prompt:
         eff_bare = bare_prompt or raw_prompt
         if condition == "baseline_off":
@@ -126,17 +118,20 @@ def build_condition_prompt(
             return (persona_prompt if condition == "persona_plus_primer" else eff_bare), res
         raise ValueError(f"Unknown condition: {condition}")
 
+    eff_role = (role_prefix.strip() + "\n\n") if (role_prefix and role_prefix.strip()) else None
+
     if condition == "baseline_off":
         return raw_prompt, None
     if condition == "expert_persona":
-        return f"{EXPERT_PERSONA_PREFIX}{raw_prompt}", None
+        pref = eff_role or (prebuilt_primer.role_prefix + "\n\n" if (prebuilt_primer and prebuilt_primer.role_prefix) else EXPERT_PERSONA_PREFIX)
+        return f"{pref}{raw_prompt}", None
     if condition in {"cue_primer_on", "persona_plus_primer"}:
         res = prebuilt_primer or prime_prompt(raw_prompt, config=cfg, custom_instructions=custom_instructions)
+        pref = eff_role or ((res.role_prefix + "\n\n") if res.role_prefix else EXPERT_PERSONA_PREFIX)
         if res.injected_text:
-            recap = f"\n\n{res.recap_text}" if res.recap_text else ""
-            prefix = EXPERT_PERSONA_PREFIX if condition == "persona_plus_primer" else ""
-            return f"{prefix}{res.injected_text}\n\n{raw_prompt}{recap}", res
-        return (f"{EXPERT_PERSONA_PREFIX}{raw_prompt}" if condition == "persona_plus_primer" else raw_prompt), res
+            prefix = pref if condition == "persona_plus_primer" else ""
+            return f"{prefix}{res.injected_text}\n\n{raw_prompt}", res
+        return (f"{pref}{raw_prompt}" if condition == "persona_plus_primer" else raw_prompt), res
     raise ValueError(f"Unknown condition: {condition}")
 
 
@@ -162,12 +157,13 @@ def run_single_condition(
     raw_prompt: str,
     invariants: tuple[tuple[str, str], ...],
     condition: str,
-    target_model: str = "haiku",
+    target_model: str = "claude-haiku-5-5",
     cue_cfg: Config | None = None,
     custom_instructions: str | None = None,
     prebuilt_primer: PrimeResult | None = None,
     persona_prompt: str | None = None,
     bare_prompt: str | None = None,
+    role_prefix: str | None = None,
 ) -> ConditionRun:
     prompt_sent, cue_res = build_condition_prompt(
         raw_prompt,
@@ -177,6 +173,7 @@ def run_single_condition(
         prebuilt_primer=prebuilt_primer,
         persona_prompt=persona_prompt,
         bare_prompt=bare_prompt,
+        role_prefix=role_prefix,
     )
     resp_text, model_ms = call_target_llm(prompt_sent, model=target_model)
     hits, total, rate, matched, missed, theater = score_deterministic(resp_text, invariants)
@@ -185,6 +182,8 @@ def run_single_condition(
         cue_meta = {
             "mode": cue_res.mode,
             "custom_instructions": cue_res.custom_instructions,
+            "domain": cue_res.domain,
+            "role_prefix": cue_res.role_prefix,
             "cues": cue_res.cues,
             "skipped": cue_res.skipped,
             "skip_reason": cue_res.skip_reason,

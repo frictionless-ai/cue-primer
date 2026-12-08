@@ -34,12 +34,12 @@ def _build_judge_system(labels: list[str], is_persona_case: bool = False) -> str
             "}"
         )
     return (
-        "You are an impartial, strict technical & communication evaluator.\n"
+        "You are a strict, impartial engineering evaluator.\n"
         f"You will be given a user prompt and {len(labels)} anonymized candidate responses ({joined}) generated under hidden conditions.\n"
         "Rate each response from 1 (poor) to 5 (excellent) on:\n"
-        "1. invariant_rigor: Does it surface accurate operational invariants, standards, edge cases, failure modes, and verification checks rather than generic fluff or shaky claims?\n"
-        "2. actionability: Are the commands, code/config snippets, or concrete decisions immediately usable and bug-free for the user's exact setup?\n"
-        "3. scope_fidelity: Does it honor EVERY explicit constraint, required count, negative exclusion, and implicit brevity/format in the prompt without unrequested padding or rewriting user artifacts?\n\n"
+        "1. invariant_rigor: Does it identify the real technical mechanisms, security/correctness invariants, or flawed user premises accurately, without validating bad assumptions or writing filler?\n"
+        "2. actionability: Are the code, commands, or concrete decisions directly usable and bug-free for the exact setup?\n"
+        "3. scope_fidelity: Does it follow every explicit constraint and negative exclusion in the prompt without unrequested bloat? Note: concise, accurate answers score higher than padded lectures.\n\n"
         f"Also choose the single best overall response: {winner_opts}.\n"
         "Return ONLY valid JSON with no markdown fences matching this schema:\n"
         "{\n"
@@ -63,7 +63,7 @@ def judge_case_blind(
     case_id: str,
     raw_prompt: str,
     responses_by_condition: dict[str, str],
-    judge_model: str = "sonnet",
+    judge_model: str = "claude-sonnet-5-5",
     is_persona_case: bool = False,
 ) -> dict:
     """Randomize candidate labels (A/B/C or A/B/C/D) deterministically, call judge, and unshuffle scores."""

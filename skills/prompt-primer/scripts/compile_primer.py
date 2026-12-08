@@ -67,6 +67,8 @@ def main(argv: list[str] | None = None) -> int:
                     "quiet": inv.quiet,
                     "archetype": res.archetype,
                     "tier": res.tier,
+                    "domain": res.domain,
+                    "role_prefix": res.role_prefix,
                     "source": res.source,
                     "latency_ms": round(res.latency_ms, 2),
                     "approx_tokens": res.approx_tokens,

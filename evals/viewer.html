@@ -3,26 +3,26 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>prompt-primer — Prompt Engineering, Context Priming &amp; 4-Way LLM Comparison Studio</title>
-<meta name="description" content="prompt-primer (/prompt-primer) is an open-source prompt engineering and context priming CLI &amp; agent skill that dynamically compiles knowledge-graph domain specifications, adversarial cross-clause invariants, and downstream MLP feature activators before LLM execution." />
-<meta name="keywords" content="prompt-primer, prompt engineering, context engineering, prompt compiler, in-context priming, system prompt, Claude Code skill, Cursor plugin, LLM evaluation, knowledge graph" />
+<title>prompt-primer: Blind Domain Context Primer vs Industry Role Comparison Studio</title>
+<meta name="description" content="prompt-primer (/prompt-primer) is an open-source CLI and agent skill comparing blind domain context primers against industry role prompting across short asks, debugging logs, flawed-premise traps, and multi-turn conversations." />
+<meta name="keywords" content="prompt-primer, prompt engineering, context engineering, role prompting, context primer, Claude Code skill, LLM evaluation" />
 <meta name="robots" content="index, follow" />
 <link rel="canonical" href="https://frictionless-ai.github.io/prompt-primer/" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="prompt-primer" />
-<meta property="og:title" content="prompt-primer — Dynamic Prompt Engineering &amp; 4-Way LLM Comparison Studio" />
-<meta property="og:description" content="Compare prompt-primer ON, Persona + prompt-primer, Persona Meta, and Baseline OFF across 1,200+ line Web Apps, Playable HTML5 Games, Vector SVGs, and 30–60+ Tool-Call Agentic Repositories." />
+<meta property="og:title" content="prompt-primer: Blind Domain Context Primer vs Industry Role Comparison Studio" />
+<meta property="og:description" content="Compare Context Primer, Role + Primer, Industry Role, and Raw Prompt across 16 real developer debugging asks, flawed-premise traps, and 6-turn drift sessions." />
 <meta property="og:url" content="https://frictionless-ai.github.io/prompt-primer/" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="prompt-primer — Dynamic Prompt Engineering &amp; Context Priming Studio" />
-<meta name="twitter:description" content="Knowledge-graph link-hopped domain specs, cross-clause invariants &amp; MLP feature priming for Claude Code, Cursor, Codex, Gemini &amp; Ollama." />
+<meta name="twitter:title" content="prompt-primer: Blind Domain Context Primer vs Industry Role Comparison Studio" />
+<meta name="twitter:description" content="Compare blind domain context primers against standard industry role prompting across real developer tasks and multi-turn drift sessions." />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   "name": "prompt-primer",
   "alternateName": "/prompt-primer",
-  "description": "Dynamic prompt-engineering and context-priming CLI & agent skill that compiles knowledge-graph link-hopped domain specifications, cross-clause invariants, and downstream MLP feature activators ahead of LLM execution.",
+  "description": "Open-source CLI and agent skill comparing blind domain context primers against industry role prompting across real developer tasks and multi-turn sessions.",
   "codeRepository": "https://github.com/frictionless-ai/prompt-primer",
   "url": "https://frictionless-ai.github.io/prompt-primer/",
   "programmingLanguage": "Python",
@@ -564,7 +564,7 @@
       <span class="brand-sub" id="hostModeBadge">Comparison Studio</span>
       <label for="datasetSelect" class="sr-only">Choose benchmark dataset</label>
       <select id="datasetSelect" aria-label="Benchmark dataset">
-        <option value="results/monumental_eval.json">Monumental Apps, Games, SVGs &amp; 30+ Tool Missions (v0.9)</option>
+        <option value="results/practical_eval.json">Practical 16-Case Suite (Context Primer vs Industry Role)</option>
       </select>
     </div>
 
@@ -589,11 +589,11 @@
     <div class="live-grid">
       <div class="live-col">
         <label for="livePrompt">Target System Prompt / User Prompt</label>
-        <textarea id="livePrompt" rows="3" placeholder="e.g. You are Silas, a grumpy dwarf merchant in a fantasy RPG. Respond in JSON with dialogue, emotion, and barter_offer..."></textarea>
+        <textarea id="livePrompt" rows="3" placeholder="e.g. Add password login and session handling to a Python web API."></textarea>
       </div>
       <div class="live-col">
         <label for="liveCustom">Optional Custom Primer Instructions (<code>--how</code> / <code>[primer: ...]</code>)</label>
-        <textarea id="liveCustom" rows="3" placeholder="Leave blank for automatic SPEAR-Persona / SPEAR-Fork decomposition..."></textarea>
+        <textarea id="liveCustom" rows="3" placeholder="Leave blank for default 3-sentence blind domain context primer..."></textarea>
       </div>
       <div class="live-col" style="justify-content:space-between;">
         <div style="display:flex;gap:8px;">
@@ -632,10 +632,10 @@
           <span class="filter-label">Filter by Blind Judge Winner</span>
           <div class="filter-row" id="filterRow">
             <button class="fbtn active" data-filter="all" aria-pressed="true">All</button>
-            <button class="fbtn" data-filter="cue_primer_on" aria-pressed="false">ON</button>
-            <button class="fbtn" data-filter="persona_plus_primer" id="ppFilterBtn" aria-pressed="false">Persona+ON</button>
-            <button class="fbtn" data-filter="expert_persona" aria-pressed="false">Persona</button>
-            <button class="fbtn" data-filter="baseline_off" aria-pressed="false">OFF</button>
+            <button class="fbtn" data-filter="cue_primer_on" aria-pressed="false">Context Primer</button>
+            <button class="fbtn" data-filter="persona_plus_primer" id="ppFilterBtn" aria-pressed="false">Role + Primer</button>
+            <button class="fbtn" data-filter="expert_persona" aria-pressed="false">Industry Role</button>
+            <button class="fbtn" data-filter="baseline_off" aria-pressed="false">Raw Prompt</button>
           </div>
         </div>
       </div>
@@ -687,50 +687,55 @@
 const ALL_CONDS = [
   {
     key: "cue_primer_on",
-    short: "ON",
-    label: "prompt-primer ON",
-    subTech: "SPEAR-Fork operational primer standalone",
-    subPersona: "SPEAR-Persona semantic decomposition standalone",
+    short: "Primer",
+    label: "Context Primer",
+    subTech: "Blind domain context (standards, pitfalls, verification)",
+    subPersona: "Blind domain context",
     dot: "on", cls: "col-on", colorVar: "var(--c-on)"
   },
   {
     key: "persona_plus_primer",
-    short: "Persona+ON",
-    label: "Persona + prompt-primer",
-    subTech: "20-yr role prefix + SPEAR-Fork primer",
-    subPersona: "Reddit Persona Prompt + SPEAR-Persona primer",
+    short: "Role+Primer",
+    label: "Role + Primer",
+    subTech: "Industry system role + blind domain context",
+    subPersona: "Industry system role + blind domain context",
     dot: "pp", cls: "col-pp", colorVar: "var(--c-pp)"
   },
   {
     key: "expert_persona",
-    short: "Persona",
-    label: "Persona Meta",
-    subTech: "Generic 'world-class 20+ yr expert' prefix",
-    subPersona: "Published Reddit Persona System Prompt verbatim",
+    short: "Role",
+    label: "Industry Role",
+    subTech: "Domain system role ('You are a <role> specializing in <domain>')",
+    subPersona: "Domain system role",
     dot: "pe", cls: "col-pe", colorVar: "var(--c-pe)"
   },
   {
     key: "baseline_off",
-    short: "OFF",
-    label: "Baseline OFF",
-    subTech: "Raw user prompt verbatim",
-    subPersona: "Bare turn without persona system prompt",
+    short: "Raw",
+    label: "Raw Prompt",
+    subTech: "Unmodified user prompt",
+    subPersona: "Unmodified user prompt",
     dot: "off", cls: "col-off", colorVar: "var(--c-off)"
   },
 ];
 
 const DATASET_MLP_MAP = {
+  "results/practical_eval.json": "results/mlp_practical_map.json",
   "results/monumental_eval.json": "results/mlp_monumental_map.json",
   "results/archive35_eval.json": "results/mlp_archive35_map.json",
   "results/multiturn_drift_eval.json": "results/mlp_multiturn_map.json",
 };
 
 const COHORT_LABELS = {
+  underspecified_dev: "Short / Non-Expert",
+  real_ops_debugging: "Ops & Debugging",
+  flawed_premise_traps: "Flawed-Premise Traps",
+  multiturn_context_drift: "Multi-Turn Drift",
   monumental_app: "Web Apps",
   persona_monumental: "Persona Games",
   monumental_visual: "Vector & Generative Visuals",
-  multitool_technical: "30+ Tool-Call Tech",
-  multitool_persona: "30+ Tool-Call Persona",
+  multitool_technical: "Tool-Call Tech",
+  multitool_persona: "Tool-Call Persona",
   persona_reddit: "Reddit Personas",
   technical_dedup: "Technical",
 };
@@ -852,17 +857,28 @@ function renderMarkdown(md) {
   return out.join("\n").replace(/\u0000CODEBLOCK_(\d+)\u0000/g, (_, idx) => codeBlocks[Number(idx)]);
 }
 
+function _findPrimerSpan(s) {
+  for (const tag of ["context_primer", "operational_primer"]) {
+    const open = `<${tag}`;
+    const close = `</${tag}>`;
+    const pStart = s.indexOf(open);
+    const pEnd = s.indexOf(close);
+    if (pStart !== -1 && pEnd !== -1) {
+      return { pStart, pEnd, closeLen: close.length };
+    }
+  }
+  return null;
+}
+
 function formatPromptSent(condKey, promptSent, row) {
   const s = String(promptSent || "");
   const isRedditPersona = row && row.cohort === "persona_reddit";
   if (condKey === "persona_plus_primer") {
-    const pStart = s.indexOf("<operational_primer");
-    const closeTag = "</operational_primer>";
-    const pEnd = s.indexOf(closeTag);
-    if (pStart !== -1 && pEnd !== -1) {
-      const before = s.slice(0, pStart).trim();
-      const primer = s.slice(pStart, pEnd + closeTag.length);
-      const after = s.slice(pEnd + closeTag.length).replace(/^\n+/, "");
+    const span = _findPrimerSpan(s);
+    if (span) {
+      const before = s.slice(0, span.pStart).trim();
+      const primer = s.slice(span.pStart, span.pEnd + span.closeLen);
+      const after = s.slice(span.pEnd + span.closeLen).replace(/^\n+/, "");
       if (isRedditPersona) {
         const lastBreak = after.lastIndexOf("\n\n");
         const sysPart = lastBreak !== -1 ? after.slice(0, lastBreak) : after;
@@ -877,13 +893,11 @@ function formatPromptSent(condKey, promptSent, row) {
     }
   }
   if (condKey === "cue_primer_on") {
-    const pStart = s.indexOf("<operational_primer");
-    const closeTag = "</operational_primer>";
-    const pEnd = s.indexOf(closeTag);
-    if (pStart !== -1 && pEnd !== -1) {
-      const before = s.slice(0, pStart);
-      const primer = s.slice(pStart, pEnd + closeTag.length);
-      let rest = s.slice(pEnd + closeTag.length).replace(/^\n+/, "");
+    const span = _findPrimerSpan(s);
+    if (span) {
+      const before = s.slice(0, span.pStart);
+      const primer = s.slice(span.pStart, span.pEnd + span.closeLen);
+      let rest = s.slice(span.pEnd + span.closeLen).replace(/^\n+/, "");
       let recap = "";
       const rIdx = rest.lastIndexOf("<brief_recap>");
       if (rIdx !== -1) { recap = rest.slice(rIdx); rest = rest.slice(0, rIdx); }
@@ -1096,7 +1110,7 @@ function renderStats() {
   }).join("");
 
   const primedWins = (counts.cue_primer_on || 0) + (counts.persona_plus_primer || 0);
-  scoreboardSummary = `${total} cases · ${primedWins}/${total} Primed Wins (${counts.cue_primer_on || 0} ON + ${counts.persona_plus_primer || 0} Persona+ON)`;
+  scoreboardSummary = `${total} cases · ${primedWins}/${total} Primer/Combined Wins (${counts.cue_primer_on || 0} Primer + ${counts.persona_plus_primer || 0} Role+Primer · ${counts.expert_persona || 0} Industry Role · ${counts.baseline_off || 0} Raw)`;
   scoreboardHtml = `<div class="scoreboard-grid">${cards}</div>`;
 }
 
@@ -1360,7 +1374,7 @@ function renderCurrent() {
         <span class="win-badge win-${win}">Blind Judge Winner: ${escapeHtml(winMeta ? winMeta.label : win)}</span>
       </div>
     </div>
-    <div class="judge-rationale"><strong>Judge Rationale:</strong> ${escapeHtml(r.judge?.rationale || "—")}</div>
+    <div class="judge-rationale"><strong>Judge Rationale:</strong> ${escapeHtml(r.judge?.rationale || "-")}</div>
     ${customLine}
     <div class="hero-expanders">
       <details class="box-expander">
@@ -1519,7 +1533,7 @@ function wireColumnInteractions(row, conds, isFocus = false) {
       }
       const toolSub = rc.tool_calls_count ? ` · ${rc.tool_calls_count} tool calls` : "";
       openFocusModal(
-        `${row.id} — ${cm ? cm.label : ck} (${rc.artifact_lines || rc.word_count} ${rc.artifact_lines ? "lines" : "words"}${toolSub})`,
+        `${row.id}: ${cm ? cm.label : ck} (${rc.artifact_lines || rc.word_count} ${rc.artifact_lines ? "lines" : "words"}${toolSub})`,
         `${modalPreview}
          <details class="box-expander" style="margin-bottom:16px;">
            <summary><span>Exact Prompt &amp; Primer Sent</span><span>▾</span></summary>
@@ -1659,7 +1673,7 @@ function renderConstellationSvg(constellation, conds, height = 360) {
     if (!cm) return "";
     const x = mapX(n.x), y = mapY(n.y);
     return `<line x1="${rx.toFixed(1)}" y1="${ry.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${cm.colorVar}" stroke-width="2" stroke-dasharray="4,3"/>` +
-           `<g><title>${escapeHtml(cm.label)} — Target Centroid Cosine: ${n.centroid_cosine}</title>` +
+           `<g><title>${escapeHtml(cm.label)}: Target Centroid Cosine ${n.centroid_cosine}</title>` +
            `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="${cm.colorVar}" stroke="var(--bg)" stroke-width="2"/>` +
            `<text x="${x.toFixed(1)}" y="${(y+20).toFixed(1)}" fill="${cm.colorVar}" font-size="13" font-weight="800" text-anchor="middle">${escapeHtml(cm.short)}</text></g>`;
   }).join("");
@@ -1755,7 +1769,7 @@ async function renderMlpStudio(row, conds) {
     const sBadge = `<span class="src-badge src-${t.source}" title="Source: ${escapeHtml(t.source)} · Subspace: ${escapeHtml(t.subspace)}">${srcShort[t.source] || "SUB"}</span>`;
     const tds = conds.map(cm => {
       const cell = t.cells?.[cm.key];
-      if (!cell) return `<td>—</td>`;
+      if (!cell) return `<td>-</td>`;
       const pct = Math.round(cell.proximity * 100);
       const icon = causalIcon[cell.causal] || "";
       return `<td class="hcell h-${cell.state}" tabindex="0" role="button" data-ti="${ti}" data-ck="${cm.key}"
@@ -1803,7 +1817,7 @@ async function renderMlpStudio(row, conds) {
     </div>
 
     <div class="mlp-inspector" id="mlpInspector" role="status">
-      Hover any heatmap cell below to inspect cosine similarity, BPE subword overlap, and causal state — click any cell to jump directly to the matched words in that condition's response.
+      Hover any heatmap cell below to inspect cosine similarity, BPE subword overlap, and causal state, or click any cell to jump directly to the matched words in that response.
     </div>
 
     <div class="mlp-card">
@@ -1821,13 +1835,13 @@ async function renderMlpStudio(row, conds) {
   `;
 
   document.getElementById("expandRadarBtn")?.addEventListener("click", () => {
-    openFocusModal(`${row.id} — Subspace Proximity & Polar Radar`, `<div class="mlp-cond-bars" style="margin-bottom:16px;">${barsHtml}</div>${renderSubspaceSvg(mc.subspaces, conds, 460)}`);
+    openFocusModal(`${row.id}: Subspace Proximity & Polar Radar`, `<div class="mlp-cond-bars" style="margin-bottom:16px;">${barsHtml}</div>${renderSubspaceSvg(mc.subspaces, conds, 460)}`);
   });
   document.getElementById("expandHeatBtn")?.addEventListener("click", () => {
-    openFocusModal(`${row.id} — Full Target MLP Activator Proximity Matrix`, `<table class="mlp-table"><thead>${thead}</thead><tbody>${tbody}</tbody></table>`);
+    openFocusModal(`${row.id}: Target Activators x Word Proximity Matrix`, `<table class="mlp-table"><thead>${thead}</thead><tbody>${tbody}</tbody></table>`);
   });
   document.getElementById("expandScopeBtn")?.addEventListener("click", () => {
-    openFocusModal(`${row.id} — 2D SVD Semantic Subspace Constellation`, `${renderConstellationSvg(mc.constellation, conds, 520)}<p style="text-align:center;color:var(--muted);margin-top:12px;">Target Centroid Cosine: ${centroidLine}</p>`);
+    openFocusModal(`${row.id}: 2D SVD Semantic Subspace Constellation`, `${renderConstellationSvg(mc.constellation, conds, 520)}<p style="text-align:center;color:var(--muted);margin-top:12px;">Target Centroid Cosine: ${centroidLine}</p>`);
   });
 
   wrap.querySelectorAll(".hcell").forEach(el => {
@@ -2044,12 +2058,12 @@ document.getElementById("liveBtn").addEventListener("click", (e) => {
 });
 
 document.getElementById("copyCliBtn").addEventListener("click", async () => {
-  const p = document.getElementById("livePrompt").value.trim() || "You are Silas, a grumpy dwarf merchant in a fantasy RPG...";
+  const p = document.getElementById("livePrompt").value.trim() || "Add password login and session handling to a Python web API.";
   const how = document.getElementById("liveCustom").value.trim();
   const sess = document.getElementById("liveSession").value.trim();
   const backend = document.getElementById("liveBackend").value;
   const esc = (s) => "'" + s.replace(/'/g, "'\\''") + "'";
-  const parts = ["prompt-primer prime", `--backend ${backend}`, "--with-persona"];
+  const parts = ["prompt-primer prime", `--backend ${backend}`, "--with-role"];
   if (how) parts.push(`--how ${esc(how)}`);
   if (sess) parts.push(`--session ${esc(sess)}`);
   parts.push(esc(p));
@@ -2062,7 +2076,7 @@ document.getElementById("previewPrimerBtn").addEventListener("click", async () =
   const prompt = document.getElementById("livePrompt").value.trim();
   const status = document.getElementById("liveStatus");
   if (!prompt) { status.textContent = "Enter a target prompt first."; return; }
-  status.textContent = "Compiling dynamic SPEAR primer…";
+  status.textContent = "Compiling blind domain context primer...";
   try {
     const resp = await fetch("/api/prime", {
       method: "POST",
@@ -2087,7 +2101,7 @@ document.getElementById("runLiveBtn").addEventListener("click", async () => {
   const prompt = document.getElementById("livePrompt").value.trim();
   const status = document.getElementById("liveStatus");
   if (!prompt) { status.textContent = "Enter a target prompt first."; return; }
-  status.textContent = "Running live 4-way comparison (~35-60s)…";
+  status.textContent = "Running live 4-way comparison (~35-60s)...";
   try {
     const resp = await fetch("/api/compare4way", {
       method: "POST",
@@ -2107,7 +2121,7 @@ document.getElementById("runLiveBtn").addEventListener("click", async () => {
     activeIdx = 0;
     renderStats();
     applyFilter();
-    status.textContent = `Completed ${item.id} — Blind Winner: ${item.judge.winner}`;
+    status.textContent = `Completed ${item.id} (Blind Winner: ${item.judge.winner})`;
   } catch (err) {
     status.textContent = "Error: " + err.message;
   }
@@ -2121,7 +2135,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 detectHostCapabilities();
-loadDataset("results/monumental_eval.json");
+loadDataset("results/practical_eval.json");
 </script>
 </body>
 </html>

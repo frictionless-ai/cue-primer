@@ -24,31 +24,31 @@ _CLAUSE_BODY = r"(?:[^.!?\n;]|(?<=\d)\.(?=\d)|(?<=[a-zA-Z0-9-])\.(?=[a-zA-Z0-9_-
 
 EXCLUSION_EXTRACT_RE = re.compile(
     rf"(?i)\b(?:"
-    rf"(?:do\s+not|don't|never|under\s+(?:zero|no)\s+circumstances)\s+{_CLAUSE_BODY}{{4,130}}"
+    rf"(?:do\s+not|don't|never|under\s+(?:zero|no)\s+circumstances)\s+{_CLAUSE_BODY}{{4,320}}"
     rf"|without\s+(?:the\s+)?fluff"
-    rf"|stick\s+strictly\s+to\s+{_CLAUSE_BODY}{{4,110}}"
-    rf"|keep\s+all\s+{_CLAUSE_BODY}{{4,110}}"
-    rf"|must\s+be\s+(?:a\s+)?(?:singular|single|written\s+in){_CLAUSE_BODY}{{3,100}}"
-    rf"|no\s+(?:containers?|containerized|placeholders?|examples?|cli\b|linux\s+builds?|buying\s+new){_CLAUSE_BODY}{{0,75}}"
-    rf"|exclude\s+{_CLAUSE_BODY}{{4,100}}"
+    rf"|stick\s+strictly\s+to\s+{_CLAUSE_BODY}{{4,320}}"
+    rf"|keep\s+all\s+{_CLAUSE_BODY}{{4,320}}"
+    rf"|must\s+be\s+(?:a\s+)?(?:singular|single|written\s+in){_CLAUSE_BODY}{{3,320}}"
+    rf"|no\s+(?:containers?|containerized|placeholders?|examples?|cli\b|linux\s+builds?|buying\s+new){_CLAUSE_BODY}{{0,320}}"
+    rf"|exclude\s+{_CLAUSE_BODY}{{4,320}}"
     rf")"
 )
 FACT_EXTRACT_RE = re.compile(
     rf"(?i)\b(?:"
-    rf"\d+(?:\.\d+)?\s*(?:GB|MB|TB|v?CPU|cores?|threads?|nodes?|VPS|tok/s|tokens?/s|ms\b){_CLAUSE_BODY}{{0,95}}"
-    rf"|\d+\s+(?:internal\s+)?[a-zA-Z0-9_-]+\s+services?{_CLAUSE_BODY}{{0,80}}"
-    rf"|(?:running|using|on|setup:)\s+(?:fedora|ubuntu|debian|windows\s*1[01]|linux\s+mint|wsl2|kde|k3s|nomad|traefik|cloudflare|pyqt6|lm\s*studio|llama\.cpp){_CLAUSE_BODY}{{0,100}}"
-    rf"|[a-z0-9-]+(?:\.[a-z0-9-]+)+\.(?:org|com|net|io|dev|local)\b{_CLAUSE_BODY}{{0,75}}"
+    rf"\d+(?:\.\d+)?\s*(?:GB|MB|TB|v?CPU|cores?|threads?|nodes?|VPS|tok/s|tokens?/s|ms\b){_CLAUSE_BODY}{{0,320}}"
+    rf"|\d+\s+(?:internal\s+)?[a-zA-Z0-9_-]+\s+services?{_CLAUSE_BODY}{{0,320}}"
+    rf"|(?:running|using|on|setup:)\s+(?:fedora|ubuntu|debian|windows\s*1[01]|linux\s+mint|wsl2|kde|k3s|nomad|traefik|cloudflare|pyqt6|lm\s*studio|llama\.cpp){_CLAUSE_BODY}{{0,320}}"
+    rf"|[a-z0-9-]+(?:\.[a-z0-9-]+)+\.(?:org|com|net|io|dev|local)\b{_CLAUSE_BODY}{{0,320}}"
     rf")"
 )
 VERIFIED_EXTRACT_RE = re.compile(
     rf"(?i)\b(?:"
-    rf"(?:confirmed|verified|tested|checked\s+everywhere|already\s+tried|ran\s+that\s+and|switched\s+to){_CLAUSE_BODY}{{4,150}}"
+    rf"(?:confirmed|verified|tested|checked\s+everywhere|already\s+tried|ran\s+that\s+and|switched\s+to)\s+{_CLAUSE_BODY}{{4,320}}"
     rf")"
 )
 RECONSIDER_EXTRACT_RE = re.compile(
     rf"(?i)\b(?:"
-    rf"(?:actually|wait(?:\s*[—,-]|\s+)|scratch\s+(?:that|pure)|that\s+(?:failed|broke|threw|still)|new\s+error|correction:){_CLAUSE_BODY}{{4,160}}"
+    rf"(?:actually|wait(?:\s*[—,-]|\s+)|scratch\s+(?:that|pure)|that\s+(?:failed|broke|threw|still)|new\s+error|correction:)\s*{_CLAUSE_BODY}{{4,320}}"
     rf")"
 )
 
@@ -124,47 +124,80 @@ class SessionState:
         return "\n".join(lines)
 
     def format_injected_state_banner(self) -> str:
-        """Render `<session_state>` block embedded inside `<operational_primer>` on Turn >= 2."""
-        if self.turn_count <= 1 and not (self.verified_facts or self.reconsider_items):
+        """Render plain Session notes block embedded inside `<context_primer>` on Turn >= 2."""
+        if self.turn_count <= 1 and not (self.verified_facts or self.reconsider_items or self.failed_hypotheses):
             return ""
-        lines = [f"Session State Ledger (Turn {self.turn_count} — honor all prior exclusions, hosts & measured numbers):"]
-        if len(self.prior_turns) > 1:
-            lines.append("  * Turn-1 anchor: " + self.prior_turns[0])
+        lines = [f"Session notes (turn {self.turn_count}):"]
         if self.consistent_rules:
-            lines.append("  * Hard rules/exclusions: " + " | ".join(self.consistent_rules[-6:]))
+            lines.append("- Standing constraints: " + "; ".join(self.consistent_rules[-6:]))
         if self.preserved_facts:
-            lines.append("  * Preserved setup & measurements: " + " | ".join(self.preserved_facts[-7:]))
+            lines.append("- Setup facts: " + "; ".join(self.preserved_facts[-7:]))
         if self.verified_facts:
-            lines.append("  * Verified ground truth: " + " | ".join(self.verified_facts[-5:]))
+            lines.append("- Verified so far: " + "; ".join(self.verified_facts[-5:]))
         if self.reconsider_items:
-            lines.append("  * Active pivot / latest finding: " + " | ".join(self.reconsider_items[-3:]))
+            lines.append("- Needs reconsideration: " + "; ".join(self.reconsider_items[-3:]))
         if self.failed_hypotheses:
-            lines.append("  * Ruled out (do not repeat): " + " | ".join(self.failed_hypotheses[-4:]))
-        return "\n".join(lines)
+            lines.append("- Ruled out: " + "; ".join(self.failed_hypotheses[-4:]))
+        if len(lines) == 1 and len(self.prior_turns) > 1:
+            lines.append("- Initial goal: " + self.prior_turns[0])
+        return "\n".join(lines) if len(lines) > 1 else ""
 
     def format_checkpoint(self) -> str:
-        """Compact ~60-token mid-turn anti-drift re-anchor for autonomous tool loops."""
-        parts = [f'<drift_checkpoint session="{self.session_id}" turn="{self.turn_count}">']
+        """Compact ~60-token mid-turn re-anchor for multi-step loops."""
+        parts = [f'<session_checkpoint session="{self.session_id}" turn="{self.turn_count}">']
         if self.prior_turns:
-            parts.append(f"Anchor Goal: {self.prior_turns[0]}")
+            parts.append(f"Initial goal: {self.prior_turns[0]}")
         if self.consistent_rules:
-            parts.append("Hard Exclusions: " + " | ".join(self.consistent_rules[-5:]))
+            parts.append("Standing constraints: " + "; ".join(self.consistent_rules[-5:]))
         if self.preserved_facts:
-            parts.append("Preserved Setup: " + " | ".join(self.preserved_facts[-6:]))
+            parts.append("Setup facts: " + "; ".join(self.preserved_facts[-6:]))
         if self.verified_facts:
-            parts.append("Verified: " + " | ".join(self.verified_facts[-4:]))
+            parts.append("Verified: " + "; ".join(self.verified_facts[-4:]))
         if self.failed_hypotheses:
-            parts.append("Ruled Out (do not repeat): " + " | ".join(self.failed_hypotheses[-4:]))
+            parts.append("Ruled out: " + "; ".join(self.failed_hypotheses[-4:]))
         if self.reconsider_items:
-            parts.append("Reconsider Now: " + " | ".join(self.reconsider_items[-3:]))
-        parts.append("</drift_checkpoint>")
+            parts.append("Needs reconsideration: " + "; ".join(self.reconsider_items[-3:]))
+        parts.append("</session_checkpoint>")
         return "\n".join(parts)
+
+
+def _clean_note_item(raw: str, max_chars: int = 220) -> str:
+    val = " ".join((raw or "").replace("\u2014", ", ").replace("\u2013", ", ").strip().split())
+    val = val.strip(".,;:-")
+    # Remove stray unmatched closing/opening parens from partial numeric captures like "14GB) GGUF"
+    if val.count(")") > val.count("("):
+        parts = []
+        depth = 0
+        for ch in val:
+            if ch == "(":
+                depth += 1
+                parts.append(ch)
+            elif ch == ")":
+                if depth > 0:
+                    depth -= 1
+                    parts.append(ch)
+            else:
+                parts.append(ch)
+        val = "".join(parts)
+    if len(val) > max_chars:
+        cut = val[:max_chars].rsplit(" ", 1)[0]
+        val = (cut if len(cut) >= max_chars // 2 else val[:max_chars]).rstrip(",;:-")
+    if val.count("`") % 2 == 1:
+        idx = val.rfind("`")
+        val = (val[:idx] + val[idx + 1 :]).strip()
+    if val.count('"') % 2 == 1:
+        idx = val.rfind('"')
+        val = (val[:idx] + val[idx + 1 :]).strip()
+    while val.count("(") > val.count(")"):
+        idx = val.rfind("(")
+        val = (val[:idx] + val[idx + 1 :]).strip()
+    return val.strip(".,;:- ")
 
 
 def _append_unique(target: list[str], items: list[str], cap: int = 8) -> None:
     seen = {x.lower() for x in target}
     for raw in items:
-        val = " ".join(raw.strip().strip(".,;:-").split())
+        val = _clean_note_item(raw)
         if len(val) < 4:
             continue
         if val.lower() not in seen:

@@ -1,4 +1,4 @@
-"""Dynamic model inference backends for SPEAR v0.4, custom-instructed, and legacy primer compilation."""
+"""Model inference backends for Two-Stage Blind Domain Context Primer compilation (v2.0)."""
 
 from __future__ import annotations
 
@@ -18,23 +18,6 @@ if TYPE_CHECKING:
     from .config import Config
 
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
-
-
-def _tpl(cfg):
-    return legacy_v2_template if getattr(cfg, "primer_format", "spear") == "mod-ofp" else prompt_template
-
-
-def _build_msgs(tpl, prompt, stack, archetype, tier, custom_instructions, session_context):
-    if tpl is legacy_v2_template:
-        return tpl.build_messages(prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions)
-    return tpl.build_messages(
-        prompt,
-        stack,
-        archetype=archetype,
-        tier=tier,
-        custom_instructions=custom_instructions,
-        session_context=session_context,
-    )
 
 
 def _urlopen_smart(req: urllib.request.Request, timeout: float):
@@ -84,219 +67,202 @@ def check_openai_compat(base_url: str = "http://localhost:8080/v1") -> bool:
 
 
 def _gen_budget(cfg: Config, custom_instructions: str | None = None) -> int:
-    base = int(getattr(cfg, "max_tokens", 500))
+    base = int(getattr(cfg, "max_tokens", 320))
     if custom_instructions:
-        base = max(base, 560)
+        base = max(base, 360)
+    return min(max(base, 180), 600)
+
+
+def _messages_to_claude_cli_pair(messages: list[dict[str, str]]) -> tuple[str, str]:
+    """Fold system + few-shot examples into --system-prompt and pass final user turn on stdin."""
+    sys_parts = [messages[0]["content"]]
+    if len(messages) > 2:
+        examples: list[str] = ["EXAMPLES:"]
+        for i in range(1, len(messages) - 1, 2):
+            examples.append(f"USER:\n{messages[i]['content']}\nASSISTANT:\n{messages[i + 1]['content']}")
+        sys_parts.append("\n\n".join(examples))
+    return "\n\n".join(sys_parts), messages[-1]["content"]
+
+
+def _resolve_claude_model(model: str | None) -> str:
+    m = (model or "haiku").strip()
+    if m in {"", "haiku", "claude-haiku-5-5"}:
+        return "claude-haiku-5-5"
+    return m
+
+
+def _messages_to_flat_prompt(messages: list[dict[str, str]]) -> str:
+    sys_prompt, user_input = _messages_to_claude_cli_pair(messages)
+    return f"{sys_prompt}\n\nUSER:\n{user_input}\nASSISTANT:"
+
+
+def _run_chat_messages(
+    messages: list[dict[str, str]],
+    cfg: Config,
+    max_tokens: int,
+    flat_prompt_override: str | None = None,
+) -> str:
     if cfg.backend == "ollama":
-        return min(max(base + 120, 220), 720)
-    return min(max(base + 180, 220), 840)
-
-
-def _call_ollama(
-    prompt: str,
-    stack: list[str],
-    cfg: Config,
-    archetype: str,
-    tier: str,
-    custom_instructions: str | None = None,
-    session_context: str | None = None,
-) -> str:
-    url = f"{cfg.base_url.rstrip('/')}/api/chat"
-    messages = _build_msgs(_tpl(cfg), prompt, stack, archetype, tier, custom_instructions, session_context)
-    payload = {
-        "model": cfg.model,
-        "messages": messages,
-        "stream": False,
-        "keep_alive": "10m",
-        "think": False,
-        "options": {"temperature": 0.1, "num_predict": _gen_budget(cfg, custom_instructions)},
-    }
-    try:
-        data = _post_json(url, payload, timeout=cfg.timeout_seconds)
-    except urllib.error.HTTPError as err:
-        if err.code == 400:
-            payload.pop("think", None)
-            data = _post_json(url, payload, timeout=cfg.timeout_seconds)
-        else:
-            raise
-    return str(data.get("message", {}).get("content", ""))
-
-
-def _call_openai_compat(
-    prompt: str,
-    stack: list[str],
-    cfg: Config,
-    archetype: str,
-    tier: str,
-    custom_instructions: str | None = None,
-    session_context: str | None = None,
-) -> str:
-    base = cfg.base_url.rstrip("/")
-    url = f"{base}/chat/completions" if base.endswith("/v1") else f"{base}/v1/chat/completions"
-    headers: dict[str, str] = {}
-    if cfg.api_key_env:
-        token = os.environ.get(cfg.api_key_env, "").strip()
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
-    payload = {
-        "model": cfg.model,
-        "messages": _build_msgs(_tpl(cfg), prompt, stack, archetype, tier, custom_instructions, session_context),
-        "temperature": 0.1,
-        "max_tokens": _gen_budget(cfg, custom_instructions),
-    }
-    data = _post_json(url, payload, headers=headers, timeout=cfg.timeout_seconds)
-    choices = data.get("choices") or []
-    if not choices:
-        return ""
-    return str(choices[0].get("message", {}).get("content", ""))
-
-
-def _call_anthropic(
-    prompt: str,
-    stack: list[str],
-    cfg: Config,
-    archetype: str,
-    tier: str,
-    custom_instructions: str | None = None,
-    session_context: str | None = None,
-) -> str:
-    env_name = cfg.api_key_env or "ANTHROPIC_API_KEY"
-    api_key = os.environ.get(env_name, "").strip()
-    if not api_key:
-        raise RuntimeError(f"Missing environment variable {env_name}")
-    messages = _build_msgs(_tpl(cfg), prompt, stack, archetype, tier, custom_instructions, session_context)
-    payload = {
-        "model": cfg.model,
-        "system": messages[0]["content"],
-        "messages": messages[1:],
-        "max_tokens": _gen_budget(cfg, custom_instructions),
-        "temperature": 0.1,
-    }
-    headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
-    base = cfg.base_url.rstrip("/") if cfg.base_url and "anthropic.com" in cfg.base_url else "https://api.anthropic.com"
-    data = _post_json(f"{base}/v1/messages", payload, headers=headers, timeout=cfg.timeout_seconds)
-    blocks = data.get("content") or []
-    texts = [b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text"]
-    return "\n".join(texts).strip()
-
-
-def _call_gemini(
-    prompt: str,
-    stack: list[str],
-    cfg: Config,
-    archetype: str,
-    tier: str,
-    custom_instructions: str | None = None,
-    session_context: str | None = None,
-) -> str:
-    env_name = cfg.api_key_env or "GEMINI_API_KEY"
-    api_key = os.environ.get(env_name, "").strip() or os.environ.get("GOOGLE_API_KEY", "").strip()
-    if not api_key:
-        raise RuntimeError(f"Missing environment variable {env_name}")
-    model = cfg.model or "gemini-2.5-flash-lite"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model)}:generateContent?key={urllib.parse.quote(api_key)}"
-    tpl = _tpl(cfg)
-    flat = (
-        tpl.build_flat_prompt(prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions)
-        if tpl is legacy_v2_template
-        else tpl.build_flat_prompt(
-            prompt,
-            stack,
-            archetype=archetype,
-            tier=tier,
-            custom_instructions=custom_instructions,
-            session_context=session_context,
-        )
-    )
-    payload = {
-        "contents": [{"parts": [{"text": flat}]}],
-        "generationConfig": {"temperature": 0.1, "maxOutputTokens": _gen_budget(cfg, custom_instructions)},
-    }
-    data = _post_json(url, payload, timeout=cfg.timeout_seconds)
-    candidates = data.get("candidates") or []
-    if not candidates:
-        return ""
-    parts = candidates[0].get("content", {}).get("parts", [])
-    return "\n".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
-
-
-def _call_claude_cli(
-    prompt: str,
-    stack: list[str],
-    cfg: Config,
-    archetype: str,
-    tier: str,
-    custom_instructions: str | None = None,
-    session_context: str | None = None,
-) -> str:
-    tpl = _tpl(cfg)
-    if hasattr(tpl, "build_user_content"):
-        user_input = tpl.build_user_content(
-            prompt,
-            stack=stack,
-            archetype=archetype,
-            tier=tier,
-            custom_instructions=custom_instructions,
-            session_context=session_context,
-        )
-    else:
-        header = f"Archetype: {archetype} | Tier: {tier}"
-        if stack:
-            header += f" | Workspace stack: {', '.join(stack)}"
-        user_input = f"{header}\nRequest: {prompt.strip()}"
-
-    sys_prompt = (
-        tpl.build_system_prompt_with_examples(custom_instructions, archetype=archetype, prompt=prompt)
-        if "archetype" in tpl.build_system_prompt_with_examples.__code__.co_varnames
-        else tpl.build_system_prompt_with_examples(custom_instructions)
-    )
-    cmd = [
-        "claude",
-        "-p",
-        "--model",
-        cfg.model or "haiku",
-        "--tools",
-        "",
-        "--disable-slash-commands",
-        "--exclude-dynamic-system-prompt-sections",
-        "--system-prompt",
-        sys_prompt,
-        "--strict-mcp-config",
-        "--mcp-config",
-        '{"mcpServers":{}}',
-        "--setting-sources",
-        "",
-        "--no-session-persistence",
-    ]
-    last_err: Exception | None = None
-    for attempt in range(3):
+        url = f"{cfg.base_url.rstrip('/')}/api/chat"
+        payload = {
+            "model": cfg.model,
+            "messages": messages,
+            "stream": False,
+            "keep_alive": "10m",
+            "think": False,
+            "options": {"temperature": 0.1, "num_predict": max_tokens},
+        }
         try:
-            proc = subprocess.run(
-                cmd,
-                input=user_input,
-                capture_output=True,
-                text=True,
-                cwd=tempfile.gettempdir(),
-                timeout=max(cfg.timeout_seconds, 160.0),
-                check=False,
-            )
-            if proc.returncode == 0 and proc.stdout.strip():
-                return proc.stdout.strip()
-            last_err = RuntimeError(proc.stderr.strip() or f"claude exited {proc.returncode}")
-        except subprocess.TimeoutExpired as exc:
-            last_err = exc
-        if attempt < 2:
-            time.sleep(2.5 * (attempt + 1))
-    raise RuntimeError(f"claude-cli primer compilation failed after retry: {last_err}")
+            data = _post_json(url, payload, timeout=cfg.timeout_seconds)
+        except urllib.error.HTTPError as err:
+            if err.code == 400:
+                payload.pop("think", None)
+                data = _post_json(url, payload, timeout=cfg.timeout_seconds)
+            else:
+                raise
+        return str(data.get("message", {}).get("content", "")).strip()
+
+    if cfg.backend == "openai-compat":
+        base = cfg.base_url.rstrip("/")
+        url = f"{base}/chat/completions" if base.endswith("/v1") else f"{base}/v1/chat/completions"
+        headers: dict[str, str] = {}
+        if cfg.api_key_env:
+            token = os.environ.get(cfg.api_key_env, "").strip()
+            if token:
+                headers["Authorization"] = f"Bearer {token}"
+        payload = {
+            "model": cfg.model,
+            "messages": messages,
+            "temperature": 0.1,
+            "max_tokens": max_tokens,
+        }
+        data = _post_json(url, payload, headers=headers, timeout=cfg.timeout_seconds)
+        choices = data.get("choices") or []
+        return str(choices[0].get("message", {}).get("content", "")).strip() if choices else ""
+
+    if cfg.backend == "anthropic":
+        env_name = cfg.api_key_env or "ANTHROPIC_API_KEY"
+        api_key = os.environ.get(env_name, "").strip()
+        if not api_key:
+            raise RuntimeError(f"Missing environment variable {env_name}")
+        payload = {
+            "model": cfg.model,
+            "system": messages[0]["content"],
+            "messages": messages[1:],
+            "max_tokens": max_tokens,
+            "temperature": 0.1,
+        }
+        headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
+        base = cfg.base_url.rstrip("/") if cfg.base_url and "anthropic.com" in cfg.base_url else "https://api.anthropic.com"
+        data = _post_json(f"{base}/v1/messages", payload, headers=headers, timeout=cfg.timeout_seconds)
+        blocks = data.get("content") or []
+        return "\n".join(b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text").strip()
+
+    if cfg.backend == "gemini":
+        env_name = cfg.api_key_env or "GEMINI_API_KEY"
+        api_key = os.environ.get(env_name, "").strip() or os.environ.get("GOOGLE_API_KEY", "").strip()
+        if not api_key:
+            raise RuntimeError(f"Missing environment variable {env_name}")
+        model = cfg.model or "gemini-2.5-flash-lite"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model)}:generateContent?key={urllib.parse.quote(api_key)}"
+        flat = flat_prompt_override or _messages_to_flat_prompt(messages)
+        payload = {
+            "contents": [{"parts": [{"text": flat}]}],
+            "generationConfig": {"temperature": 0.1, "maxOutputTokens": max_tokens},
+        }
+        data = _post_json(url, payload, timeout=cfg.timeout_seconds)
+        candidates = data.get("candidates") or []
+        if not candidates:
+            return ""
+        parts = candidates[0].get("content", {}).get("parts", [])
+        return "\n".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+
+    if cfg.backend == "claude-cli":
+        sys_prompt, user_input = _messages_to_claude_cli_pair(messages)
+        cmd = [
+            "claude",
+            "-p",
+            "--model",
+            _resolve_claude_model(cfg.model),
+            "--tools",
+            "",
+            "--disable-slash-commands",
+            "--exclude-dynamic-system-prompt-sections",
+            "--system-prompt",
+            sys_prompt,
+            "--strict-mcp-config",
+            "--mcp-config",
+            '{"mcpServers":{}}',
+            "--setting-sources",
+            "",
+            "--no-session-persistence",
+        ]
+        last_err: Exception | None = None
+        for attempt in range(3):
+            try:
+                proc = subprocess.run(
+                    cmd,
+                    input=user_input,
+                    capture_output=True,
+                    text=True,
+                    cwd=tempfile.gettempdir(),
+                    timeout=max(cfg.timeout_seconds, 120.0),
+                    check=False,
+                )
+                if proc.returncode == 0 and proc.stdout.strip():
+                    return proc.stdout.strip()
+                last_err = RuntimeError(proc.stderr.strip() or f"claude exited {proc.returncode}")
+            except subprocess.TimeoutExpired as exc:
+                last_err = exc
+            if attempt < 2:
+                time.sleep(2.0 * (attempt + 1))
+        raise RuntimeError(f"claude-cli compilation failed after retry: {last_err}")
+
+    raise ValueError(f"Unsupported backend: {cfg.backend}")
 
 
-BACKEND_DISPATCH = {
-    "ollama": _call_ollama,
-    "openai-compat": _call_openai_compat,
-    "anthropic": _call_anthropic,
-    "gemini": _call_gemini,
-    "claude-cli": _call_claude_cli,
-}
+def extract_domain_raw(
+    prompt: str,
+    stack: list[str],
+    cfg: Config,
+) -> str:
+    """Stage 1 backend call: extract ONLY ROLE, DOMAIN, and UNSTATED from redacted user prompt."""
+    if cfg.backend == "agent":
+        raise RuntimeError(
+            "backend='agent' delegates dynamic primer synthesis directly to the host LLM via SKILL.md; "
+            "pass --backend ollama|claude-cli|openai-compat|anthropic|gemini for standalone CLI compilation."
+        )
+    msgs = prompt_template.build_domain_descriptor_messages(prompt, stack=stack)
+    flat = prompt_template.build_domain_descriptor_flat_prompt(prompt, stack=stack)
+    return _run_chat_messages(msgs, cfg, max_tokens=120, flat_prompt_override=flat)
+
+
+def generate_blind_primer_raw(
+    domain: str,
+    role: str,
+    cfg: Config,
+    tier: str = "standard",
+    custom_instructions: str | None = None,
+) -> str:
+    """Stage 2 backend call: strictly blind to the user prompt, sees ONLY `(domain, role)`."""
+    if cfg.backend == "agent":
+        raise RuntimeError(
+            "backend='agent' delegates dynamic primer synthesis directly to the host LLM via SKILL.md; "
+            "pass --backend ollama|claude-cli|openai-compat|anthropic|gemini for standalone CLI compilation."
+        )
+    msgs = prompt_template.build_blind_primer_messages(
+        domain=domain,
+        role=role,
+        tier=tier,
+        custom_instructions=custom_instructions,
+    )
+    flat = prompt_template.build_blind_primer_flat_prompt(
+        domain=domain,
+        role=role,
+        tier=tier,
+        custom_instructions=custom_instructions,
+    )
+    return _run_chat_messages(msgs, cfg, max_tokens=_gen_budget(cfg, custom_instructions), flat_prompt_override=flat)
 
 
 def generate_raw_cues(
@@ -304,16 +270,28 @@ def generate_raw_cues(
     stack: list[str],
     cfg: Config,
     archetype: str = "general_technical",
-    tier: str = "deep",
+    tier: str = "standard",
     custom_instructions: str | None = None,
     session_context: str | None = None,
 ) -> str:
+    """Legacy wrapper maintained for `mod-ofp` format or direct callers."""
     if cfg.backend == "agent":
         raise RuntimeError(
             "backend='agent' delegates dynamic primer synthesis directly to the host LLM via SKILL.md; "
             "pass --backend ollama|claude-cli|openai-compat|anthropic|gemini for standalone CLI compilation."
         )
-    fn = BACKEND_DISPATCH.get(cfg.backend)
-    if fn is None:
-        raise ValueError(f"Unsupported backend: {cfg.backend}")
-    return fn(prompt, stack, cfg, archetype, tier, custom_instructions, session_context)
+    if getattr(cfg, "primer_format", "spear") == "mod-ofp":
+        msgs = legacy_v2_template.build_messages(
+            prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions
+        )
+        flat = legacy_v2_template.build_flat_prompt(
+            prompt, stack, archetype=archetype, tier=tier, custom_instructions=custom_instructions
+        )
+        return _run_chat_messages(msgs, cfg, max_tokens=_gen_budget(cfg, custom_instructions), flat_prompt_override=flat)
+
+    # Default path routes through blind two-stage extraction if invoked via legacy helper
+    from .sanitizer import sanitize_domain_descriptor
+
+    raw_dom = extract_domain_raw(prompt, stack, cfg)
+    desc = sanitize_domain_descriptor(raw_dom, prompt)
+    return generate_blind_primer_raw(desc.domain, desc.role, cfg, tier=tier, custom_instructions=custom_instructions)

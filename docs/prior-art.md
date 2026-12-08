@@ -1,31 +1,30 @@
-# Prior Art & Theoretical Grounding
+# Prior Art & Why Role Prompting Hits a Ceiling
 
-## 1. Origin Thesis
+If you read Anthropic's, OpenAI's, or Google's prompt engineering guides, standard production role prompting is straightforward: `"You are a <role> specializing in <domain>."`
 
-`prompt-primer` operationalizes the argument in `u/th3w1zard1`'s Reddit post:
-**"Stop telling LLMs who to pretend to be. Tell them what you actually expect."**
-([r/PromptEngineering](https://www.reddit.com/r/PromptEngineering/comments/1yc97i3/stop_telling_llms_who_to_pretend_to_be_tell_them/) | [r/LocalLLM](https://www.reddit.com/r/LocalLLM/comments/1yd5kn3/stop_telling_llms_who_to_pretend_to_be_tell_them/))
+That kind of clean role framing is genuinely useful as a starting point. It narrows the register and nudges the model toward domain-appropriate terminology. In our 16-case benchmark, `Industry Role` alone beat `Raw Prompt` (5 wins vs 1 win, and 3.50 vs 3.40 mean composite) and hit 97.3% on objective checks.
 
-Key points from that thesis:
-1. Prepending a persona (*"You are a principal distributed systems architect with 20 years of experience..."*) steers tone and vocabulary, not core capability.
-2. Sounding authoritative is not the same as enforcing technical invariants—persona-primed models frequently produce confident, jargon-filled but flawed designs.
-3. Static system-prompt personas dilute over long multi-turn contexts.
-4. Replacing roleplay fluff with explicit domain standards, operational invariants, failure conditions, and verification criteria (e.g., `Argon2id` for password storage, `idempotency` for distributed requests, `RACI` for ownership) gives the model concrete anchors in every turn.
+## Where role prompting stops helping
 
-## 2. Mechanistic & Academic Foundations (arXiv & Hugging Face Consensus, 2021–2026)
+The problem is what role prompting *doesn't* do:
 
-- **Personas Do Not Improve Objective Performance** (Zheng et al., EMNLP 2024, `arXiv:2311.10054`; *Prompting Science Report 4*, Dec 2025; *When Does Persona Prompting Actually Help?*, May 2026): Across 162 roles, GPQA Diamond, and MMLU-Pro, expert persona prefixes fail to improve factual accuracy and trade away clarity for perceived stylistic authority.
-- **Implicit MLP Weight Updates from In-Context Tokens** (Geva et al., 2021; *Learning without training: The implicit dynamics of in-context learning*, arXiv 2025/2026): Self-attention + MLP transforms context tokens into an implicit low-rank weight update $\Delta W_{\text{MLP}}$ without gradient steps—meaning low-information fluff injects interference, whereas orthogonal high-IC domain subspaces yield clean signal-to-noise.
-- **Self-Discover Dynamic Reasoning Structures** (Zhou et al., NeurIPS 2024, `arXiv:2402.03620`): Dynamically selecting and adapting atomic reasoning modules (`prompt_primer/reasoning_modules.py`) into a task-specific blueprint outperforms rigid Chain-of-Thought across diverse domains.
-- **Step-Back Abstraction** (Zheng et al., ICLR 2024, `arXiv:2310.06117`): Abstracting governing first principles (`FIRST_PRINCIPLES`) before concrete execution grounds downstream reasoning.
-- **Chain-of-Verification (CoVe)** (Dhuliawala et al., ACL 2024, `arXiv:2309.11495`) & **Bookended Recency Anchoring** (Liu et al., TACL 2024 *Lost in the Middle*; Chroma *Context Rot* 2025): Synthesizing falsifiable pre-flight verification probes (`VERIFICATION_PROBES`) and bookending them in `<verification_anchor>` after `<user_request>` catches hallucinations and prevents long-context constraint decay.
-- **Adaptive Priming Density** (*Revisiting LLMs as Context Engineers*, arXiv Nov 2026): Calibrating priming regimes (`micro` / `standard` / `deep`) by task entropy prevents over-priming surgical asks while giving complex multi-constraint tasks full depth.
+1. **It doesn't specify failure modes.** Telling a model it is a frontend engineer doesn't explicitly bring race-condition cancellation or stale-response guards into context unless the prompt already mentions them.
+2. **It doesn't protect against flawed premises.** If a user asks how to migrate bcrypt hashes to SHA-256 or store revocable JWTs in `localStorage`, a role line alone can still drift into agreeing with the premise or padding the answer with tangential advice (our `Industry Role` runs scored 3.31 on scope vs 3.81 for `Context Primer`).
+3. **It has zero memory across turns.** A static role line at the top of turn 1 does nothing to stop a model on turn 6 from re-suggesting Cloudflare Tunnel after you explicitly ruled it out on turn 2.
 
-## 3. Existing Open-Source Tooling & Where `prompt-primer` Differs
+## What recent research says
 
-| Tool / Pattern | Mechanism | Typical Overhead | Persona / Rewrite? | Gap Addressed by `prompt-primer` |
-| :--- | :--- | :--- | :--- | :--- |
-| **`severity1/claude-code-prompt-improver`** / **`GaZmagik/claude-prompt-improver`** | `UserPromptSubmit` hook injecting structured templates + git/LSP metadata | 150–400+ tokens | Often injects Staff Architect persona or multi-paragraph instructions | Verbose; shifts tone and bloats short tasks |
-| **`linshenkx/prompt-optimizer`** / **Cursor `beforeSubmitPrompt` enhancers** | Rewrites user draft into a full multi-section specification | 200–500 tokens | Full prompt rewrite (can alter user intent/scope) | Too heavy for casual turns; alters requested scope/brevity |
-| **`frictionless-ai/mission-runtime`** | Compiles casual prompt into execution spec & delegates to subagents | Multi-turn subagent orchestration | Replaces direct reply loop with specialist delegation | Built for heavy multi-step missions, not lightweight per-turn priming |
-| **`prompt-primer` (this project)** | Explicit opt-in `/prompt-primer` skill + dynamic knowledge-graph `SPEAR` v0.9 compiler + optional `[primer: ...]` / `--how` custom primer-authoring argument | **0 tokens** until explicitly invoked; **~320–480 tokens** of dense multi-axis specialist methodology, cross-clause invariants & MLP primitives when invoked | **Zero persona, zero raw-prompt rewrite** — prepends `<operational_primer>` preserving verbatim user prompt & exclusions | Fires orthogonal low-level MLP circuits, 2-hop Wikipedia/WordNet PageRank domain concepts, contrastive boundary checks, and user sub-question contract on demand |
+Empirical studies on persona/role prompting (including Zheng et al. 2024, *"When 'A Helpful Assistant' Is Not Really Helpful: Personas in System Prompts Do Not Improve Performances of Large Language Models"*) found that generic persona labels rarely improve factual accuracy or reasoning on their own, and sometimes hurt by adding verbosity or sycophancy.
+
+What consistently *does* move the needle is concrete task context: naming the actual domain constraints, common pitfalls, and verification criteria in plain language.
+
+## What we found in practice
+
+Testing `Context Primer`, `Role + Primer`, `Industry Role`, and `Raw Prompt` head-to-head on 16 real coding and ops tasks showed a clear split:
+
+- **Single-shot ops with detailed logs:** `Industry Role` works well on its own (2/4 wins).
+- **Underspecified dev tasks:** `Role + Primer` won 3/4 cases (4.00 composite vs 3.25 for `Industry Role`).
+- **Flawed-premise traps:** `Context Primer` and `Industry Role` split 2/4 each, with `Context Primer` leading on composite score (4.08 vs 3.83).
+- **Multi-turn context drift:** `Context Primer` with `Session notes` won 3/4 cases (3.50 vs 3.25).
+
+The short version: role prompting isn't useless, it's just a floor. Adding brief, declarative domain context (and session notes on longer threads) is what gets you past that floor without turning your prompt into a bloated rulebook.

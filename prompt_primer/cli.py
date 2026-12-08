@@ -85,6 +85,8 @@ def cmd_prime(args: argparse.Namespace) -> int:
                     "target_prompt": target_prompt,
                     "primer_only": bool(args.primer_only or inv.primer_only),
                     "quiet": bool(inv.quiet),
+                    "domain": res.domain,
+                    "role_prefix": res.role_prefix,
                     "cues": res.cues,
                     "injected_text": res.injected_text,
                     "recap_text": res.recap_text,
@@ -108,6 +110,10 @@ def cmd_prime(args: argparse.Namespace) -> int:
             f"mode: {res.mode} | source: {res.source} | archetype: {res.archetype} ({res.tier}) | "
             f"{res.latency_ms:.1f}ms | ~{res.approx_tokens} tok"
         )
+        if res.domain:
+            print(f"domain: {res.domain}")
+        if res.role_prefix:
+            print(f"role_prefix: {res.role_prefix}")
         if res.custom_instructions:
             print(f"custom_instructions: {res.custom_instructions}")
         if res.injected_text:
@@ -303,7 +309,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_prime.add_argument("--verified", action="append", default=None, help="Record a verified outcome into session state")
     p_prime.add_argument("--reconsider", action="append", default=None, help="Record a newly invalidated assumption to reconsider")
     p_prime.add_argument("--reset-session", action="store_true", help="Reset the given --session state before priming")
-    p_prime.add_argument("--with-persona", action="store_true", help="Combine explicit senior expert role prefix with the compiled primer")
+    p_prime.add_argument("--with-persona", "--with-role", dest="with_persona", action="store_true", help="Combine synthesized industry role prefix with the compiled primer")
     p_prime.add_argument("--cwd", default=None, help="Workspace path for stack detection")
     p_prime.add_argument("--backend", choices=VALID_BACKENDS, default=None)
     p_prime.add_argument("--model", default=None)

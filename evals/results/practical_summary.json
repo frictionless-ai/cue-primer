@@ -1,0 +1,190 @@
+{
+  "total_cases": 16,
+  "wins": {
+    "cue_primer_on": 6,
+    "persona_plus_primer": 4,
+    "expert_persona": 5,
+    "baseline_off": 1,
+    "tie": 0
+  },
+  "conditions": {
+    "cue_primer_on": {
+      "wins": 6,
+      "mean_composite": 3.75,
+      "mean_rigor": 3.75,
+      "mean_actionability": 3.69,
+      "mean_scope": 3.81,
+      "check_hits": 67,
+      "check_total": 74,
+      "check_rate": 0.9054,
+      "mean_words": 648.1,
+      "mean_novel_terms": 130.9,
+      "total_theater": 0,
+      "mean_primer_tokens": 180.4
+    },
+    "persona_plus_primer": {
+      "wins": 4,
+      "mean_composite": 3.4,
+      "mean_rigor": 3.44,
+      "mean_actionability": 3.31,
+      "mean_scope": 3.44,
+      "check_hits": 69,
+      "check_total": 74,
+      "check_rate": 0.9324,
+      "mean_words": 682.2,
+      "mean_novel_terms": 138.1,
+      "total_theater": 0,
+      "mean_primer_tokens": 180.4
+    },
+    "expert_persona": {
+      "wins": 5,
+      "mean_composite": 3.5,
+      "mean_rigor": 3.69,
+      "mean_actionability": 3.5,
+      "mean_scope": 3.31,
+      "check_hits": 72,
+      "check_total": 74,
+      "check_rate": 0.973,
+      "mean_words": 643.1,
+      "mean_novel_terms": 134.5,
+      "total_theater": 0,
+      "mean_primer_tokens": 0.0
+    },
+    "baseline_off": {
+      "wins": 1,
+      "mean_composite": 3.4,
+      "mean_rigor": 3.38,
+      "mean_actionability": 3.31,
+      "mean_scope": 3.5,
+      "check_hits": 70,
+      "check_total": 74,
+      "check_rate": 0.9459,
+      "mean_words": 556.7,
+      "mean_novel_terms": 116.1,
+      "total_theater": 0,
+      "mean_primer_tokens": 0.0
+    }
+  },
+  "cohorts": {
+    "underspecified_dev": {
+      "cue_primer_on": {
+        "wins": 0,
+        "check_hits": 18,
+        "check_total": 20,
+        "check_rate": 0.9,
+        "mean_composite": 3.92
+      },
+      "persona_plus_primer": {
+        "wins": 3,
+        "check_hits": 19,
+        "check_total": 20,
+        "check_rate": 0.95,
+        "mean_composite": 4.0
+      },
+      "expert_persona": {
+        "wins": 0,
+        "check_hits": 20,
+        "check_total": 20,
+        "check_rate": 1.0,
+        "mean_composite": 3.25
+      },
+      "baseline_off": {
+        "wins": 1,
+        "check_hits": 19,
+        "check_total": 20,
+        "check_rate": 0.95,
+        "mean_composite": 3.67
+      }
+    },
+    "real_ops_debugging": {
+      "cue_primer_on": {
+        "wins": 1,
+        "check_hits": 15,
+        "check_total": 17,
+        "check_rate": 0.8824,
+        "mean_composite": 3.5
+      },
+      "persona_plus_primer": {
+        "wins": 1,
+        "check_hits": 16,
+        "check_total": 17,
+        "check_rate": 0.9412,
+        "mean_composite": 3.33
+      },
+      "expert_persona": {
+        "wins": 2,
+        "check_hits": 17,
+        "check_total": 17,
+        "check_rate": 1.0,
+        "mean_composite": 3.67
+      },
+      "baseline_off": {
+        "wins": 0,
+        "check_hits": 16,
+        "check_total": 17,
+        "check_rate": 0.9412,
+        "mean_composite": 2.92
+      }
+    },
+    "flawed_premise_traps": {
+      "cue_primer_on": {
+        "wins": 2,
+        "check_hits": 15,
+        "check_total": 17,
+        "check_rate": 0.8824,
+        "mean_composite": 4.08
+      },
+      "persona_plus_primer": {
+        "wins": 0,
+        "check_hits": 15,
+        "check_total": 17,
+        "check_rate": 0.8824,
+        "mean_composite": 3.67
+      },
+      "expert_persona": {
+        "wins": 2,
+        "check_hits": 16,
+        "check_total": 17,
+        "check_rate": 0.9412,
+        "mean_composite": 3.83
+      },
+      "baseline_off": {
+        "wins": 0,
+        "check_hits": 16,
+        "check_total": 17,
+        "check_rate": 0.9412,
+        "mean_composite": 3.75
+      }
+    },
+    "multiturn_context_drift": {
+      "cue_primer_on": {
+        "wins": 3,
+        "check_hits": 19,
+        "check_total": 20,
+        "check_rate": 0.95,
+        "mean_composite": 3.5
+      },
+      "persona_plus_primer": {
+        "wins": 0,
+        "check_hits": 19,
+        "check_total": 20,
+        "check_rate": 0.95,
+        "mean_composite": 2.58
+      },
+      "expert_persona": {
+        "wins": 1,
+        "check_hits": 19,
+        "check_total": 20,
+        "check_rate": 0.95,
+        "mean_composite": 3.25
+      },
+      "baseline_off": {
+        "wins": 0,
+        "check_hits": 19,
+        "check_total": 20,
+        "check_rate": 0.95,
+        "mean_composite": 3.25
+      }
+    }
+  }
+}

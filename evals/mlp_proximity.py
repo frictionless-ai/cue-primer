@@ -51,7 +51,10 @@ EMBED_MODEL_NAME = "BAAI/bge-small-en-v1.5"
 COND_ORDER = ("cue_primer_on", "persona_plus_primer", "expert_persona", "baseline_off")
 
 _SUBSPACE_LINE_RE = re.compile(r"^\s*-\s*\[([^\]]{2,50})\]\s*:\s*(.+)$")
-_PRIMER_BLOCK_RE = re.compile(r"<operational_primer[^>]*>([\s\S]*?)</operational_primer>", re.IGNORECASE)
+_PRIMER_BLOCK_RE = re.compile(
+    r"<(?:context|operational)_primer[^>]*>([\s\S]*?)</(?:context|operational)_primer>",
+    re.IGNORECASE,
+)
 _CODE_FENCE_RE = re.compile(r"```[\w+-]*\n([\s\S]*?)```")
 _NON_WORD_RE = re.compile(r"[^a-z0-9_./:+-]+")
 
@@ -197,12 +200,17 @@ def extract_target_activators(row: dict[str, Any], max_targets: int = 12) -> lis
             source="consensus",
         )
 
-    # 3. Specialist Subspace Anchors (from SPEAR `[Subspace]: ...` or fallback `cues`)
+    # 3. Domain Subspace Anchors (from structured `[Subspace]: ...`, `cue_result.cues`, or `<context_primer>` text)
     on_run = runs.get("cue_primer_on") or runs.get("persona_plus_primer") or {}
     sub_pairs = _parse_primer_subspaces(str(on_run.get("prompt_sent", "")))
     if not sub_pairs:
         for c in (on_run.get("cue_result", {}) or {}).get("cues", []) or []:
-            sub_pairs.append(("Specialist Retrieval Cues", str(c)))
+            sub_pairs.append(("Domain Concepts", str(c)))
+    if not sub_pairs:
+        pm = _PRIMER_BLOCK_RE.search(str(on_run.get("prompt_sent", "")))
+        if pm:
+            for t in sorted(technical_terms(pm.group(1)) - prompt_terms)[:8]:
+                sub_pairs.append(("Domain Concepts", t))
 
     # Pick evenly across distinct subspaces so every subspace is represented on the radar
     by_sub: dict[str, list[str]] = {}

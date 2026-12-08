@@ -1,51 +1,54 @@
-# Architecture: Dynamic `/prompt-primer` v0.9 Pipeline (Knowledge-Graph Link-Hopping & Adversarial Invariant Synthesis)
+# Architecture
 
-`prompt-primer` v0.9 operationalizes `u/th3w1zard1`'s thesis (*"Stop telling LLMs who to pretend to be. Tell them what you actually expect."*) with **zero hardcoded stopword or umbrella-word tables**, combining **2-Hop Wikipedia/WordNet Hyperlink Spreading Activation (`networkx` Personalized PageRank)**, **Corpus Information Theory (`wordfreq` Zipf self-information)**, and **Adversarial Cross-Clause Invariant Synthesis** for tasks ranging from surgical 1-command edits to **1,200+ line Web Apps, Playable Persona HTML5 Games, Procedural Vector SVGs, and 30–60+ Tool-Call Multi-File Repositories**.
+The whole point of `prompt-primer` v2 is to add useful domain context without peeking at your prompt and pre-solving it, and without turning the prompt into a wall of shouty rules.
 
-```text
-Explicit Skill / CLI Invocation:
-  /prompt-primer [optional: [primer: <instructions>] | --how "..." | --session <id> | --with-persona] <prompt>
-   │
-   ▼
-[Stage 1] Argument, Decimal/FQDN-Safe Session Ledger & Payload-Safe Constraint Lock
-   ├─ arg_parser.py + session.py: Persists Turn-1..N rules, FQDNs, service counts, and empirical
-   │  measurements (e.g., `11.5 tok/s`, `HTTP/1.1`) across turns without period-truncation drift.
-   └─ precision.py (`extract_hard_constraints`): Strips fenced code/log blocks before extracting
-      hard locks (`COMPLETE ARTIFACT GATE`, `AGENTIC MULTI-TOOL GATE`, JSON-only, spoken/TTS caps,
-      total sentence-unit ceilings, and byte-exact payload preservation).
-   │
-   ▼
-[Stage 2] Dynamic 2-Hop Semantic Knowledge-Graph Link-Hopper (semantic_graph.py)
-   ├─ Extracts high-information domain/persona noun concepts dynamically via `wordfreq` Zipf
-   │  Shannon self-information (zero hardcoded `_STOPWORDS` or `BROAD_UMBRELLA_TERMS`).
-   ├─ Traverses 2 hops of inline lead-paragraph `[[Hyperlinks]]` & definitional sentences from
-   │  Wikipedia (SQLite-cached in `~/.cache/prompt-primer/semantic_kg_v2.sqlite`, disambiguation-filtered
-   │  and context-coherence verified) + offline Open English WordNet (`wn` `oewn:2024`) noun synsets.
-   └─ Runs `networkx` Personalized PageRank (`alpha=0.82`) biased toward prompt seeds to surface
-      converging multi-hop methodological & diegetic craft concepts (`<semantic_knowledge_graph_hops>`).
-   │
-   ▼
-[Stage 3] Multi-Topology & Adversarial Cross-Clause Invariant Compiler (classifier.py + prompt_template.py)
-   ├─ Routes across `monumental_artifact`, `agentic_multitool_mission`, `persona_character`,
-   │  `cognitive_stance` (zero theatrical stage props), `debug_ops`, `compare_curate`,
-   │  `codebase_patch`, `math_algo_proof`, `research_strategy`, and `writing_editing`.
-   └─ Synthesizes:
-        1. `SPECIALIST_PROFILE`      — Functional causal workflow & subsystem execution order.
-        2. `MLP_SUBSPACES`           — Knowledge-graph-seeded 2–5 word conjunctive domain/craft triggers.
-        3. `CONTRASTIVE_INVARIANTS`  — Adversarial cross-clause interaction guards (independent state
-                                       reducers, cardinality/boundary math, headroom/lifecycle cancellation,
-                                       unified live/export pipelines, root-relative paths, `<10s` fuzzers).
-        4. `EPISTEMIC_BOUNDARIES`    — Unstated platforms/defaults isolated from CLI `/tmp` metadata.
-        5. `SCOPE_CONTRACT`          — Surgical zero-paraphrasing deliverable & verification gate.
-   │
-   ▼
-[Stage 4] Corpus-IC + PageRank Resonance + Submodular MMR Precision Gate (precision.py + sanitizer.py)
-   └─ Scores candidate cues continuously by `wordfreq` phrase information content + PageRank graph
-      resonance + subspace coherence - prompt redundancy, selecting orthogonal cues via greedy MMR.
-   │
-   ▼
-[Stage 5] `<operational_primer>` + Post-Prompt `<execution_anchor>` (engine.py)
-   └─ Prepends `[HARD CONSTRAINT LOCK]` + `<operational_primer>` and (for heavy/multi-tool builds)
-      appends a compact ~30-token `<execution_anchor>` so final live Bash E2E verification and
-      zero-stub completeness never wash out across 1,000+ generated lines or 60+ tool calls.
-```
+## Two-stage blind pipeline
+
+Earlier versions tried to read the whole user prompt and generate a detailed spec in one pass. That failed for two obvious reasons: it leaked prompt-specific details back into the primer (basically cheating on benchmarks), and it tended to spit out bloated imperative instructions (`ZERO TODOs`, `100%`, invented numbers).
+
+v2 splits the work into two isolated LLM calls (`prompt_primer/prompt_template.py`, `prompt_primer/engine.py`):
+
+1. **Stage 1: Domain descriptor (`extract_domain_raw`)**
+   - Any fenced code blocks in the user prompt are replaced with `[<lang> code snippet]` before Stage 1 ever sees them.
+   - Stage 1 outputs only two lines: `ROLE:` (a clean job title like `frontend engineer`) and `DOMAIN:` (a short plain-English topic phrase).
+   - `prompt_primer/sanitizer.py` turns that into a standard industry role line: `You are {a/an} {role} specializing in {domain}.`
+
+2. **Stage 2: Blind domain primer (`generate_blind_primer_raw`)**
+   - Stage 2 never receives the user's prompt. It only gets `domain`, `role`, `tier`, and optional custom instructions.
+   - It writes 3 declarative sentences (`STANDARDS`, `PITFALLS`, `VERIFICATION`) in roughly 45 to 70 words.
+   - Because it is blind to the user's specific request, it can only describe real domain practice and common failure modes, never prompt-specific answers.
+
+3. **Sanitizer & wrapper (`prompt_primer/sanitizer.py`, `prompt_primer/engine.py`)**
+   - Strips em dashes, markdown noise, and imperative filler.
+   - Wraps the result in `<context_primer>...</context_primer>`.
+   - If `--with-role` (or `--with-persona`) is passed, prepends `role_prefix` right before the primer block.
+
+## Caching
+
+Both stages are cached separately in a bounded local JSON cache (`prompt_primer/cache.py`, max 512 entries):
+
+- Stage 1 cache key version: `2.2.0-dom`
+- Stage 2 cache key version: `2.2.0-primer`
+
+Because Stage 2 is keyed on `(domain, role, tier)`, different prompts in the same domain reuse the same cached domain primer automatically.
+
+## Multi-turn session notes
+
+Long debugging threads degrade because models drift away from constraints you gave 4 turns earlier. `prompt_primer/session.py` tracks a lightweight state summary across turns:
+
+- Standing constraints (things you told the model not to do)
+- Setup facts (versions, hostnames, configs you already confirmed)
+- Verified so far (checks you already ran)
+- Needs reconsideration (corrections when earlier assumptions turned out wrong)
+
+Each note item is cleaned at word boundaries with balanced quotes/backticks/parens and injected as `Session notes (turn N):` inside `<context_primer>`.
+
+## Supported backends
+
+`prompt_primer/backends.py` supports:
+
+- `claude-cli` (default, runs `claude -p --model claude-haiku-5-5`)
+- `ollama`
+- `openai-compat`
+- `anthropic`
+- `gemini`

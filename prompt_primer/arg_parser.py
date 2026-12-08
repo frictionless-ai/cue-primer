@@ -83,6 +83,7 @@ def parse_skill_args(raw: str) -> SkillInvocation:
             ("--primer-only", "primer_only"),
             ("--quiet", "quiet"),
             ("--with-persona", "with_persona"),
+            ("--with-role", "with_persona"),
             ("--reset-session", "reset_session"),
         ):
             if re.match(rf"^{re.escape(bool_flag)}(?:\s|$)", s):

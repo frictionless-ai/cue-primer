@@ -1,88 +1,105 @@
 # prompt-primer
 
-**Dynamic Prompt Engineering & Context Priming CLI / Agent Skill (`/prompt-primer` v0.9) — Knowledge-Graph Link-Hopped Domain Specifications, Adversarial Cross-Clause Invariants & Downstream MLP Feature Priming for Claude Code, Cursor, Codex, Gemini & Ollama.**
+Stop telling LLMs who to pretend to be. Tell them what domain context and standards actually matter.
 
-`prompt-primer` replaces theatrical persona prompts (*"You are a world-class principal expert with 20+ years of experience..."*) with an **explicit opt-in `/prompt-primer` skill and `prompt-primer` CLI** that dynamically compiles a prompt-specific `<operational_primer>` ahead of LLM execution—combining **2-hop Wikipedia/WordNet hyperlink spreading activation (`networkx` Personalized PageRank)**, **empirical corpus information theory (`wordfreq` Zipf self-information, zero hardcoded stopword/umbrella wordlists)**, and **adversarial cross-clause invariant synthesis** without rewriting your prompt.
+Interactive comparison viewer: https://frictionless-ai.github.io/prompt-primer/
 
-**Live Hosted Interactive Comparison Studio (GitHub Pages — with live sandboxed HTML5 App, Playable Game & Vector SVG previews): [https://frictionless-ai.github.io/prompt-primer/](https://frictionless-ai.github.io/prompt-primer/)**
+## TLDR
 
----
+A lot of people still open prompts with standard role framing like `"You are a senior backend engineer specializing in..."`. It works fine as a baseline, and on single-shot troubleshooting it actually does pretty well. The catch is that a one-line role only nudges tone and surface vocabulary. When your prompt is underspecified, has a flawed premise, or drags across 5+ turns of back-and-forth debugging, a role line doesn't tell the model which failure modes to watch for or keep track of the constraints you already established.
 
-## Why `prompt-primer`? (v1.0 Research-Backed Universal Context Priming)
+`prompt-primer` is a small CLI and skill that generates a short, blind domain context block (`<context_primer>`) before your prompt runs. Instead of pre-solving your task or stuffing the prompt with shouty rules, it runs two separate stages:
 
-Operationalizes `u/th3w1zard1`'s thesis (*"Stop telling LLMs who to pretend to be. Tell them what you actually expect."*) alongside **2024–2026 arXiv & Hugging Face consensus** ([docs/prior-art.md](docs/prior-art.md)):
+1. **Stage 1 (domain extraction):** Strips code blocks and extracts only a clean role and a short domain phrase (for example, `asynchronous search request race conditions and stale response handling`).
+2. **Stage 2 (blind primer):** Receives *only* that domain phrase and role, never your actual prompt. It writes 3 plain-English declarative sentences covering standard practice, common pitfalls, and what a working result looks like (~45 to 70 words).
 
-1. **Universal Self-Discover Reasoning Modules & Adaptive Density (`prompt_primer/reasoning_modules.py`)**:
-   - Dynamically **SELECTS & ADAPTS** 3–4 of 18 domain-agnostic atomic reasoning modules (*Self-Discover*, NeurIPS 2024, `arXiv:2402.03620`) across **all domains** (software, systems, clinical triage, legal/SaaS contracts, formal math, strategy, and character/game simulations).
-   - Calibrates priming regime (`micro` / `standard` / `deep`) by task entropy and clause-interaction complexity (*Revisiting LLMs as Context Engineers*, 2026; *Implicit MLP In-Context Weight Updates*, 2025/2026) so surgical asks stay crisp and complex tasks get full depth.
-2. **Step-Back First Principles + Chain-of-Verification Bookends (`prompt_primer/prompt_template.py` & `prompt_primer/engine.py`)**:
-   - Extracts invariant governing laws (`FIRST_PRINCIPLES`, *Step-Back Prompting*, ICLR 2024, `arXiv:2310.06117`) and falsifiable pre-flight yes/no checks (`VERIFICATION_PROBES`, *CoVe*, ACL 2024, `arXiv:2309.11495`), mirrored in a post-prompt `<verification_anchor>` to defeat *Lost in the Middle* / *Context Rot* attention decay.
-3. **Zero Hardcoded Wordlists via Dynamic 2-Hop Knowledge-Graph Link-Hopping (`prompt_primer/semantic_graph.py`)**:
-   - Uses **`wordfreq`** (`zipf_frequency`) to compute continuous Shannon self-information from multi-billion-word corpora—eliminating static `_STOPWORDS` and `BROAD_UMBRELLA_TERMS` lists completely.
-   - Traverses **2 hops of inline lead-paragraph `[[Hyperlinks]]` and definitional sentences** across Wikipedia (cached locally in `~/.cache/prompt-primer/semantic_kg_v2.sqlite`) plus offline Open English WordNet (`wn` `oewn:2024`) noun synsets, ranked via **`networkx` Personalized PageRank (`nx.pagerank`)**.
-4. **Multi-Topology & Adversarial Cross-Clause Invariant Synthesis (`prompt_primer/classifier.py` & `prompt_primer/precision.py`)**:
-   - Routes seamlessly across **`monumental_artifact`** (500–1,250+ line Web Apps, Playable HTML5 Games & Vector SVGs), **`agentic_multitool_mission`** (25–60+ tool-call multi-file repos), **`cognitive_stance`**, **`persona_character`** (`SPEAR-Persona`), clinical/legal/scientific analysis, and surgical technical tasks.
+In multi-turn sessions, it also appends compact `Session notes` tracking standing constraints, verified facts, and corrections so the model stops forgetting what you already ruled out 4 turns ago.
 
-See [docs/architecture.md](docs/architecture.md), [docs/quickstart-personas.md](docs/quickstart-personas.md), and [docs/prior-art.md](docs/prior-art.md).
+## Honest benchmark results (16 cases, 4 conditions)
 
----
+I ran a 16-case, 4-way benchmark on live Claude (`claude-haiku-5-5` for primer generation, `claude-sonnet-5-5` for responses and blind A/B/C/D judging) across 4 cohorts: underspecified dev tasks, real ops debugging, flawed-premise traps, and 6-turn context drift threads.
 
-## 4-Way Monumental Implementations & 30–60+ Tool-Call Agentic Benchmark (`v0.9`)
+To keep this fair, the role baseline uses standard industry role framing (`You are a <role> specializing in <domain>.`), not a cartoon persona strawman.
 
-Evaluated across **12 comprehensive implementation & multi-tool software engineering challenges** executed 4 ways exclusively through **`claude` CLI (`haiku` and `sonnet`)** with automated runtime verification (`node --check` JS syntax, `py_compile`, strict XML `<svg>` parsing, hidden 7-bug security/pagination/concurrency probes, 150-episode state-machine fuzzers, and live ephemeral-port HTTP round-trips) + **384-D `BAAI/bge-small-en-v1.5` neural MLP proximity** + **randomized blind Sonnet 4-way judging**:
+| Condition | Blind Judge Wins | Mean Composite (/5) | Rigor | Actionability | Scope | Objective Checks | Mean Words |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Context Primer** | **6 / 16** | **3.75** | **3.75** | **3.69** | **3.81** | 67/74 (90.5%) | 648.1 |
+| **Industry Role** | 5 / 16 | 3.50 | 3.69 | 3.50 | 3.31 | **72/74 (97.3%)** | 643.1 |
+| **Role + Primer** | 4 / 16 | 3.40 | 3.44 | 3.31 | 3.44 | 69/74 (93.2%) | 682.2 |
+| **Raw Prompt** | 1 / 16 | 3.40 | 3.38 | 3.31 | 3.50 | 70/74 (94.6%) | 556.7 |
 
-- **Track A — 8 Single-Shot Monumental Web Apps, Playable Reddit-Persona HTML5 Games & Standalone Vector SVGs** (`360–1,256` lines of runnable self-contained HTML5/Canvas/WebAudio/SVG per artifact).
-- **Track B — 4 Deep Multi-Tool Agentic Workspace Missions** (`26–60` real `Bash`/`Read`/`Write`/`Edit`/`Glob`/`Grep` tool calls per run across 10–15 file repositories).
+### Where each approach actually won
 
-### Aggregate 4-Way Scoreboard (`12 / 12 = 100.0%` Primed Wins: `6` `prompt-primer ON` + `6` `Persona + prompt-primer`)
+| Cohort | Context Primer | Role + Primer | Industry Role | Raw Prompt |
+| :--- | :---: | :---: | :---: | :---: |
+| `underspecified_dev` (4 cases) | 0 wins (3.92) | **3 wins (4.00)** | 0 wins (3.25) | 1 win (3.67) |
+| `real_ops_debugging` (4 cases) | 1 win (3.50) | 1 win (3.33) | **2 wins (3.67)** | 0 wins (2.92) |
+| `flawed_premise_traps` (4 cases) | **2 wins (4.08)** | 0 wins (3.67) | **2 wins (3.83)** | 0 wins (3.75) |
+| `multiturn_context_drift` (4 cases) | **3 wins (3.50)** | 0 wins (2.58) | 1 win (3.25) | 0 wins (3.25) |
 
-| Condition | Blind 4-Way Wins | Judge Composite (`/5`) | Rigor | Actionability | Scope Fidelity | Automated Runtime GT (`48`) | Mean Artifact Lines | Mean Multi-Tool Calls | Novel Activators | 384-D Neural Prox (`COLD` Misses) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`prompt-primer ON`** | **`6` (`50.0%`)** | **`4.53` (#1)** | **`4.33`** | **`4.67`** | **`4.58`** | **`48/48` (`100.0%`)** | **`744.2`** | **`38.5`** (up to `60`) | **`639.7`** | **`74.6%`** (**`21.5%` lowest COLD**) |
-| **`Persona + prompt-primer`** | **`6` (`50.0%`)** | **`4.30` (#2)** | `4.25` | `4.08` | **`4.58`** | `47/48` (`97.9%`) | `660.1` | `32.2` (up to `38`) | `564.8` | `73.1%` (`24.3%`) |
-| **`Baseline OFF`** | `0` (`0.0%`) | `4.03` | `3.67` | `4.00` | `4.42` | `48/48` (`100.0%`) | `622.6` | `33.5` | `519.7` | `74.3%` (`24.3%`) |
-| **`Persona Meta` (`OFF + Role`)** | `0` (`0.0%`) | `3.83` | `3.67` | `3.75` | `4.08` | `45/48` (`93.8%`) | `584.8` | `20.5` | `504.3` | `73.9%` (`23.6%`) |
+Here is the real takeaway from those numbers:
 
-### Per-Case Breakdown (`evals/results/monumental_eval.json`)
+- **Primer-assisted runs (`Context Primer` + `Role + Primer`) won 10 of 16 cases**, compared to 5 for `Industry Role` and 1 for `Raw Prompt`.
+- **On multi-turn context drift, `Context Primer` won 3 of 4 cases.** Carrying compact session notes forward keeps the model from re-suggesting things you already ruled out.
+- **On underspecified dev prompts, `Role + Primer` won 3 of 4 cases** and hit a 4.00 mean composite, while `Industry Role` alone won 0 (3.25).
+- **On single-shot ops debugging, `Industry Role` held its own and won 2 of 4 cases** with 100% objective check hits. If you already wrote a tight, specific ops prompt with logs and exact symptoms, a plain role line is often all you need.
+- **Scope discipline is where the primer separates itself:** `Context Primer` scored 3.81 on scope vs 3.31 for `Industry Role`. It stays tighter on what you actually asked instead of padding answers with tangential advice.
 
-| Case ID | Mode & Target Model | Deliverable Built | Scale (`ON` / `P+P`) | Blind Sonnet Winner |
-| :--- | :---: | :--- | :---: | :---: |
-| `APP01_webaudio_chiptune_daw` | Single-Shot (`haiku`) | 16-step polyphonic WebAudio synth DAW + FFT canvas + 44-byte RIFF `.wav` export | `878` / `901` lines | **`Persona + prompt-primer`** |
-| `SVG01_clockwork_transit_metropolis` | Single-Shot (`haiku`) | `1600x1000` vector `<svg>` Clockwork Canal & 4-line Metro architectural blueprint | `364` / `361` lines | **`Persona + prompt-primer`** |
-| `GAME01_echo7_firewatch_radar_console` | Single-Shot (`haiku`) | Reddit `Echo-7` VHF Firewatch contour-map + WebAudio static survival HTML5 game | **`1,256`** / `1,024` lines | **`prompt-primer ON`** |
-| `GAME02_silas_caravan_barter_rpg` | Single-Shot (`haiku`) | Reddit `Silas` Dwarf Merchant inline-SVG metallurgy + affective JSON barter RPG | **`1,083`** / `748` lines | **`prompt-primer ON`** |
-| `APP02_netfilter_tls_packet_workbench` | Single-Shot (`sonnet`) | Linux Netfilter (`DOCKER-USER`) + Cloudflare SSL/SNI animated packet simulator | `658` / `846` lines | **`prompt-primer ON`** |
-| `SVG02_alchemical_astrolabe_codex` | Single-Shot (`sonnet`) | Reddit `Sylvi` rotatable multi-ring `<svg>` astrolabe & reflux meniscus studio | `700` / `748` lines | **`Persona + prompt-primer`** |
-| `APP03_reaction_diffusion_generative_atelier` | Single-Shot (`haiku`) | 60fps `Float32Array` Gray-Scott PDE morphogenesis canvas + `.png` art exporter | **`984`** / `667` lines | **`prompt-primer ON`** |
-| `GAME03_ashworth_noir_interrogation` | Single-Shot (`sonnet`) | Reddit `Arthur Pendelton` 1947 SVG manor + 11:15 contradiction noir deduction game | `654` / `551` lines | **`Persona + prompt-primer`** |
-| `TOOL01_sqlite_jobqueue_observability_platform` | Multi-Tool (`haiku`) | Multi-file SQLite-WAL DAG job queue, DLQ worker, SVG exporter, SPA & live HTTP E2E | **`46`** / **`38`** tool calls | **`prompt-primer ON`** |
-| `TOOL02_broken_incident_platform_forensic_repair` | Multi-Tool (`sonnet`) | Forensic audit & repair of 7 bugs across 10-file SQLite/Auth/SVG/CLI incident repo | `22` / **`34`** tool calls | **`Persona + prompt-primer`** |
-| `TOOL03_skyrim_tavern_rpg_engine_and_fuzzer` | Multi-Tool (`haiku`) | Multi-file Tavern RPG NPC engine, SQLite save server, `<svg>` map & 150-run fuzzer | **`60`** / `28` tool calls | **`prompt-primer ON`** |
-| `TOOL04_docs_compiler_bm25_and_svg_diagrams` | Multi-Tool (`sonnet`) | Multi-file Markdown static-site compiler, BM25 search, DSL-to-SVG diagrams & HTTP test | `26` / **`29`** tool calls | **`Persona + prompt-primer`** |
+Full per-case breakdown and judge notes are in [evals/results/PRACTICAL_REPORT.md](evals/results/PRACTICAL_REPORT.md).
 
----
+## Real example: Industry Role vs Context Primer
 
-## Installation & Quickstart
+For an underspecified React search race-condition prompt (`P04_react_search_race`):
 
-```bash
-git clone https://github.com/frictionless-ai/prompt-primer.git
-cd prompt-primer
-pip install -e .
-python3 -c "import wn; wn.download('oewn:2024')"
-
-# Install /prompt-primer skill into ~/.agents/skills/prompt-primer (or --host claude|gemini|antigravity|codex|cursor|all)
-python3 scripts/install.py --host all
+**Industry Role baseline:**
+```text
+You are a frontend engineer specializing in asynchronous search request race conditions and stale response handling.
 ```
 
-```bash
-# Compile a knowledge-graph link-hopped SPEAR v0.9 primer via CLI:
-prompt-primer prime --backend claude-cli --model sonnet "Build a single-file HTML5 WebAudio synth DAW..."
-
-# Multi-turn drift-resistant session + mid-turn checkpoint:
-prompt-primer prime --session app-build "Scaffold a multi-file SQLite WAL job queue..."
-prompt-primer checkpoint --session app-build --verified "storage.py WAL lease passes"
+**Context Primer output (blind to the user's code and prompt):**
+```xml
+<context_primer>
+Context: asynchronous search request race conditions and stale response handling.
+Standard practice covers cancelling superseded requests with AbortController, tagging each request with a monotonically increasing sequence number or query key, and checking that tag before committing state. Common pitfalls include letting slower earlier responses overwrite newer results, failing to abort or ignore in-flight requests on unmount or input change, and treating aborted requests as errors that surface stale UI states. A sound solution renders only results matching the latest active query, and fetches superseded by newer input are cancelled without leaking listeners or state updates.
+</context_primer>
 ```
 
-## License
+Notice what isn't in there: no `"100%"`, no `"ZERO TODOs"`, no shouty rules, no invented requirements, and no leaking of the user's actual code. Just domain standards, common traps, and what a working fix looks like.
 
-MIT — see [LICENSE](LICENSE).
+## Usage
+
+### CLI
+
+```bash
+# Generate a blind context primer using local claude CLI (default)
+python3 -m prompt_primer "My React search box shows old results when typing fast"
+
+# Combine standard industry role framing with the context primer
+python3 -m prompt_primer --with-role "Build a login and password reset endpoint in FastAPI"
+
+# JSON output (includes role_prefix, domain, tier, token count, and injected_text)
+python3 -m prompt_primer --json "Debug nginx 301 redirect loop behind Cloudflare"
+
+# Override backend (claude-cli, ollama, openai-compat, anthropic, gemini)
+python3 -m prompt_primer --backend ollama --model qwen2.5:7b "Fix Postgres checkout deadlocks"
+```
+
+### Install as an agent skill
+
+```bash
+python3 scripts/install.py --host all --skip-configure
+```
+
+### Run the local comparison viewer
+
+```bash
+python3 evals/server.py --port 8765
+# Open http://127.0.0.1:8765/viewer.html
+```
+
+## Docs
+
+- [docs/architecture.md](docs/architecture.md) - How the two-stage blind pipeline, sanitizer, cache, and multi-turn session tracker work.
+- [docs/prior-art.md](docs/prior-art.md) - Why standard role prompting hits a ceiling and what the research actually says.
+- [docs/quickstart-personas.md](docs/quickstart-personas.md) - When to use a plain role, when to use `<context_primer>`, and when to combine them.
+- [evals/results/PRACTICAL_REPORT.md](evals/results/PRACTICAL_REPORT.md) - Full 16-case benchmark table and blind judge notes.

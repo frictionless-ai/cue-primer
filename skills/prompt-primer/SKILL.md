@@ -1,50 +1,51 @@
 ---
 name: prompt-primer
-description: "Dynamically compile a universal v1.0 SPEAR operational or diegetic-character primer tailored to any prompt before answering: Self-Discover atomic reasoning modules (arXiv:2402.03620), Step-Back first principles (arXiv:2310.06117), 2-hop Wikipedia/WordNet Personalized PageRank domain recall (wordfreq corpus IC, zero static wordlists), adversarial cross-clause invariants, and bookended Chain-of-Verification (CoVe, arXiv:2309.11495) pre-flight probes. Invoke explicitly via /prompt-primer."
-argument-hint: "[optional: [primer: <custom instructions>] | --how \"<instructions>\" | --session <id> | --with-persona | --primer-only | --quiet] <prompt>"
+description: "Generate a short blind domain context primer before running a prompt. Extracts a clean role and domain topic, then writes 3 plain declarative sentences covering standard practice, common pitfalls, and what a working result looks like, without peeking at the prompt or adding shouty checklists. Invoke via /prompt-primer."
+argument-hint: "[optional: [primer: <custom instructions>] | --how \"<instructions>\" | --session <id> | --with-role | --primer-only | --quiet] <prompt>"
 ---
 
-# Universal Research-Backed Context & Reasoning Primer (`/prompt-primer` v1.0)
+# Prompt Primer (`/prompt-primer` v2.0)
 
-**Core Principle:** Unpack what terse, complex, or persona-wrapped prompts leave implicit across **all domains** (software, systems, science, clinical triage, legal/SaaS contracts, formal math, strategy, and character/game simulations) using peer-reviewed prompting & context-engineering mechanisms—with zero hardcoded keyword tables and zero prompt re-paraphrasing:
+Adds a short, declarative `<context_primer>` block ahead of your prompt so the model starts with the right domain standards and common pitfalls in context.
 
-- **Self-Discover Reasoning Adaptation (`arXiv:2402.03620`) + Adaptive Priming Regime**: Dynamically selects and adapts 3–4 of 18 domain-agnostic atomic reasoning modules and calibrates density (`micro` / `standard` / `deep`) for high implicit-MLP signal-to-noise.
-- **Step-Back First Principles (`arXiv:2310.06117`) + 2-Hop Knowledge-Graph Link-Hopping**: Grounds every primer in invariant domain laws plus 2-hop Wikipedia/WordNet Personalized PageRank concepts (`wordfreq` Zipf self-information).
-- **Adversarial Cross-Clause Invariants + Bookended CoVe Verification (`arXiv:2309.11495`)**: Blocks interacting failure modes upfront and appends a post-prompt `<verification_anchor>` / `<execution_anchor>` with falsifiable pre-flight probes to defeat *Lost in the Middle* / *Context Rot* decay.
+How it works:
 
-## Step 1: Parse Optional Arguments & Target Prompt
+1. **Stage 1 (domain extraction):** Strips fenced code/log bodies from the prompt and extracts only a plain `ROLE` and a short `DOMAIN` topic.
+2. **Stage 2 (blind domain primer):** Sees *only* `ROLE` and `DOMAIN` (never the prompt itself) and writes 3 plain-English declarative sentences (~45 to 70 words) covering standard practice, common failure modes, and what a working setup looks like.
+3. **Multi-turn session notes (`--session <id>`):** Carries forward standing constraints, setup facts, verified checks, and corrections so the model doesn't forget what you already ruled out in earlier turns.
 
-1. **Optional Custom Primer-Writing Argument**: `[primer: <instructions>] <prompt>`, `primer:"..." <prompt>`, or `--how "<instructions>" <prompt>`.
-2. **Optional Multi-Turn & Mode Flags**: `--session <id>` (`--verified "..."`, `--reconsider "..."`, `--reset-session`), `--with-persona`, `--primer-only`, `--quiet`.
-3. **Target Prompt Resolution**: Everything after optional flags/prefixes is `<target prompt>` (or the active unresolved user request if omitted).
+## Step 1: Parse Arguments and Target Prompt
 
-## Step 2: Dynamically Synthesize `<operational_primer>`
+1. Optional custom primer instructions: `[primer: <instructions>] <prompt>`, `primer:"..." <prompt>`, or `--how "<instructions>" <prompt>`.
+2. Optional flags: `--session <id>` (`--verified "..."`, `--preserve "..."`, `--reconsider "..."`, `--reset-session`), `--with-role` (or `--with-persona`), `--primer-only`, `--quiet`.
+3. Target prompt: everything after optional flags is `<target prompt>`.
 
-1. **Configured Compiler Backend (`ollama`, `claude-cli`, `openai-compat`, `anthropic`, `gemini`)**:
+## Step 2: Compile `<context_primer>`
+
+1. Configured compiler backend (`claude-cli`, `ollama`, `openai-compat`, `anthropic`, `gemini`):
    ```bash
    python3 "<skill_dir>/scripts/compile_primer.py" --json <<'PRIMER_EOF'
    <raw /prompt-primer arguments>
    PRIMER_EOF
    ```
-   If it exits `0` with non-empty `injected_text`, use that `<operational_primer>` (and append `recap_text` after `<target prompt>` when non-empty).
-2. **Agent-Native Dynamic Synthesis (`backend: "agent"`)**:
-   Follow [mod-ofp-spec.md](./references/mod-ofp-spec.md) to synthesize the 5 zero-redundancy `SPEAR` v0.9 blocks (`SPECIALIST_PROFILE`, `MLP_SUBSPACES`, `CONTRASTIVE_INVARIANTS`, `EPISTEMIC_BOUNDARIES`, `SCOPE_CONTRACT`).
+   If exit code is `0` and `injected_text` is non-empty, prepend `injected_text` above `<target prompt>`.
+2. Host-agent synthesis (`backend: "agent"`): follow [mod-ofp-spec.md](./references/mod-ofp-spec.md) to write 3 plain declarative sentences strictly from the general domain topic.
 
 ## Step 3: Deliver Output
 
-- **If `--primer-only`**: Output `<operational_primer>...</operational_primer>` verbatim and stop.
-- **Otherwise**:
-  1. Unless `--quiet` was passed, display the compiled primer in a collapsed `<details>` block:
+- If `--primer-only`: output `<context_primer>...</context_primer>` and stop.
+- Otherwise:
+  1. Unless `--quiet` was passed, show the compiled primer in a collapsed `<details>` block:
      ```markdown
      <details>
-     <summary><code>prompt-primer</code> · dynamic SPEAR primer</summary>
+     <summary><code>prompt-primer</code> domain context</summary>
 
      ```xml
-     <operational_primer ...>
+     <context_primer>
      ...
-     </operational_primer>
+     </context_primer>
      ```
 
      </details>
      ```
-  2. Immediately answer or execute `<target prompt>` in the **same turn**, honoring `[HARD CONSTRAINT LOCK]` and every cross-clause invariant without mentioning the primer inside the answer body.
+  2. Answer `<target prompt>` directly without mentioning the primer inside the answer.

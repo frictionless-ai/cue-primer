@@ -1,17 +1,22 @@
-"""Stage 4 of SPEAR (v0.4): Parse, sanitize, deduplicate, and budget the compiled primer (plus legacy/custom compat)."""
+"""Stage 4: Parse, sanitize, de-slop, and extract domain descriptors & blind context primers (v2.0)."""
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
 
-from .precision import extract_hard_constraints, gate_subspaces, is_well_formed_cue
-from .prompt_template import SPEAR_SECTION_KEYS
-from .semantic_graph import expand_prompt_semantic_graph
+from .prompt_template import SECTION_KEYS, SPEAR_SECTION_KEYS
 
 ALL_KNOWN_KEYS = (
-    *SPEAR_SECTION_KEYS,
-    # Backward-compatible v3 section names for cached/test payloads
+    *SECTION_KEYS,
+    # Legacy compat keys
+    "FIRST_PRINCIPLES",
+    "SPECIALIST_PROFILE",
+    "MLP_SUBSPACES",
+    "CONTRASTIVE_INVARIANTS",
+    "VERIFICATION_PROBES",
+    "EPISTEMIC_BOUNDARIES",
+    "SCOPE_CONTRACT",
     "DISCIPLINES",
     "SITUATION",
     "STANDARDS_AND_MECHANISMS",
@@ -26,28 +31,106 @@ ALL_KNOWN_KEYS = (
 THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 CODE_FENCE_RE = re.compile(r"^```[a-zA-Z0-9_-]*\s*$", re.MULTILINE)
 LEADING_LABEL_RE = re.compile(
-    r"^(?:here\s+(?:is|are)\s+[^:\n]*:|compiled\s+primer:|operational\s+primer:|expert\s+brief:|"
-    r"primer:|domain\s+cues?:|cues?:|tags?:|keywords?:|output:)\s*",
+    r"^(?:here\s+(?:is|are)\s+[^:\n]*:|compiled\s+primer:|operational\s+primer:|context\s+primer:|"
+    r"primer:|output:)\s*",
     re.IGNORECASE,
 )
 BULLET_PREFIX_RE = re.compile(r"^\s*(?:[-*•]+\s+|\d+[.)]\s+)")
 NON_WORD_RE = re.compile(r"[^a-z0-9]+")
-SUBSPACE_LINE_RE = re.compile(r"^\s*\[([^\]]{1,48})\]\s*:\s*(.+)$")
 
 SECTION_HEADER_RE = re.compile(
     r"(?m)^\s*(?:\*\*)?(" + "|".join(ALL_KNOWN_KEYS) + r")(?:\*\*)?\s*:\s*(.*)$"
 )
-
-ANSWER_LEAK_RE = re.compile(
-    r"(?i)^\s*(?:-{3,}|real answer|here(?:'s| is) (?:the|my) answer|final answer:|solution:|step 1:)"
+DOMAIN_HEADER_RE = re.compile(
+    r"(?m)^\s*(?:\*\*)?(ROLE|DOMAIN|UNSTATED)(?:\*\*)?\s*:\s*(.*)$"
 )
 
-# Guard against CLI wrapper <env> leaks (e.g. "Working directory: /tmp", host kernel tags, or local home paths)
 _TMP_LEAK_RE = re.compile(r"""(?i)\bworking\s+directory:?\s+[`"']?/?tmp(?![a-z0-9_-])""")
 _HOST_LEAK_RE = re.compile(r"(?i)(?:\bfc4[0-9]\.x86_64\b|(?<!\w)/(?:home|Users)/[a-z0-9._-]+)")
 CLI_ENV_LEAK_RE = re.compile(
     r"""(?i)(?:\bworking\s+directory:?\s+[`"']?/?tmp(?![a-z0-9_-])|\bfc4[0-9]\.x86_64\b|(?<!\w)/(?:home|Users)/[a-z0-9._-]+)"""
 )
+
+_FQDN_RE = re.compile(r"\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:org|com|net|io|dev|local|lan|app)\b", re.IGNORECASE)
+_KEY_RANGE_RE = re.compile(r"\b[A-Z]\s*-\s*[A-Z]\b")
+_HYPE_RE = re.compile(
+    r"\b(?:world[- ]class|distinguished|top\s+specialist|principal|seasoned|veteran|master|"
+    r"with\s+\d+\+?\s+years(?:\s+of(?:\s+deep)?\s+(?:industry\s+)?experience)?|"
+    r"\d+\+?\s+years(?:\s+of)?(?:\s+experience)?|senior\s+expert)\b",
+    re.IGNORECASE,
+)
+_NUMERIC_TOKEN_RE = re.compile(r"\b\d+(?:\.\d+)?(?:\s*(?:ms|s|hz|khz|mb|gb|tb|px|fps|bpm|steps?|keys?|days?|hours?|minutes?|times?))?\b", re.IGNORECASE)
+_ALLOWED_TECH_NUM_TOKENS = frozenset(
+    {
+        "oauth2",
+        "http2",
+        "http3",
+        "s3",
+        "ipv4",
+        "ipv6",
+        "sha256",
+        "sha512",
+        "float64",
+        "float32",
+        "int16",
+        "int32",
+        "pcm16",
+        "utf8",
+        "k3s",
+        "dnd5e",
+        "win11",
+        "html5",
+        "tls1",
+        "v3",
+        "v4",
+        "x86_64",
+        "40p01",
+    }
+)
+
+_IMPERATIVE_BOILERPLATE_RE = re.compile(
+    r"(?:\[\s*HARD\s+CONSTRAINT\s+LOCK\s*\]:?|"
+    r"\bCOMPLETE\s+ARTIFACT\s+GATE:?|"
+    r"\bAGENTIC\s+MULTI[- ]TOOL\s+GATE:?|"
+    r"\b(?:zero|no)\s+`?todos?`?\b|"
+    r"\b100%\b|"
+    r"\bwithout\s+mentioning\s+this\s+primer\b|"
+    r"\bdeliver\s+complete,?\s+self[- ]contained\b)",
+    re.IGNORECASE,
+)
+
+# Phrases extracted into `cues` for telemetry and MLP proximity analysis
+_PHRASE_STOP_VERBS = frozenset(
+    {
+        "standard",
+        "practice",
+        "covers",
+        "typical",
+        "implementations",
+        "use",
+        "using",
+        "common",
+        "pitfalls",
+        "include",
+        "including",
+        "sound",
+        "solution",
+        "working",
+        "setup",
+        "answer",
+        "verifies",
+        "prevents",
+        "checks",
+        "keeps",
+        "rejects",
+        "handles",
+        "context",
+        "unstated",
+        "request",
+    }
+)
+
+MAX_BULLET_WORDS = 95
 
 
 def _has_cli_env_leak(line: str, user_prompt: str) -> bool:
@@ -61,61 +144,122 @@ def _has_cli_env_leak(line: str, user_prompt: str) -> bool:
     return False
 
 
-# Theatrical resume-fluff stripper (strips generic "20+ years world-class expert" filler while preserving rich character/persona traits!)
-PERSONA_SENTENCE_RE = re.compile(
-    r"\b(?:you\s+are\s+a\s+world[- ]class\s+(?:(?:senior|principal|staff)\s+)?[^.;,\n]+|"
-    r"with\s+\d+\+?\s+years\s+of\s+(?:deep\s+)?industry\s+experience)\b",
-    re.IGNORECASE,
-)
+def normalize_plain_prose(text: str) -> str:
+    """Enforce plain English hygiene: no em dashes, no imperative lock text, balanced delimiters."""
+    s = (text or "").strip()
+    if not s:
+        return ""
+    s = THINK_BLOCK_RE.sub("", s)
+    s = CODE_FENCE_RE.sub("", s)
+    # Remove Unicode em dashes and en dashes and ASCII double-hyphen separators
+    s = s.replace("\u2014", ", ").replace("\u2013", ", ")
+    s = re.sub(r"\s+--\s+", ", ", s)
+    s = _IMPERATIVE_BOILERPLATE_RE.sub("", s)
+    s = _HYPE_RE.sub("", s)
+    # Collapse awkward punctuation after removals
+    s = re.sub(r"\s+,", ",", s)
+    s = re.sub(r",\s*,+", ", ", s)
+    s = re.sub(r",\s*\.", ".", s)
+    s = re.sub(r"\s{2,}", " ", s).strip(" ,;")
+    # Balance dangling backticks, brackets, parens, quotes
+    if s.count("`") % 2 == 1:
+        idx = s.rfind("`")
+        s = (s[:idx] + s[idx + 1 :]).strip()
+    if s.count('"') % 2 == 1:
+        idx = s.rfind('"')
+        s = (s[:idx] + s[idx + 1 :]).strip()
+    while s.count("(") > s.count(")"):
+        s = s + ")"
+    while s.count(")") > s.count("("):
+        idx = s.rfind(")")
+        s = s[:idx] + s[idx + 1 :]
+    if s and s[-1] not in ".!?":
+        s += "."
+    return s
 
-PERSONA_BANNED_RE = re.compile(
-    r"\b(?:"
-    r"years\s+of\s+industry\s+experience|world[- ]class|"
-    r"(?:senior|principal|staff|seasoned)\s+(?:engineer|architect|developer|specialist|expert|consultant)|"
-    r"domain\s+expert|as\s+an?\s+(?:ai|language\s+model)|"
-    r"best\s+practices|high[- ]quality|production[- ]grade|"
-    r"ensure\s+that|make\s+sure|be\s+thorough|carefully|remember\s+to|"
-    r"synergistic"
-    r")\b",
-    re.IGNORECASE,
-)
-SOLE_ROLE_NOUN_RE = re.compile(r"^(?:expert|specialist|senior|principal|veteran)s?$", re.IGNORECASE)
 
-SECTION_CAPS = {
-    "FIRST_PRINCIPLES": 2,
-    "SPECIALIST_PROFILE": 2,
-    "MLP_SUBSPACES": 5,
-    "CONTRASTIVE_INVARIANTS": 5,
-    "VERIFICATION_PROBES": 3,
-    "EPISTEMIC_BOUNDARIES": 3,
-    "SCOPE_CONTRACT": 3,
-    # v3 compat caps
-    "DISCIPLINES": 6,
-    "SITUATION": 8,
-    "EXPERT_METHOD": 5,
-    "INVARIANTS": 5,
-    "FAILURE_CONDITIONS": 5,
-    "DELIVERABLES": 5,
-    "VERIFICATION": 3,
-    "UNCERTAINTY": 2,
-}
+def _strip_host_and_numbers(text: str) -> str:
+    """Strip hostnames, single-letter key ranges, and arbitrary numeric literals from domain labels."""
+    s = _FQDN_RE.sub("", text or "")
+    s = _KEY_RANGE_RE.sub("", s)
+    s = _HYPE_RE.sub("", s)
+    tokens_out: list[str] = []
+    for tok in s.split():
+        clean = tok.strip(".,;:()[]{}\"'`").lower()
+        if any(ch.isdigit() for ch in clean):
+            if clean in _ALLOWED_TECH_NUM_TOKENS or re.fullmatch(r"(?:http|oauth|sha|float|int|utf|tls|s|v)[a-z0-9_-]*", clean):
+                tokens_out.append(tok)
+            continue
+        tokens_out.append(tok)
+    out = re.sub(r"\s{2,}", " ", " ".join(tokens_out)).strip(" ,;:-.")
+    return out
 
-TRIM_ORDER = (
-    ("EPISTEMIC_BOUNDARIES", 1),
-    ("VERIFICATION_PROBES", 1),
-    ("FIRST_PRINCIPLES", 1),
-    ("CONTRASTIVE_INVARIANTS", 3),
-    ("MLP_SUBSPACES", 3),
-    ("CONTRASTIVE_INVARIANTS", 2),
-    # v3 compat trim order
-    ("UNCERTAINTY", 1),
-    ("VERIFICATION", 1),
-    ("FAILURE_CONDITIONS", 2),
-    ("INVARIANTS", 2),
-    ("EXPERT_METHOD", 2),
-    ("DISCIPLINES", 2),
-)
-MAX_BULLET_WORDS = 82
+
+@dataclass
+class DomainDescriptor:
+    role: str
+    domain: str
+    unstated: str
+    role_prefix: str
+
+
+def _indefinite_article(phrase: str) -> str:
+    first = (phrase or "").lstrip().split(" ", 1)[0].lower()
+    if not first:
+        return "a"
+    if first in {"api", "sre", "ml", "ai", "sql", "ios", "http", "it", "erp", "aws"}:
+        return "an"
+    return "an" if first[0] in {"a", "e", "i", "o", "u"} else "a"
+
+
+def sanitize_domain_descriptor(raw_text: str, user_prompt: str = "") -> DomainDescriptor:
+    """Parse Stage 1 ROLE / DOMAIN / UNSTATED and construct the industry role sentence."""
+    cleaned = THINK_BLOCK_RE.sub("", raw_text or "").strip()
+    cleaned = CODE_FENCE_RE.sub("", cleaned).strip()
+
+    role = ""
+    domain = ""
+    unstated = ""
+    matches = list(DOMAIN_HEADER_RE.finditer(cleaned))
+    for idx, m in enumerate(matches):
+        key = m.group(1).upper()
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(cleaned)
+        val = (m.group(2) + " " + cleaned[m.end() : end]).strip()
+        val = normalize_plain_prose(val).rstrip(".")
+        if key == "ROLE" and not role:
+            role = val
+        elif key == "DOMAIN" and not domain:
+            domain = val
+        elif key == "UNSTATED" and not unstated:
+            unstated = val
+
+    role = _strip_host_and_numbers(role).lower().strip()
+    role = re.sub(r"^(?:a|an)\s+", "", role).strip()
+    if not role or len(role.split()) > 7:
+        role = "software engineer"
+
+    domain = _strip_host_and_numbers(domain).strip()
+    if not domain:
+        fallback_words = [
+            w for w in re.sub(r"[^a-zA-Z0-9_+.-]+", " ", user_prompt or "").split() if len(w) >= 3
+        ][:8]
+        domain = " ".join(fallback_words) or "software engineering"
+    # Keep domain compact (<= 14 words)
+    dom_words = domain.split()
+    if len(dom_words) > 14:
+        domain = " ".join(dom_words[:14]).rstrip(",;:")
+
+    # Removed `UNSTATED` emissions to prevent contradicting redacted code/log snippets
+    unstated = ""
+
+    art = _indefinite_article(role)
+    role_prefix = f"You are {art} {role} specializing in {domain}."
+    return DomainDescriptor(
+        role=role,
+        domain=domain,
+        unstated=unstated,
+        role_prefix=role_prefix,
+    )
 
 
 @dataclass
@@ -123,6 +267,10 @@ class OperationalSpec:
     mode: str = "default"  # "default" | "custom"
     custom_instructions: str = ""
     custom_body: str = ""
+    role: str = ""
+    domain: str = ""
+    unstated: str = ""
+    role_prefix: str = ""
     sections: dict[str, list[str]] = field(default_factory=dict)
     primitives: list[str] = field(default_factory=list)
     density_score: float = 0.0
@@ -133,14 +281,18 @@ class OperationalSpec:
     def is_empty(self) -> bool:
         if self.mode == "custom":
             return not bool(self.custom_body.strip())
-        filled = sum(1 for v in self.sections.values() if v)
-        return filled < 2 and len(self.primitives) < 3
+        has_sections = any(bool(v) for v in self.sections.values())
+        return not (has_sections or len(self.primitives) >= 2)
 
     def to_dict(self) -> dict:
         out = {
             "mode": self.mode,
             "custom_instructions": self.custom_instructions,
             "custom_body": self.custom_body,
+            "role": self.role,
+            "domain": self.domain,
+            "unstated": self.unstated,
+            "role_prefix": self.role_prefix,
             "sections": self.sections,
             "primitives": self.primitives,
             "density_score": round(self.density_score, 3),
@@ -148,8 +300,6 @@ class OperationalSpec:
         }
         if self.precision_stats:
             out["precision_stats"] = self.precision_stats
-        if self.hard_constraint_lock:
-            out["hard_constraint_lock"] = self.hard_constraint_lock
         return out
 
     @classmethod
@@ -158,17 +308,21 @@ class OperationalSpec:
             mode=str(data.get("mode", "default")),
             custom_instructions=str(data.get("custom_instructions", "")),
             custom_body=str(data.get("custom_body", "")),
+            role=str(data.get("role", "")),
+            domain=str(data.get("domain", "")),
+            unstated=str(data.get("unstated", "")),
+            role_prefix=str(data.get("role_prefix", "")),
             sections={str(k): [str(x) for x in v] for k, v in (data.get("sections") or {}).items()},
             primitives=[str(x) for x in data.get("primitives", [])],
             density_score=float(data.get("density_score", 0.0)),
             leak_lines_removed=int(data.get("leak_lines_removed", 0)),
             precision_stats=dict(data.get("precision_stats") or {}),
-            hard_constraint_lock=str(data.get("hard_constraint_lock", "")),
+            hard_constraint_lock="",
         )
 
 
 def estimate_tokens(text: str) -> int:
-    words = len(text.split())
+    words = len((text or "").split())
     return int(words * 1.35 + 0.5) if words else 0
 
 
@@ -176,207 +330,139 @@ def _norm_tokens(text: str) -> set[str]:
     return {t for t in NON_WORD_RE.split(text.lower()) if len(t) >= 2}
 
 
-def _jaccard(a: set[str], b: set[str]) -> float:
-    if not a or not b:
-        return 0.0
-    return len(a & b) / len(a | b)
-
-
-def _strip_theatrical_phrases(text: str) -> str:
-    cleaned = PERSONA_SENTENCE_RE.sub("", text)
-    cleaned = re.sub(r"\b(?:world[- ]class|with\s+\d+\+?\s+years\s+of\s+experience)\b", "", cleaned, flags=re.IGNORECASE)
-    return re.sub(r"\s{2,}", " ", cleaned).strip(" ,;:")
+def _compute_density_from_text(blob: str) -> float:
+    words = [w for w in NON_WORD_RE.split((blob or "").lower()) if len(w) >= 3]
+    return len(set(words)) / len(words) if words else 0.0
 
 
 def _clean_raw(raw_text: str) -> str:
     cleaned = THINK_BLOCK_RE.sub("", raw_text or "").strip()
     cleaned = CODE_FENCE_RE.sub("", cleaned).strip()
-    cleaned = re.sub(r"^<operational_primer[^>]*>\s*|\s*</operational_primer>\s*$", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(
+        r"^<(?:operational|context)_primer[^>]*>\s*|\s*</(?:operational|context)_primer>\s*$",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
     return LEADING_LABEL_RE.sub("", cleaned).strip()
 
 
-def _trigram_set(text: str) -> set[str]:
-    norm = re.sub(r"\s+", " ", text.lower()).strip()
-    if len(norm) < 3:
-        return {norm} if norm else set()
-    return {norm[i : i + 3] for i in range(len(norm) - 2)}
+def extract_domain_cues(sections: dict[str, list[str]], user_prompt: str = "", max_cues: int = 8) -> list[str]:
+    """Extract clean technical concept phrases from plain primer sentences without mutating prose."""
+    prompt_low = (user_prompt or "").lower()
+    blob_parts: list[str] = []
+    for k in ("STANDARDS", "PITFALLS", "VERIFICATION"):
+        blob_parts.extend(sections.get(k, []))
+    blob = " ".join(blob_parts)
+    if not blob:
+        return []
 
+    candidates: list[str] = []
+    # 1. Explicit technical identifiers (CamelCase, dotted symbols, snake_case, acronyms with digits/uppercase)
+    for tok in re.findall(
+        r"\b(?:[A-Z][a-zA-Z0-9]*[A-Z0-9][a-zA-Z0-9_]*|"
+        r"[a-zA-Z_][a-zA-Z0-9_]*\.[a-zA-Z_][a-zA-Z0-9_.]*|"
+        r"[a-z]+_[a-z0-9_]+|"
+        r"[A-Z]{2,}[0-9-]*)\b",
+        blob,
+    ):
+        candidates.append(tok)
 
-def _is_near_duplicate_cue(cand: str, existing: list[str], threshold: float = 0.72) -> bool:
-    """Fast character-3-gram Jaccard orthogonality filter: prune redundant cues so every token hits a fresh subspace."""
-    g_cand = _trigram_set(cand)
-    if not g_cand:
-        return False
-    for prev in existing:
-        g_prev = _trigram_set(prev)
-        if not g_prev:
+    # 2. Noun-like phrases between punctuation/conjunctions
+    stripped = re.sub(
+        r"^(?:Standard practice covers|Typical implementations use|Common pitfalls include|A sound solution|A working setup)\s+",
+        "",
+        blob,
+        flags=re.IGNORECASE,
+    )
+    for chunk in re.split(r"[,.;:]|\band\b|\bor\b|\bwithout\b|\bbefore\b|\bthrough\b", stripped):
+        words = [w.strip("`'\"()[]") for w in chunk.strip().split()]
+        # Trim leading stop-verbs/articles
+        while words and (
+            words[0].lower() in (_PHRASE_STOP_VERBS | {"a", "an", "the", "with", "on", "for", "of", "to", "in", "by", "that", "which", "where"})
+            or words[0].lower().endswith(("ing", "es", "ed"))
+        ):
+            words.pop(0)
+        if 1 <= len(words) <= 4:
+            cand = " ".join(words)
+            if len(cand) >= 4 and not any(sw in cand.lower() for sw in ("later", "whether", "when")):
+                candidates.append(cand)
+
+    out: list[str] = []
+    seen: set[str] = set()
+    for c in candidates:
+        low = c.lower()
+        if low in seen or low in {"http", "https", "json", "html"}:
             continue
-        inter = len(g_cand & g_prev)
-        union = len(g_cand | g_prev)
-        if union and (inter / union) >= threshold:
-            return True
-    return False
+        if len(c.split()) == 1 and low in prompt_low and len(c) < 7:
+            continue
+        seen.add(low)
+        out.append(c)
+        if len(out) >= max_cues:
+            break
+    return out
 
 
 def sanitize_cues(
     raw_text: str,
     user_prompt: str,
-    max_cues: int = 26,
-    max_tokens: int = 195,
+    max_cues: int = 12,
+    max_tokens: int = 140,
 ) -> list[str]:
-    """Clean comma/semicolon lists into concise, persona-free, non-redundant technical activators."""
-    cleaned = _clean_raw(raw_text)
-    if not cleaned or re.fullmatch(r"none\.?|n/a\.?|null\.?|skip\.?", cleaned, re.IGNORECASE):
+    """Extract clean comma/semicolon terms with balanced delimiters and zero hype/slop."""
+    cleaned = normalize_plain_prose(_clean_raw(raw_text))
+    if not cleaned or re.fullmatch(r"none\.?|n/a\.?|null\.?", cleaned, re.IGNORECASE):
         return []
-
-    prompt_lower = user_prompt.lower()
-    result: list[str] = []
+    out: list[str] = []
     seen: set[str] = set()
     used = 0
-    parts = re.split(r"[;\n]+|,(?![^()]*\))", cleaned)
-    for part in parts:
-        cand = BULLET_PREFIX_RE.sub("", part).strip()
-        m_sub = SUBSPACE_LINE_RE.match(cand)
-        if m_sub:
-            # Recurse into subspace list items
-            for sub_part in re.split(r",(?![^()]*\))", m_sub.group(2)):
-                parts.append(sub_part)
+    for part in re.split(r"[;\n]+|,(?![^()]*\))", cleaned):
+        cand = BULLET_PREFIX_RE.sub("", part).strip(" .\"'`")
+        if not cand or len(cand.split()) > 6:
             continue
-        # Preserve leading `.`, `_`, `*` in valid identifiers (`.svg`, `__init__`, `*.py`); strip wrapping quotes/single-span backticks/trailing periods
-        cand = cand.strip().strip("\"'")
-        if cand.startswith("`") and cand.endswith("`") and cand.count("`") == 2 and len(cand) >= 2:
-            cand = cand[1:-1].strip()
-        elif cand.count("`") % 2 == 1:
-            idx = cand.rfind("`")
-            cand = (cand[:idx] + cand[idx + 1 :]).strip()
-        cand = cand.rstrip(".").strip()
-        if not cand:
-            continue
-        lower = cand.lower()
-        if lower in {"none", "n/a", "null", "etc", "and more"}:
-            continue
-        if SOLE_ROLE_NOUN_RE.fullmatch(lower) or PERSONA_BANNED_RE.search(lower):
-            continue
-        if len(cand.split()) > 9 or len(cand) > 84 or not is_well_formed_cue(cand):
-            continue
-        toks = _norm_tokens(cand)
-        if not toks:
-            continue
-        if len(toks) <= 2 and lower in prompt_lower:
-            continue
-        key = " ".join(sorted(toks))
-        if lower in seen or key in seen or _is_near_duplicate_cue(cand, result):
+        low = cand.lower()
+        if low in seen or _HYPE_RE.search(cand):
             continue
         est = max(1, estimate_tokens(cand))
-        if used + est > max_tokens and result:
+        if used + est > max_tokens and out:
             break
-        seen.update({lower, key})
-        result.append(cand)
+        seen.add(low)
+        out.append(cand)
         used += est
-        if len(result) >= max_cues:
+        if len(out) >= max_cues:
             break
-    return result
-
-
-def _clean_bullet(text: str) -> str:
-    b = _strip_theatrical_phrases(BULLET_PREFIX_RE.sub("", text).strip())
-    if b.startswith("**") and b.endswith("**") and b.count("**") == 2 and len(b) > 4:
-        b = b[2:-2].strip()
-    words = b.split()
-    if len(words) > MAX_BULLET_WORDS:
-        head = " ".join(words[:MAX_BULLET_WORDS])
-        cut = max(head.rfind(". "), head.rfind("; "), head.rfind(", "))
-        b = head[: cut + 1].rstrip(",; ") if cut > len(head) // 2 else head
-    if b.count("`") % 2 == 1:
-        idx = b.rfind("`")
-        b = b[:idx] + b[idx + 1 :]
-    return b.rstrip()
-
-
-def _compute_density_from_text(blob: str) -> float:
-    words = [w for w in NON_WORD_RE.split(blob.lower()) if len(w) >= 3]
-    return len(set(words)) / len(words) if words else 0.0
+    return out
 
 
 def serialize_brief(spec: OperationalSpec, is_persona: bool = False) -> str:
-    """Render the SPEAR operational primer body (technical or semantic character/persona mode)."""
+    """Render the plain declarative background primer body (zero imperative clutter)."""
     if spec.mode == "custom":
         return spec.custom_body.strip()
     s = spec.sections
-    out: list[str] = []
+    lines: list[str] = []
+    if spec.domain:
+        lines.append(f"Context: {spec.domain}.")
+    elif s.get("DOMAIN"):
+        lines.append(f"Context: {' '.join(s['DOMAIN'])}.")
 
-    if any(s.get(k) for k in SPEAR_SECTION_KEYS):
-        if is_persona:
-            if s.get("FIRST_PRINCIPLES"):
-                out.append("Diegetic First Principles:")
-                out.extend(f"- {b}" for b in s["FIRST_PRINCIPLES"])
-            if s.get("SPECIALIST_PROFILE"):
-                out.append("Character Ontology, Psychology & Diegetic Identity: " + " ".join(s["SPECIALIST_PROFILE"]))
-            if s.get("MLP_SUBSPACES"):
-                out.append("Semantic Character & Diegetic MLP Subspaces:")
-                out.extend(f"- {b}" for b in s["MLP_SUBSPACES"])
-            elif spec.primitives:
-                out.append("Semantic Character & Diegetic Activators: " + ", ".join(spec.primitives))
-            if s.get("CONTRASTIVE_INVARIANTS"):
-                out.append("Behavioral Invariants & Anti-Cliché Guardrails:")
-                out.extend(f"- {b}" for b in s["CONTRASTIVE_INVARIANTS"])
-            if s.get("VERIFICATION_PROBES"):
-                out.append("Pre-Flight Diegetic Checks (CoVe):")
-                out.extend(f"- {b}" for b in s["VERIFICATION_PROBES"])
-            if s.get("EPISTEMIC_BOUNDARIES"):
-                out.append("Diegetic Knowledge Horizon & Fourth-Wall Lock:")
-                out.extend(f"- {b}" for b in s["EPISTEMIC_BOUNDARIES"])
-            if s.get("SCOPE_CONTRACT"):
-                out.append("Scene Pacing, Format & Interaction Contract:")
-                out.extend(f"- {b}" for b in s["SCOPE_CONTRACT"])
-            return "\n".join(out)
+    prose_parts: list[str] = []
+    for k in ("STANDARDS", "PITFALLS", "VERIFICATION"):
+        if s.get(k):
+            prose_parts.append(" ".join(s[k]))
+    if prose_parts:
+        lines.append(" ".join(prose_parts))
 
-        if s.get("FIRST_PRINCIPLES"):
-            out.append("Step-Back First Principles:")
-            out.extend(f"- {b}" for b in s["FIRST_PRINCIPLES"])
-        if s.get("SPECIALIST_PROFILE"):
-            out.append("Adapted Reasoning Blueprint: " + " ".join(s["SPECIALIST_PROFILE"]))
-        if s.get("MLP_SUBSPACES"):
-            out.append("Downstream Domain Subspaces & Activators:")
-            out.extend(f"- {b}" for b in s["MLP_SUBSPACES"])
-        elif spec.primitives:
-            out.append("Downstream Domain Activators: " + ", ".join(spec.primitives))
-        if s.get("CONTRASTIVE_INVARIANTS"):
-            out.append("Governing Invariants & Contrastive Traps:")
-            out.extend(f"- {b}" for b in s["CONTRASTIVE_INVARIANTS"])
-        if s.get("VERIFICATION_PROBES"):
-            out.append("Pre-Flight Verification Probes (CoVe):")
-            out.extend(f"- {b}" for b in s["VERIFICATION_PROBES"])
-        if s.get("EPISTEMIC_BOUNDARIES"):
-            out.append("Epistemic Boundaries:")
-            out.extend(f"- {b}" for b in s["EPISTEMIC_BOUNDARIES"])
-        if s.get("SCOPE_CONTRACT"):
-            out.append("Execution & Scope Contract:")
-            out.extend(f"- {b}" for b in s["SCOPE_CONTRACT"])
-        return "\n".join(out)
+    if lines:
+        return "\n".join(lines)
 
-    # Backward-compatible rendering for v3 section keys
-    if s.get("DISCIPLINES"):
-        out.append("Disciplines: " + "; ".join(s["DISCIPLINES"]))
-    if s.get("SITUATION"):
-        out.append("Situation (as stated by the user):")
-        out.extend(f"- {b}" for b in s["SITUATION"])
-    if spec.primitives:
-        out.append("Standards & mechanisms: " + ", ".join(spec.primitives))
-    if s.get("EXPERT_METHOD"):
-        out.append("Expert method:")
-        out.extend(f"{i}. {b}" for i, b in enumerate(s["EXPERT_METHOD"], 1))
-    for key, label in (
-        ("INVARIANTS", "Invariants"),
-        ("FAILURE_CONDITIONS", "Failure conditions to avoid"),
-        ("DELIVERABLES", "Deliverables"),
-        ("VERIFICATION", "Verification"),
-        ("UNCERTAINTY", "Uncertainty"),
-    ):
+    # Fallback for legacy parsed dicts
+    legacy_parts: list[str] = []
+    for key in ("FIRST_PRINCIPLES", "SPECIALIST_PROFILE", "CONTRASTIVE_INVARIANTS", "VERIFICATION_PROBES", "EXPERT_METHOD", "INVARIANTS"):
         if s.get(key):
-            out.append(f"{label}:")
-            out.extend(f"- {b}" for b in s[key])
-    return "\n".join(out)
+            legacy_parts.extend(normalize_plain_prose(x) for x in s[key] if x.strip())
+    if not legacy_parts and spec.primitives:
+        legacy_parts.append("Relevant domain topics include " + ", ".join(spec.primitives[:8]) + ".")
+    return "\n".join(legacy_parts)
 
 
 _serialize_spec_lines = serialize_brief
@@ -386,284 +472,136 @@ def parse_and_sanitize_custom_spec(
     raw_text: str,
     user_prompt: str,
     custom_instructions: str,
-    max_cues: int = 12,
-    token_budget: int = 270,
+    max_cues: int = 10,
+    token_budget: int = 200,
+    descriptor: DomainDescriptor | None = None,
 ) -> OperationalSpec:
     cleaned = _clean_raw(raw_text)
-    hc = extract_hard_constraints(user_prompt)
     spec = OperationalSpec(
         mode="custom",
         custom_instructions=custom_instructions.strip(),
-        hard_constraint_lock=hc.format_lock_line(),
+        role=descriptor.role if descriptor else "",
+        domain=descriptor.domain if descriptor else "",
+        unstated=descriptor.unstated if descriptor else "",
+        role_prefix=descriptor.role_prefix if descriptor else "",
     )
     if not cleaned:
         return spec
-    max_words = min(185, max(85, int(token_budget / 1.35)))
-    lines = cleaned.splitlines()
-    kept: list[str] = []
-    running = 0
-    for ln in lines:
+    lines_out: list[str] = []
+    words_used = 0
+    word_cap = min(140, max(70, int(token_budget / 1.35)))
+    for ln in cleaned.splitlines():
         if _has_cli_env_leak(ln, user_prompt):
             spec.leak_lines_removed += 1
             continue
-        lw = len(ln.split())
-        if running + lw > max_words and kept:
+        clean_ln = normalize_plain_prose(ln)
+        if not clean_ln:
+            continue
+        lw = len(clean_ln.split())
+        if words_used + lw > word_cap and lines_out:
             break
-        kept.append(ln)
-        running += lw
-    spec.custom_body = "\n".join(kept).strip()
-    terms = re.findall(r"`([^`]{3,56})`", spec.custom_body)
-    valid_terms = [t for t in terms if is_well_formed_cue(t)]
-    spec.primitives = sanitize_cues(
-        ", ".join(valid_terms) if valid_terms else "",
-        user_prompt,
-        max_cues=min(max_cues, 12),
-        max_tokens=95,
-    )
+        lines_out.append(clean_ln)
+        words_used += lw
+    spec.custom_body = "\n".join(lines_out).strip()
+    spec.primitives = extract_domain_cues({"STANDARDS": [spec.custom_body]}, user_prompt=user_prompt, max_cues=max_cues)
     spec.density_score = _compute_density_from_text(spec.custom_body)
     return spec
 
 
 def parse_and_sanitize_spec(
     raw_text: str,
-    user_prompt: str,
+    user_prompt: str = "",
     archetype: str = "general_technical",
-    max_cues: int = 26,
-    token_budget: int = 520,
+    max_cues: int = 12,
+    token_budget: int = 180,
     custom_instructions: str | None = None,
     topology: str = "",
     tier: str = "standard",
+    descriptor: DomainDescriptor | None = None,
 ) -> OperationalSpec:
-    """Parse SPEAR v1.0 7-block output (or v3 / custom output) with leak protection, regime caps & Jaccard dedup."""
+    """Parse Stage 2 STANDARDS / PITFALLS / VERIFICATION prose with strict plain-English hygiene."""
     if custom_instructions and custom_instructions.strip():
         return parse_and_sanitize_custom_spec(
-            raw_text, user_prompt, custom_instructions, max_cues=min(max_cues, 12), token_budget=min(token_budget, 280)
+            raw_text,
+            user_prompt,
+            custom_instructions,
+            max_cues=max_cues,
+            token_budget=token_budget,
+            descriptor=descriptor,
         )
 
-    hc = extract_hard_constraints(user_prompt)
-    lock_line = hc.format_lock_line()
     cleaned = _clean_raw(raw_text)
     if not cleaned or re.fullmatch(r"none\.?|n/a\.?|null\.?|skip\.?", cleaned, re.IGNORECASE):
-        return OperationalSpec(hard_constraint_lock=lock_line)
-
-    matches = list(SECTION_HEADER_RE.finditer(cleaned))
-    if not matches:
-        raw_lines = cleaned.splitlines()
-        safe_lines = [ln for ln in raw_lines if not _has_cli_env_leak(ln, user_prompt)]
-        prims = sanitize_cues("\n".join(safe_lines), user_prompt, max_cues=max_cues)
         return OperationalSpec(
-            primitives=prims,
-            density_score=_compute_density_from_text(" ".join(prims)),
-            leak_lines_removed=len(raw_lines) - len(safe_lines),
-            hard_constraint_lock=lock_line,
+            role=descriptor.role if descriptor else "",
+            domain=descriptor.domain if descriptor else "",
+            unstated=descriptor.unstated if descriptor else "",
+            role_prefix=descriptor.role_prefix if descriptor else "",
         )
 
+    matches = list(SECTION_HEADER_RE.finditer(cleaned))
     raw_sections: dict[str, list[str]] = {}
     leaks = 0
-    for idx, m in enumerate(matches):
-        key = m.group(1).upper()
-        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(cleaned)
-        body_lines = [m.group(2)] + cleaned[m.end() : end].splitlines()
-        bullets: list[str] = []
-        stop = False
-        for ln in body_lines:
-            if not ln.strip():
-                continue
-            if ANSWER_LEAK_RE.search(ln):
-                leaks += 1
-                stop = True
-                continue
-            if stop:
-                leaks += 1
-                continue
+
+    if not matches:
+        # Treat plain 2-3 sentence prose gracefully
+        safe_lines = []
+        for ln in cleaned.splitlines():
             if _has_cli_env_leak(ln, user_prompt):
                 leaks += 1
                 continue
-            bullets.append(ln)
-        raw_sections.setdefault(key, []).extend(bullets)
-
-    spec = OperationalSpec(leak_lines_removed=leaks, hard_constraint_lock=lock_line)
-    seen: list[set[str]] = []
-
-    resolved_topology = topology
-    if not resolved_topology:
-        from .classifier import detect_topology
-
-        resolved_topology = detect_topology(user_prompt, archetype)
-    is_persona = archetype == "character_persona_simulation" or resolved_topology == "persona_character"
-    kg_ctx = expand_prompt_semantic_graph(user_prompt)
-    from .reasoning_modules import estimate_priming_regime
-
-    regime = estimate_priming_regime(
-        user_prompt,
-        topology=resolved_topology,
-        archetype=archetype,
-        hc=hc,
-        tier=tier,
-        kg_concept_count=len(kg_ctx.ppr_concepts),
-    )
-    token_budget = min(token_budget, regime.token_budget)
-    effective_caps = dict(SECTION_CAPS)
-    effective_caps["MLP_SUBSPACES"] = min(effective_caps["MLP_SUBSPACES"], regime.subspace_cap)
-    effective_caps["CONTRASTIVE_INVARIANTS"] = min(effective_caps["CONTRASTIVE_INVARIANTS"], regime.invariant_cap)
-    effective_caps["VERIFICATION_PROBES"] = min(effective_caps["VERIFICATION_PROBES"], regime.probe_cap)
-
-    if raw_sections.get("MLP_SUBSPACES"):
-        parsed_subspaces: list[tuple[str, list[str]]] = []
-        for ln in raw_sections["MLP_SUBSPACES"]:
-            b = BULLET_PREFIX_RE.sub("", ln).strip()
-            m_sub = SUBSPACE_LINE_RE.match(b)
-            if m_sub:
-                sub_name = m_sub.group(1).strip()
-                cues = sanitize_cues(m_sub.group(2), user_prompt, max_cues=8, max_tokens=80)
-                if cues:
-                    parsed_subspaces.append((sub_name, cues))
-            else:
-                cues = sanitize_cues(b, user_prompt, max_cues=8, max_tokens=80)
-                if cues:
-                    parsed_subspaces.append(("", cues))
-            if len(parsed_subspaces) >= SECTION_CAPS["MLP_SUBSPACES"]:
-                break
-
-        # v1.0 Dynamic Corpus-IC + PageRank Graph-Resonance + Prompt-Deficit + Surgical/Heavy MMR Gate
-        is_heavy = hc.full_runnable_artifact or hc.multitool_repo_mission
-        gated_subspaces, p_stats = gate_subspaces(
-            parsed_subspaces,
-            user_prompt=user_prompt,
-            is_persona=is_persona,
-            max_total_cues=max_cues,
-            surgical=hc.is_surgical,
-            heavy_build=is_heavy,
-            kg_score_map=kg_ctx.concept_score_map(),
-        )
-        gated_subspaces = gated_subspaces[: effective_caps["MLP_SUBSPACES"]]
-        spec.precision_stats = p_stats.to_dict()
-
-        clean_sub_lines: list[str] = []
-        sub_terms: list[str] = []
-        for sub_name, cues in gated_subspaces:
-            if sub_name:
-                clean_sub_lines.append(f"[{sub_name}]: {', '.join(cues)}")
-            else:
-                clean_sub_lines.append(", ".join(cues))
-            sub_terms.extend(cues)
-
-        if clean_sub_lines:
-            spec.sections["MLP_SUBSPACES"] = clean_sub_lines
-        dedup_prims: list[str] = []
-        seen_p: set[str] = set()
-        for t in sub_terms:
-            tl = t.lower()
-            if tl not in seen_p:
-                seen_p.add(tl)
-                dedup_prims.append(t)
-                seen.append(_norm_tokens(t))
-        spec.primitives = dedup_prims[:max_cues]
-
-        if p_stats.prompt_density_mode == "surgical":
-            token_budget = min(token_budget, 180)
-        elif p_stats.prompt_density_mode == "dense_tech" and regime.regime != "deep":
-            token_budget = min(token_budget, 260)
-    elif raw_sections.get("STANDARDS_AND_MECHANISMS"):
-        std_raw = ", ".join(raw_sections["STANDARDS_AND_MECHANISMS"])
-        spec.primitives = sanitize_cues(std_raw, user_prompt, max_cues=max_cues, max_tokens=180)
-
-    for key in ALL_KNOWN_KEYS:
-        if key in {"MLP_SUBSPACES", "STANDARDS_AND_MECHANISMS"} or key not in raw_sections:
-            continue
-        items: list[str] = []
-        for ln in raw_sections.get(key, []):
-            b = _clean_bullet(ln)
-            if not b or (len(b.split()) < 2 and key != "DISCIPLINES"):
-                continue
-            if key == "DISCIPLINES" and PERSONA_BANNED_RE.search(b):
-                continue
-            toks = _norm_tokens(b)
-            exempt = key in {"SCOPE_CONTRACT", "SITUATION", "DELIVERABLES"}
-            pool = seen if not exempt else []
-            if any(_jaccard(toks, p) >= 0.65 for p in pool + [_norm_tokens(x) for x in items]):
-                continue
-            items.append(b)
-            if len(items) >= effective_caps.get(key, 5):
-                break
-        if key not in {"SCOPE_CONTRACT", "SITUATION", "DELIVERABLES"}:
-            seen.extend(_norm_tokens(x) for x in items)
-        if items:
-            spec.sections[key] = items
-
-    # Enforce strict adaptive regime budget accounting for actual `<operational_primer>` wrapper + constraint lock
-    base_wrap = 72 if is_persona else 65
-    lock_overhead = (4 + estimate_tokens(spec.hard_constraint_lock)) if spec.hard_constraint_lock else 0
-    wrapper_overhead = base_wrap + lock_overhead
-    body_budget = max(55, token_budget - wrapper_overhead)
-    is_micro = regime.regime == "micro"
-
-    def _sync_primitives_from_subspaces() -> None:
-        subs = spec.sections.get("MLP_SUBSPACES")
-        if not subs:
-            return
-        rebuilt: list[str] = []
-        seen_r: set[str] = set()
-        for line in subs:
-            m_s = SUBSPACE_LINE_RE.match(line)
-            body_s = m_s.group(2) if m_s else line
-            for part in re.split(r",(?![^()]*\))", body_s):
-                c = part.strip()
-                if c and c.lower() not in seen_r:
-                    seen_r.add(c.lower())
-                    rebuilt.append(c)
-        spec.primitives = rebuilt[:max_cues]
-
-    trim_ladder = (
-        ("EPISTEMIC_BOUNDARIES", 1),
-        ("VERIFICATION_PROBES", 1),
-        ("FIRST_PRINCIPLES", 1),
-        ("CONTRASTIVE_INVARIANTS", 3),
-        ("MLP_SUBSPACES", 3),
-        ("CONTRASTIVE_INVARIANTS", 2),
-        ("MLP_SUBSPACES", 2),
-        ("EPISTEMIC_BOUNDARIES", 0),
-        ("SCOPE_CONTRACT", 1),
-        ("FIRST_PRINCIPLES", 0 if is_micro else 1),
-        ("CONTRASTIVE_INVARIANTS", 1),
-        ("MLP_SUBSPACES", 1),
-        ("SPECIALIST_PROFILE", 0 if is_micro else 1),
-        # v3 compat floors
-        ("UNCERTAINTY", 1),
-        ("VERIFICATION", 1),
-        ("FAILURE_CONDITIONS", 2),
-        ("INVARIANTS", 2),
-        ("EXPERT_METHOD", 2),
-        ("DISCIPLINES", 2),
-    )
-    guard = 0
-    while estimate_tokens(serialize_brief(spec, is_persona=is_persona)) > body_budget and guard < 80:
-        guard += 1
-        dropped = False
-        for key, floor in trim_ladder:
-            if len(spec.sections.get(key, [])) > floor:
-                spec.sections[key].pop()
-                if key == "MLP_SUBSPACES":
-                    _sync_primitives_from_subspaces()
-                dropped = True
-                break
-        if not dropped:
-            subs = spec.sections.get("MLP_SUBSPACES")
-            if subs:
-                # Trim last cue inside last subspace line while keeping >= 2 cues
-                m_last = SUBSPACE_LINE_RE.match(subs[-1])
-                head_s = f"[{m_last.group(1)}]: " if m_last else ""
-                items_s = [x.strip() for x in re.split(r",(?![^()]*\))", m_last.group(2) if m_last else subs[-1]) if x.strip()]
-                if len(items_s) > 2:
-                    items_s.pop()
-                    subs[-1] = head_s + ", ".join(items_s)
-                    _sync_primitives_from_subspaces()
+            nl = normalize_plain_prose(ln)
+            if nl:
+                safe_lines.append(nl)
+        if safe_lines:
+            raw_sections["STANDARDS"] = [" ".join(safe_lines[:3])]
+    else:
+        for idx, m in enumerate(matches):
+            key = m.group(1).upper()
+            end = matches[idx + 1].start() if idx + 1 < len(matches) else len(cleaned)
+            body = (m.group(2) + " " + cleaned[m.end() : end]).strip()
+            kept_lines: list[str] = []
+            for ln in body.splitlines():
+                if _has_cli_env_leak(ln, user_prompt):
+                    leaks += 1
                     continue
-                break
-            elif len(spec.primitives) > 4:
-                spec.primitives.pop()
-            else:
-                break
+                nl = BULLET_PREFIX_RE.sub("", ln).strip()
+                if nl:
+                    kept_lines.append(nl)
+            if kept_lines:
+                sent = normalize_plain_prose(" ".join(kept_lines))
+                if sent:
+                    words = sent.split()
+                    if len(words) > MAX_BULLET_WORDS:
+                        sent = " ".join(words[:MAX_BULLET_WORDS]).rstrip(",;:") + "."
+                    raw_sections.setdefault(key, []).append(sent)
 
-    spec.density_score = _compute_density_from_text(serialize_brief(spec, is_persona=is_persona))
+    spec = OperationalSpec(
+        role=descriptor.role if descriptor else "",
+        domain=descriptor.domain if descriptor else "",
+        unstated=descriptor.unstated if descriptor else "",
+        role_prefix=descriptor.role_prefix if descriptor else "",
+        leak_lines_removed=leaks,
+    )
+    if descriptor and descriptor.domain:
+        spec.sections["DOMAIN"] = [descriptor.domain]
+
+    for k in SPEAR_SECTION_KEYS:
+        if raw_sections.get(k):
+            spec.sections[k] = raw_sections[k][:1]
+
+    # If Stage 2 slipped and returned legacy keys, normalize into STANDARDS
+    if not any(spec.sections.get(k) for k in SPEAR_SECTION_KEYS):
+        fallback_vals: list[str] = []
+        for k, vals in raw_sections.items():
+            fallback_vals.extend(vals)
+        if fallback_vals:
+            spec.sections["STANDARDS"] = [normalize_plain_prose(" ".join(fallback_vals[:3]))]
+
+    if descriptor and descriptor.unstated:
+        spec.sections["UNSTATED"] = [descriptor.unstated]
+
+    spec.primitives = extract_domain_cues(spec.sections, user_prompt=user_prompt, max_cues=max_cues)
+    body_text = serialize_brief(spec)
+    spec.density_score = _compute_density_from_text(body_text)
     return spec
