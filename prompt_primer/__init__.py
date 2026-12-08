@@ -1,4 +1,4 @@
-"""cue-primer: Dynamic opt-in skill for zero-persona operational methodology & MLP feature priming."""
+"""prompt-primer: Dynamic opt-in skill for knowledge-graph operational methodology, invariants & MLP feature priming."""
 
 from .arg_parser import SkillInvocation, parse_skill_args
 from .config import Config, load_config, save_config

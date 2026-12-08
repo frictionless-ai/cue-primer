@@ -7,8 +7,8 @@ import subprocess
 import time
 from dataclasses import dataclass
 
-from cue_primer.config import Config
-from cue_primer.engine import PrimeResult, prime_prompt
+from prompt_primer.config import Config
+from prompt_primer.engine import PrimeResult, prime_prompt
 
 EXPERT_PERSONA_PREFIX = (
     "You are a world-class principal expert with 20+ years of deep industry experience "

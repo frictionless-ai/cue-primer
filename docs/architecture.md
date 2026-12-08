@@ -1,10 +1,10 @@
-# Architecture: Dynamic `/cue-primer` v0.9 Pipeline (Knowledge-Graph Link-Hopping & Adversarial Invariant Synthesis)
+# Architecture: Dynamic `/prompt-primer` v0.9 Pipeline (Knowledge-Graph Link-Hopping & Adversarial Invariant Synthesis)
 
-`cue-primer` v0.9 operationalizes `u/th3w1zard1`'s thesis (*"Stop telling LLMs who to pretend to be. Tell them what you actually expect."*) with **zero hardcoded stopword or umbrella-word tables**, combining **2-Hop Wikipedia/WordNet Hyperlink Spreading Activation (`networkx` Personalized PageRank)**, **Corpus Information Theory (`wordfreq` Zipf self-information)**, and **Adversarial Cross-Clause Invariant Synthesis** for tasks ranging from surgical 1-command edits to **1,200+ line Web Apps, Playable Persona HTML5 Games, Procedural Vector SVGs, and 30–60+ Tool-Call Multi-File Repositories**.
+`prompt-primer` v0.9 operationalizes `u/th3w1zard1`'s thesis (*"Stop telling LLMs who to pretend to be. Tell them what you actually expect."*) with **zero hardcoded stopword or umbrella-word tables**, combining **2-Hop Wikipedia/WordNet Hyperlink Spreading Activation (`networkx` Personalized PageRank)**, **Corpus Information Theory (`wordfreq` Zipf self-information)**, and **Adversarial Cross-Clause Invariant Synthesis** for tasks ranging from surgical 1-command edits to **1,200+ line Web Apps, Playable Persona HTML5 Games, Procedural Vector SVGs, and 30–60+ Tool-Call Multi-File Repositories**.
 
 ```text
 Explicit Skill / CLI Invocation:
-  /cue-primer [optional: [primer: <instructions>] | --how "..." | --session <id> | --with-persona] <prompt>
+  /prompt-primer [optional: [primer: <instructions>] | --how "..." | --session <id> | --with-persona] <prompt>
    │
    ▼
 [Stage 1] Argument, Decimal/FQDN-Safe Session Ledger & Payload-Safe Constraint Lock
@@ -19,7 +19,7 @@ Explicit Skill / CLI Invocation:
    ├─ Extracts high-information domain/persona noun concepts dynamically via `wordfreq` Zipf
    │  Shannon self-information (zero hardcoded `_STOPWORDS` or `BROAD_UMBRELLA_TERMS`).
    ├─ Traverses 2 hops of inline lead-paragraph `[[Hyperlinks]]` & definitional sentences from
-   │  Wikipedia (SQLite-cached in `~/.cache/cue-primer/semantic_kg_v2.sqlite`, disambiguation-filtered
+   │  Wikipedia (SQLite-cached in `~/.cache/prompt-primer/semantic_kg_v2.sqlite`, disambiguation-filtered
    │  and context-coherence verified) + offline Open English WordNet (`wn` `oewn:2024`) noun synsets.
    └─ Runs `networkx` Personalized PageRank (`alpha=0.82`) biased toward prompt seeds to surface
       converging multi-hop methodological & diegetic craft concepts (`<semantic_knowledge_graph_hops>`).

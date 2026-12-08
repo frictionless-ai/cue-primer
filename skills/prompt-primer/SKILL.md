@@ -1,10 +1,10 @@
 ---
-name: cue-primer
-description: "Dynamically compile a knowledge-graph link-hopped SPEAR v0.9 operational or diegetic-character primer tailored to a prompt before answering it: 2-hop Wikipedia/WordNet Personalized PageRank domain recall (`wordfreq` corpus IC, zero static wordlists), adversarial cross-clause invariant synthesis, zero-stub completeness gates for large web apps/games/SVGs (`monumental_artifact`), and root-relative layered build-verify loops for 30+ tool-call workspace missions (`agentic_multitool_mission`). Invoke explicitly via /cue-primer."
+name: prompt-primer
+description: "Dynamically compile a knowledge-graph link-hopped SPEAR v0.9 operational or diegetic-character primer tailored to a prompt before answering it: 2-hop Wikipedia/WordNet Personalized PageRank domain recall (`wordfreq` corpus IC, zero static wordlists), adversarial cross-clause invariant synthesis, zero-stub completeness gates for large web apps/games/SVGs (`monumental_artifact`), and root-relative layered build-verify loops for 30+ tool-call workspace missions (`agentic_multitool_mission`). Invoke explicitly via /prompt-primer."
 argument-hint: "[optional: [primer: <custom instructions>] | --how \"<instructions>\" | --session <id> | --with-persona | --primer-only | --quiet] <prompt>"
 ---
 
-# Dynamic Knowledge-Graph & Adversarial Invariant Primer (`/cue-primer` v0.9)
+# Dynamic Knowledge-Graph & Adversarial Invariant Primer (`/prompt-primer` v0.9)
 
 **Core Principle:** Unpack what terse, lazy, or persona-wrapped prompts leave implicit—using dynamic 2-hop semantic link-hopping (`wordfreq` Zipf self-information + Wikipedia lead-paragraph `[[Hyperlinks]]` + offline WordNet `oewn:2024` + `networkx` Personalized PageRank) and adversarial cross-clause invariant synthesis, with zero static keyword tables and zero prompt re-paraphrasing:
 
@@ -22,9 +22,9 @@ argument-hint: "[optional: [primer: <custom instructions>] | --how \"<instructio
 
 1. **Configured Compiler Backend (`ollama`, `claude-cli`, `openai-compat`, `anthropic`, `gemini`)**:
    ```bash
-   python3 "<skill_dir>/scripts/compile_primer.py" --json <<'CUE_EOF'
-   <raw /cue-primer arguments>
-   CUE_EOF
+   python3 "<skill_dir>/scripts/compile_primer.py" --json <<'PRIMER_EOF'
+   <raw /prompt-primer arguments>
+   PRIMER_EOF
    ```
    If it exits `0` with non-empty `injected_text`, use that `<operational_primer>` (and append `recap_text` after `<target prompt>` when non-empty).
 2. **Agent-Native Dynamic Synthesis (`backend: "agent"`)**:
@@ -37,7 +37,7 @@ argument-hint: "[optional: [primer: <custom instructions>] | --how \"<instructio
   1. Unless `--quiet` was passed, display the compiled primer in a collapsed `<details>` block:
      ```markdown
      <details>
-     <summary><code>cue-primer</code> · dynamic SPEAR primer</summary>
+     <summary><code>prompt-primer</code> · dynamic SPEAR primer</summary>
 
      ```xml
      <operational_primer ...>

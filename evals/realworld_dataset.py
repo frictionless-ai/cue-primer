@@ -279,7 +279,7 @@ REALWORLD_DATASET: tuple[EvalCase, ...] = (
         bucket="5_negative_ctrl",
         prompt="what does this regex validate line by line? ^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{8,}$",
         invariants=(),
-        expect_skip=False,  # Let's see how cue-primer handles it — should stay clean & proportional!
+        expect_skip=False,  # Let's see how prompt-primer handles it — should stay clean & proportional!
     ),
     EvalCase(
         id="RW15_breakeven_math",

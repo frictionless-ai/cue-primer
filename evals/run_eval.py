@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from cue_primer.config import Config, load_config  # noqa: E402
-from cue_primer.engine import prime_prompt  # noqa: E402
+from prompt_primer.config import Config, load_config  # noqa: E402
+from prompt_primer.engine import prime_prompt  # noqa: E402
 from evals.dataset import EVAL_DATASET, EvalCase  # noqa: E402
 from evals.harness import run_single_condition  # noqa: E402
 from evals.judge import judge_case_blind  # noqa: E402
@@ -218,7 +218,7 @@ def render_report(results: list[dict], summary: dict, extractor_rows: list[dict]
     cs = summary["conditions"]
 
     lines = [
-        "# cue-primer 3-Way Evaluation Report",
+        "# prompt-primer 3-Way Evaluation Report",
         "",
         f"- **Cue Extraction Backend**: `{summary['backend']}` (`{summary['model']}`, `hybrid_lexicon={summary['hybrid_lexicon']}`)",
         f"- **Dataset**: {summary['total_cases']} prompts ({summary['indomain_cases']} in-domain lazy/cross-domain, {summary['ood_cases']} out-of-distribution unseen [0% lexicon], {summary['negative_control_cases']} negative controls)",
@@ -227,7 +227,7 @@ def render_report(results: list[dict], summary: dict, extractor_rows: list[dict]
         "",
         "## Summary Table",
         "",
-        "| Metric | `cue-primer ON` | `Expert Persona` | `Baseline OFF` |",
+        "| Metric | `prompt-primer ON` | `Expert Persona` | `Baseline OFF` |",
         "| :--- | :---: | :---: | :---: |",
         f"| **Canonical Domain Invariant Hit Rate (All Active A–C, E)** | **{cs['cue_primer_on']['invariant_hit_rate_pct']}%** ({cs['cue_primer_on']['invariant_hits']}/{cs['cue_primer_on']['invariant_total']}) | {cs['expert_persona']['invariant_hit_rate_pct']}% ({cs['expert_persona']['invariant_hits']}/{cs['expert_persona']['invariant_total']}) | {cs['baseline_off']['invariant_hit_rate_pct']}% ({cs['baseline_off']['invariant_hits']}/{cs['baseline_off']['invariant_total']}) |",
         f"| In-Domain (Buckets A–C, Hybrid Ollama+Lexicon) | **{cs['cue_primer_on']['indomain_hit_rate_pct']}%** | {cs['expert_persona']['indomain_hit_rate_pct']}% | {cs['baseline_off']['indomain_hit_rate_pct']}% |",
@@ -304,7 +304,7 @@ def render_report(results: list[dict], summary: dict, extractor_rows: list[dict]
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run 3-way evaluation for cue-primer")
+    parser = argparse.ArgumentParser(description="Run 3-way evaluation for prompt-primer")
     parser.add_argument("--backend", default=None)
     parser.add_argument("--model", default=None)
     parser.add_argument("--no-hybrid", action="store_true")

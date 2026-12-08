@@ -76,7 +76,7 @@ def main() -> int:
             ter = [statistics.mean(_terms(r, c) for r in run) for run in runs]
             wds = [statistics.mean(r["runs"][c]["word_count"] for r in run) for run in runs]
             summary[ver][c] = {"wins": wins, "rigor": rig, "actionability": act, "scope": sco, "mean_score": tot, "novel_terms": ter, "words": wds}
-            label = {"cue_primer_on": "**cue-primer ON**", "expert_persona": "Expert Persona", "baseline_off": "Baseline OFF"}[c]
+            label = {"cue_primer_on": "**prompt-primer ON**", "expert_persona": "Expert Persona", "baseline_off": "Baseline OFF"}[c]
             lines.append(
                 f"| {ver} | {label} | {_ms(wins)} | {_ms(rig)} | {_ms(act)} | {_ms(sco)} | {_ms(tot)} | {_ms(ter)} | {_ms(wds)} |"
             )

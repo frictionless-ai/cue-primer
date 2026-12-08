@@ -32,6 +32,21 @@ jobs:
           cp evals/results/*.json _site/results/
           cp evals/results/*.md _site/results/ 2>/dev/null || true
           cp docs/*.md _site/docs/ 2>/dev/null || true
+          cat <<'EOF' > _site/robots.txt
+          User-agent: *
+          Allow: /
+          Sitemap: https://frictionless-ai.github.io/prompt-primer/sitemap.xml
+          EOF
+          cat <<'EOF' > _site/sitemap.xml
+          <?xml version="1.0" encoding="UTF-8"?>
+          <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+            <url>
+              <loc>https://frictionless-ai.github.io/prompt-primer/</loc>
+              <changefreq>weekly</changefreq>
+              <priority>1.0</priority>
+            </url>
+          </urlset>
+          EOF
           touch _site/.nojekyll
 
       - name: Configure Pages

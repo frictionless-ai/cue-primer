@@ -141,7 +141,7 @@ def run_configure_wizard(args: argparse.Namespace) -> Config:
         save_config(cfg)
         return cfg
 
-    print("cue-primer skill compiler configuration")
+    print("prompt-primer skill compiler configuration")
     print("=" * 42)
     ollama_models = list_ollama_models(cfg.base_url if "11434" in cfg.base_url else "http://localhost:11434")
     has_llama_compat = check_openai_compat("http://localhost:8080/v1")
@@ -261,7 +261,7 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
 def cmd_doctor(args: argparse.Namespace) -> int:
     cfg = load_config()
     cfg_path = get_default_config_path()
-    print("cue-primer skill doctor")
+    print("prompt-primer skill doctor")
     print("=" * 42)
     print(f"Config path : {cfg_path} ({'exists' if cfg_path.exists() else 'defaults'})")
     print(f"Backend     : {cfg.backend} (model={cfg.model}, depth={cfg.depth}, max_tokens={cfg.max_tokens})")
@@ -290,13 +290,13 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="cue-primer",
-        description="Dynamic operational methodology & MLP feature-activation primer skill CLI",
+        prog="prompt-primer",
+        description="Dynamic prompt-engineering, knowledge-graph operational methodology & MLP feature-activation primer CLI",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_prime = sub.add_parser("prime", help="Dynamically compile an operational primer for a prompt")
-    p_prime.add_argument("prompt", nargs="?", default=None, help="Prompt or raw `/cue-primer` skill arguments (reads stdin if omitted)")
+    p_prime.add_argument("prompt", nargs="?", default=None, help="Prompt or raw `/prompt-primer` skill arguments (reads stdin if omitted)")
     p_prime.add_argument("--how", "--primer", "--instructions", "-i", dest="how", default=None, help="Optional custom instructions determining how to write the primer")
     p_prime.add_argument("--session", default=None, help="Multi-turn session ID to preserve invariants, verified state, and reconsiderations across turns")
     p_prime.add_argument("--preserve", action="append", default=None, help="Pin an architecture/setup fact into session state")

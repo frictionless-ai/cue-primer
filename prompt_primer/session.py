@@ -55,7 +55,9 @@ RECONSIDER_EXTRACT_RE = re.compile(
 
 def get_sessions_dir() -> Path:
     return Path(
-        os.environ.get("CUE_PRIMER_SESSIONS_DIR", "~/.cache/cue-primer/sessions")
+        os.environ.get("PROMPT_PRIMER_SESSIONS_DIR")
+        or os.environ.get("CUE_PRIMER_SESSIONS_DIR")
+        or "~/.cache/prompt-primer/sessions"
     ).expanduser()
 
 

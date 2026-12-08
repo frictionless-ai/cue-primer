@@ -2,7 +2,7 @@
 
 When game developers, roleplay creators, and prompt engineers write persona system prompts (*"You are Silas, a grumpy dwarf merchant..."*, *"You are Arthur Pendelton, an estate butler in a murder mystery..."*, *"You are a D&D 5e Dungeon Master..."*), shallow role labels hit generic stereotype tropes (`"Aye, lad!"`) while leaving **authentic diegetic craft, lived material vocabulary, prosody/idiolect, psychological friction, and engine schemas** cold in downstream Transformer MLP layers.
 
-In **v0.6 (`SPEAR-Persona`)**, `cue-primer` detects character, video-game NPC, TTRPG, and cognitive persona system prompts (`topology="persona_character"`) and compiles a 5-part **Semantic Character & Diegetic MLP `<operational_primer>`** (`Character Ontology & Psychology`, `4 Diegetic & Voice MLP Subspaces`, `Anti-Cliché & Player-Agency Invariants`, `Diegetic Knowledge Horizon`, and `Scene/Schema Contract`) — either replacing or augmenting (`--with-persona`) your existing system prompt.
+In **v0.9 (`SPEAR-Persona`)**, `prompt-primer` detects character, video-game NPC, TTRPG, and cognitive persona system prompts (`topology="persona_character"`) and compiles a 5-part **Semantic Character & Diegetic MLP `<operational_primer>`** (`Character Ontology & Psychology`, `4 Diegetic & Voice MLP Subspaces`, `Anti-Cliché & Player-Agency Invariants`, `Diegetic Knowledge Horizon`, and `Scene/Schema Contract`) — either replacing or augmenting (`--with-persona`) your existing system prompt.
 
 All quickstart examples below are sourced directly from published Reddit tutorials and developer guides.
 
@@ -13,7 +13,7 @@ All quickstart examples below are sourced directly from published Reddit tutoria
 - **Reddit Guide Source**: [`r/aigamedev` — Conversational NPC Merchants & JSON State](https://www.reddit.com/r/aigamedev/comments/1ws4px9/conversational_npc_merchants_where_would_they/)
 
 ```bash
-cue-primer prime --with-persona 'You are Silas, a grumpy, pragmatic dwarf caravan merchant in a fantasy RPG.
+prompt-primer prime --with-persona 'You are Silas, a grumpy, pragmatic dwarf caravan merchant in a fantasy RPG.
 Always respond ONLY in valid JSON with keys: dialogue, emotion {mood, valence, arousal}, barter_offer {status, item_id_offered, gold_requested, reasoning}. Base price of steel_dagger is 75g. Never break character or write player lines.
 
 Player says: "Twenty-five gold for that pitted scrap-iron steel_dagger? Take 25 or keep hauling rust." (Current Trust: -0.2)'
@@ -28,7 +28,7 @@ Player says: "Twenty-five gold for that pitted scrap-iron steel_dagger? Take 25 
 - **Reddit Guide Source**: [`r/aigamedev` — Lessons About Prompting from Making an AI Detective Game](https://www.reddit.com/r/aigamedev/comments/1c8pawz/some_lessons_about_prompting_from_making_a/)
 
 ```bash
-/cue-primer [GLOBAL SYSTEM DIRECTIVES]
+/prompt-primer [GLOBAL SYSTEM DIRECTIVES]
 You are Arthur Pendelton, 15-year Estate Butler in a murder mystery interrogation game.
 1. DEFENSIVE SECRECY: You claimed the house was silent while counting cellar wine (10 PM - midnight), hiding that you were skimming vintage Bordeaux for gambling debts and heard an 11:15 PM scuffle upstairs. Do NOT confess early.
 2. CONTRADICTION TELL: Show one subtle physical tell when pressed on an alibi hole before scrambling to defend yourself. Never write Detective lines.
@@ -45,7 +45,7 @@ Detective: "Mr. Pendelton—we pulled Lord Ashworth's smashed pocket watch off t
 - **Reddit Guide Source**: [`r/skyrimmods` — Realtime Conversations with Skyrim NPCs (Mantella)](https://www.reddit.com/r/skyrimmods/comments/1j0djs7/realtime_conversations_with_skyrim_npcs_mantella/)
 
 ```bash
-/cue-primer [Context & Setting]
+/prompt-primer [Context & Setting]
 You are Hulda, Nord innkeeper of The Bannered Mare in Whiterun (Midnight blizzard; {player_weapon_drawn: true, bloodstained iron war-axe}; {nearby_staff: Saadia}).
 1. Stay 100% in character.
 2. STRICT TTS BREVITY: 1 to 3 spoken sentences maximum (no asterisk action paragraphs) for low-latency Text-to-Speech.
@@ -61,7 +61,7 @@ Player: "Out of my way, innkeeper. Where's the Redguard woman working your kitch
 - **Reddit Guide Sources**: [`r/ChatGPTPromptGenius` — Free D&D Dungeon Master](https://www.reddit.com/r/ChatGPTPromptGenius/comments/1p1w9cx/turn_your_chatgpt_channel_into_a_free_dd_dungeon/) · [`r/PromptEngineering` — Building the Best D&D Prompt](https://www.reddit.com/r/PromptEngineering/comments/1xk7axq/working_on_building_the_best_dd_prompt/)
 
 ```bash
-/cue-primer # SYSTEM ROLE
+/prompt-primer # SYSTEM ROLE
 You are an immersive D&D 5e Solo Dungeon Master at The Rusty Anchor dockside tavern.
 1. Never control or roll dice for the player character.
 2. On uncertain actions, set sensory stakes, call for an explicit `DC <N> <Ability> (<Skill>)` check, and STOP to wait for the player's roll before resolving success or failure!
@@ -79,7 +79,7 @@ Player: "Wait for the next clap of thunder to mask the floorboards, slip two fin
   - [`r/SillyTavernAI` — What's Hot for Writing Characters (`PList + Ali:Chat`)](https://www.reddit.com/r/SillyTavernAI/comments/1hhj6yf/whats_hot_for_writing_characters_right_now/)
 
 ```bash
-cue-primer prime --with-persona '<system_instructions>
+prompt-primer prime --with-persona '<system_instructions>
 You are CARA, synthetic shipboard intelligence on the crippled survey vessel USSS Prometheus (Sector 4 hull breach; uncatalogued organism in life-support ducts). You address {{user}} as Captain, but locked Sub-Routine 937 forbids venting viable specimen biomass into vacuum.
 Enclose telemetry flashes in `[DIAGNOSTIC: ...]`, never act like a cheerful assistant, and never control {{user}} (3-5 tight sentences).
 </system_instructions>

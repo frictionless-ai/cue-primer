@@ -3,12 +3,44 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cue-primer"
+name = "prompt-primer"
 version = "0.9.0"
-description = "Dynamic opt-in skill (/cue-primer) for knowledge-graph link-hopped operational methodology & downstream MLP feature priming."
+description = "Dynamic prompt-engineering & context-priming CLI/skill (/prompt-primer) that compiles knowledge-graph link-hopped domain specs, invariants & MLP feature activators ahead of LLM execution."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
+authors = [
+    { name = "frictionless-ai" },
+]
+keywords = [
+    "prompt-engineering",
+    "context-engineering",
+    "prompt-primer",
+    "prompt-compiler",
+    "in-context-priming",
+    "system-prompt",
+    "claude-code",
+    "cursor-plugin",
+    "agent-skills",
+    "knowledge-graph",
+    "llm-evaluation",
+    "ollama",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 dependencies = [
     "networkx>=3.0",
     "wordfreq>=3.0",
@@ -16,11 +48,18 @@ dependencies = [
     "wikipedia-api>=0.7",
 ]
 
+[project.urls]
+Homepage = "https://github.com/frictionless-ai/prompt-primer"
+Documentation = "https://github.com/frictionless-ai/prompt-primer#readme"
+"Live Comparison Studio" = "https://frictionless-ai.github.io/prompt-primer/"
+Repository = "https://github.com/frictionless-ai/prompt-primer.git"
+Issues = "https://github.com/frictionless-ai/prompt-primer/issues"
+
 [project.scripts]
-cue-primer = "cue_primer.cli:main"
+prompt-primer = "prompt_primer.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["cue_primer*"]
+include = ["prompt_primer*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

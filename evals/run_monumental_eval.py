@@ -34,8 +34,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from cue_primer.config import Config, load_config  # noqa: E402
-from cue_primer.engine import PrimeResult, prime_prompt  # noqa: E402
+from prompt_primer.config import Config, load_config  # noqa: E402
+from prompt_primer.engine import PrimeResult, prime_prompt  # noqa: E402
 from evals.activation import brief_uptake, novel_term_count  # noqa: E402
 from evals.harness import EXPERT_PERSONA_PREFIX, PERSONA_THEATER_RE, call_target_llm  # noqa: E402
 from evals.monumental_suite import MONUMENTAL_CASES, seed_broken_incident_repo  # noqa: E402

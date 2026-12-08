@@ -1,8 +1,8 @@
 """Run 4-way (or 3-way) live evaluation on 35 genericized real prompts mined from chat archives.
 
 Compares:
-  1. cue_primer_on       (/cue-primer SPEAR v0.4 standalone)
-  2. persona_plus_primer (Expert Persona prefix + /cue-primer SPEAR v0.4 combined)
+  1. cue_primer_on       (/prompt-primer SPEAR standalone)
+  2. persona_plus_primer (Expert Persona prefix + /prompt-primer SPEAR combined)
   3. expert_persona      (Expert Persona prefix standalone)
   4. baseline_off        (Raw prompt verbatim)
 
@@ -26,8 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from cue_primer.config import Config, load_config  # noqa: E402
-from cue_primer.engine import prime_prompt  # noqa: E402
+from prompt_primer.config import Config, load_config  # noqa: E402
+from prompt_primer.engine import prime_prompt  # noqa: E402
 from evals.activation import brief_uptake, novel_term_count  # noqa: E402
 from evals.ground_truth35 import score_ground_truth  # noqa: E402
 from evals.harness import run_single_condition  # noqa: E402
@@ -202,7 +202,7 @@ def _render_report(results: list[dict], summary: dict, conditions: tuple[str, ..
     cs = summary["conditions"]
     has_combo = "persona_plus_primer" in cs
     if has_combo:
-        hdr = "| Metric | `cue-primer ON` (`SPEAR`) | `Persona + cue-primer` | `Expert Persona` | `Baseline OFF` |"
+        hdr = "| Metric | `prompt-primer ON` (`SPEAR`) | `Persona + prompt-primer` | `Expert Persona` | `Baseline OFF` |"
         sep = "| :--- | :---: | :---: | :---: | :---: |"
         row_gt = (
             f"| **Ground-Truth Fact & Constraint Pass Rate** | **{cs['cue_primer_on']['ground_truth_pct']}%** ({cs['cue_primer_on']['ground_truth_passed']}/{cs['cue_primer_on']['ground_truth_total']}) | "
@@ -230,7 +230,7 @@ def _render_report(results: list[dict], summary: dict, conditions: tuple[str, ..
         table_rows = [hdr, sep, row_gt, row_win, row_rig, row_act, row_sco, row_tot, row_ter, row_wds]
     else:
         table_rows = [
-            "| Metric | `cue-primer ON` | `Expert Persona` | `Baseline OFF` |",
+            "| Metric | `prompt-primer ON` | `Expert Persona` | `Baseline OFF` |",
             "| :--- | :---: | :---: | :---: |",
             f"| **Ground-Truth Fact & Constraint Pass Rate** | **{cs['cue_primer_on']['ground_truth_pct']}%** | {cs['expert_persona']['ground_truth_pct']}% | {cs['baseline_off']['ground_truth_pct']}% |",
             f"| **Blind Sonnet Judge Wins** | **{cs['cue_primer_on']['wins']} ({cs['cue_primer_on']['win_rate_pct']}%)** | {cs['expert_persona']['wins']} ({cs['expert_persona']['win_rate_pct']}%) | {cs['baseline_off']['wins']} ({cs['baseline_off']['win_rate_pct']}%) |",
@@ -271,7 +271,7 @@ def _render_transcripts(results: list[dict], conditions: tuple[str, ...] = CONDI
     for r in results:
         cr = r["runs"]["cue_primer_on"]["cue_result"]
         lines.append(f"## `{r['id']}` (source: `{r['source_platform']}`, {r['prompt_words']}w prompt)")
-        lines.append(f"- **Skill (`/cue-primer`):** `mode={cr.get('mode', 'default')}`, `source={cr['source']}`, `archetype={cr.get('archetype', '-')}`, `cues={cr['cues']}` ({cr['approx_tokens']} tok, {cr['latency_ms']} ms)")
+        lines.append(f"- **Skill (`/prompt-primer`):** `mode={cr.get('mode', 'default')}`, `source={cr['source']}`, `archetype={cr.get('archetype', '-')}`, `cues={cr['cues']}` ({cr['approx_tokens']} tok, {cr['latency_ms']} ms)")
         lines.append(f"- **Blind Sonnet Judge Winner:** `{r['judge']['winner']}` — {r['judge']['rationale']}")
         lines.append(f"- **Blind Scores:** `{json.dumps(r['judge']['scores'])}`")
         lines.append("")

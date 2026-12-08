@@ -70,7 +70,7 @@ _STRUCTURAL_SYMBOL_RE = re.compile(
 )
 
 _WIKI_API_URL = "https://en.wikipedia.org/w/api.php"
-_USER_AGENT = "cue-primer/0.8 (https://github.com/frictionless-ai/cue-primer)"
+_USER_AGENT = "prompt-primer/0.9 (https://github.com/frictionless-ai/prompt-primer)"
 _WN_READY: bool | None = None
 _WN_LOCK = threading.RLock()
 
@@ -204,7 +204,11 @@ def _context_coherence(candidate_text: str, prompt_vec: Counter[str], prompt_roo
 
 
 def _get_kg_db_path() -> Path:
-    base = Path(os.environ.get("CUE_PRIMER_CACHE_DIR", "~/.cache/cue-primer")).expanduser()
+    base = Path(
+        os.environ.get("PROMPT_PRIMER_CACHE_DIR")
+        or os.environ.get("CUE_PRIMER_CACHE_DIR")
+        or "~/.cache/prompt-primer"
+    ).expanduser()
     base.mkdir(parents=True, exist_ok=True)
     return base / "semantic_kg_v2.sqlite"
 
@@ -295,7 +299,7 @@ def _strip_wiki_templates_and_files(wikitext: str) -> tuple[str, list[str]]:
 
 
 def _wiki_api_get(params: dict[str, str | int], timeout: float = 1.8) -> dict | None:
-    if os.environ.get("CUE_PRIMER_OFFLINE_KG") == "1":
+    if (os.environ.get("PROMPT_PRIMER_OFFLINE_KG") or os.environ.get("CUE_PRIMER_OFFLINE_KG")) == "1":
         return None
     qs = urllib.parse.urlencode(params)
     req = urllib.request.Request(f"{_WIKI_API_URL}?{qs}", headers={"User-Agent": _USER_AGENT})

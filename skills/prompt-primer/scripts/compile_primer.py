@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Helper script for /cue-primer skill: parses optional custom primer instructions and compiles dynamic primer."""
+"""Helper script for /prompt-primer skill: parses optional custom primer instructions and compiles dynamic primer."""
 
 from __future__ import annotations
 
@@ -8,21 +8,21 @@ import json
 import sys
 from pathlib import Path
 
-# Resolve cue_primer package whether invoked from repo checkout or symlinked/copied skill folder
+# Resolve prompt_primer package whether invoked from repo checkout or symlinked/copied skill folder
 _HERE = Path(__file__).resolve()
 for candidate in (_HERE.parents[3], _HERE.parents[2]):
-    if (candidate / "cue_primer" / "__init__.py").is_file():
+    if (candidate / "prompt_primer" / "__init__.py").is_file():
         if str(candidate) not in sys.path:
             sys.path.insert(0, str(candidate))
         break
 
-from cue_primer.config import load_config  # noqa: E402
-from cue_primer.engine import prime_skill_invocation  # noqa: E402
+from prompt_primer.config import load_config  # noqa: E402
+from prompt_primer.engine import prime_skill_invocation  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Compile dynamic /cue-primer operational primer")
-    parser.add_argument("raw_args", nargs="?", default=None, help="Raw `/cue-primer` arguments (reads stdin if omitted)")
+    parser = argparse.ArgumentParser(description="Compile dynamic /prompt-primer operational primer")
+    parser.add_argument("raw_args", nargs="?", default=None, help="Raw `/prompt-primer` arguments (reads stdin if omitted)")
     parser.add_argument("--cwd", default=None)
     parser.add_argument("--backend", default=None)
     parser.add_argument("--model", default=None)

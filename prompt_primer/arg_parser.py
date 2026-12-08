@@ -1,4 +1,4 @@
-"""Argument parser for /cue-primer skill invocations (custom instructions, persona combo, and multi-turn sessions)."""
+"""Argument parser for /prompt-primer skill invocations (custom instructions, persona combo, and multi-turn sessions)."""
 
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def _consume_token_or_quoted(rest: str) -> tuple[str, str]:
 
 
 def parse_skill_args(raw: str) -> SkillInvocation:
-    """Parse `/cue-primer` skill arguments without corrupting multiline prompts, code blocks, or logs."""
+    """Parse `/prompt-primer` skill arguments without corrupting multiline prompts, code blocks, or logs."""
     s = (raw or "").strip()
     if not s:
         return SkillInvocation(prompt="")

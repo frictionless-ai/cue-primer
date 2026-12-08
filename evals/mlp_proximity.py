@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Downstream MLP Feature Subspace & Word-Proximity Analyzer for cue-primer.
+"""Downstream MLP Feature Subspace & Word-Proximity Analyzer for prompt-primer.
 
 Why this exists
 ---------------

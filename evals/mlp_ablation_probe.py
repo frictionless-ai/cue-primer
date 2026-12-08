@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MLP Selectivity & Counterfactual Cue Ablation Probe for cue-primer (v0.7).
+"""MLP Selectivity & Counterfactual Cue Ablation Probe for prompt-primer (v0.9).
 
 Supports two complementary causal-validation modes:
 1. `--mode blackbox` (default; works on API/CLI models + Ollama):
@@ -28,9 +28,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from cue_primer.config import Config  # noqa: E402
-from cue_primer.engine import format_operational_primer, prime_prompt  # noqa: E402
-from cue_primer.sanitizer import OperationalSpec, parse_and_sanitize_spec  # noqa: E402
+from prompt_primer.config import Config  # noqa: E402
+from prompt_primer.engine import format_operational_primer, prime_prompt  # noqa: E402
+from prompt_primer.sanitizer import OperationalSpec, parse_and_sanitize_spec  # noqa: E402
 from evals.activation import brief_uptake  # noqa: E402
 from evals.ground_truth35 import GROUND_TRUTH_CHECKS, score_ground_truth  # noqa: E402
 from evals.harness import call_target_llm  # noqa: E402

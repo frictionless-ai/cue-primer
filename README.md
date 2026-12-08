@@ -1,23 +1,23 @@
-# cue-primer
+# prompt-primer
 
-**Dynamic opt-in skill (`/cue-primer` v0.9) for knowledge-graph link-hopped operational methodology, adversarial cross-clause invariant synthesis & downstream MLP feature priming.**
+**Dynamic Prompt Engineering & Context Priming CLI / Agent Skill (`/prompt-primer` v0.9) — Knowledge-Graph Link-Hopped Domain Specifications, Adversarial Cross-Clause Invariants & Downstream MLP Feature Priming for Claude Code, Cursor, Codex, Gemini & Ollama.**
 
-`cue-primer` replaces theatrical persona prompts (*"You are a world-class principal expert with 20+ years of experience..."*) with an **explicit opt-in `/cue-primer` skill** that dynamically synthesizes a prompt-specific `<operational_primer>` before the model answers—combining **2-hop Wikipedia/WordNet hyperlink spreading activation (`networkx` Personalized PageRank)**, **empirical corpus information theory (`wordfreq` Zipf self-information, zero hardcoded stopword/umbrella wordlists)**, and **adversarial cross-clause invariant synthesis**.
+`prompt-primer` replaces theatrical persona prompts (*"You are a world-class principal expert with 20+ years of experience..."*) with an **explicit opt-in `/prompt-primer` skill and `prompt-primer` CLI** that dynamically compiles a prompt-specific `<operational_primer>` ahead of LLM execution—combining **2-hop Wikipedia/WordNet hyperlink spreading activation (`networkx` Personalized PageRank)**, **empirical corpus information theory (`wordfreq` Zipf self-information, zero hardcoded stopword/umbrella wordlists)**, and **adversarial cross-clause invariant synthesis** without rewriting your prompt.
 
-**Live Hosted Interactive Comparison Studio (GitHub Pages — with live sandboxed HTML5 App, Playable Game & Vector SVG previews): [https://frictionless-ai.github.io/cue-primer/](https://frictionless-ai.github.io/cue-primer/)**
+**Live Hosted Interactive Comparison Studio (GitHub Pages — with live sandboxed HTML5 App, Playable Game & Vector SVG previews): [https://frictionless-ai.github.io/prompt-primer/](https://frictionless-ai.github.io/prompt-primer/)**
 
 ---
 
-## Core Architecture (`v0.9`)
+## Why `prompt-primer`? (Prompt Engineering vs Context Priming)
 
 Operationalizes `u/th3w1zard1`'s thesis: **"Stop telling LLMs who to pretend to be. Tell them what you actually expect."** ([r/PromptEngineering](https://www.reddit.com/r/PromptEngineering/comments/1yc97i3/stop_telling_llms_who_to_pretend_to_be_tell_them/) · [r/LocalLLM](https://www.reddit.com/r/LocalLLM/comments/1yd5kn3/stop_telling_llms_who_to_pretend_to_be_tell_them/)).
 
-1. **Zero Hardcoded Wordlists via Dynamic 2-Hop Knowledge-Graph Link-Hopping (`cue_primer/semantic_graph.py`)**:
+1. **Zero Hardcoded Wordlists via Dynamic 2-Hop Knowledge-Graph Link-Hopping (`prompt_primer/semantic_graph.py`)**:
    - Uses **`wordfreq`** (`zipf_frequency`) to compute continuous Shannon self-information from multi-billion-word corpora—eliminating static `_STOPWORDS` and `BROAD_UMBRELLA_TERMS` lists completely.
-   - Extracts high-information domain and character/role noun concepts from the prompt, traverses **2 hops of inline lead-paragraph `[[Hyperlinks]]` and definitional sentences** across Wikipedia (cached locally in `~/.cache/cue-primer/semantic_kg_v2.sqlite` with disambiguation and topical-coherence filtering) plus offline Open English WordNet (`wn` `oewn:2024`) noun synsets, and ranks converging methodological bridge concepts via **`networkx` Personalized PageRank (`nx.pagerank`)**.
-2. **Adversarial Cross-Clause Invariant Synthesis (`cue_primer/prompt_template.py`)**:
+   - Extracts high-information domain and character/role noun concepts from the prompt, traverses **2 hops of inline lead-paragraph `[[Hyperlinks]]` and definitional sentences** across Wikipedia (cached locally in `~/.cache/prompt-primer/semantic_kg_v2.sqlite` with disambiguation and topical-coherence filtering) plus offline Open English WordNet (`wn` `oewn:2024`) noun synsets, and ranks converging methodological bridge concepts via **`networkx` Personalized PageRank (`nx.pagerank`)**.
+2. **Adversarial Cross-Clause Invariant Synthesis (`prompt_primer/prompt_template.py`)**:
    - Audits where interacting clauses in a specification collide when an unprimed LLM rushes straight into coding (independent state-reducer guards vs UI labels, cardinality/range mappings, `[start, end)` boundary checks, polyphonic/numeric headroom, gesture-gated browser APIs, async generation-token cancellation on Stop/Restart, unified live-render & offline-export pipelines, exact root-relative workspace paths, and bounded `<10s` in-memory fuzzers).
-3. **Multi-Topology Routing (`cue_primer/classifier.py` & `cue_primer/precision.py`)**:
+3. **Multi-Topology Routing (`prompt_primer/classifier.py` & `prompt_primer/precision.py`)**:
    - Routes seamlessly across **`monumental_artifact`** (500–1,250+ line self-contained Web Apps, Playable Persona HTML5 Games & Standalone Vector SVGs), **`agentic_multitool_mission`** (25–60+ tool-call multi-file repositories with a post-prompt `<execution_anchor>`), **`cognitive_stance`** (zero theatrical stage directions), **`persona_character`** (`SPEAR-Persona` total sentence-unit accounting & player-agency locks), and surgical technical tasks.
 
 See [docs/architecture.md](docs/architecture.md), [docs/quickstart-personas.md](docs/quickstart-personas.md), and [docs/prior-art.md](docs/prior-art.md).
@@ -31,12 +31,12 @@ Evaluated across **12 comprehensive implementation & multi-tool software enginee
 - **Track A — 8 Single-Shot Monumental Web Apps, Playable Reddit-Persona HTML5 Games & Standalone Vector SVGs** (`360–1,256` lines of runnable self-contained HTML5/Canvas/WebAudio/SVG per artifact).
 - **Track B — 4 Deep Multi-Tool Agentic Workspace Missions** (`26–60` real `Bash`/`Read`/`Write`/`Edit`/`Glob`/`Grep` tool calls per run across 10–15 file repositories).
 
-### Aggregate 4-Way Scoreboard (`12 / 12 = 100.0%` Primed Wins: `6` `cue-primer ON` + `6` `Persona + cue-primer`)
+### Aggregate 4-Way Scoreboard (`12 / 12 = 100.0%` Primed Wins: `6` `prompt-primer ON` + `6` `Persona + prompt-primer`)
 
 | Condition | Blind 4-Way Wins | Judge Composite (`/5`) | Rigor | Actionability | Scope Fidelity | Automated Runtime GT (`48`) | Mean Artifact Lines | Mean Multi-Tool Calls | Novel Activators | 384-D Neural Prox (`COLD` Misses) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`cue-primer ON`** | **`6` (`50.0%`)** | **`4.53` (#1)** | **`4.33`** | **`4.67`** | **`4.58`** | **`48/48` (`100.0%`)** | **`744.2`** | **`38.5`** (up to `60`) | **`639.7`** | **`74.6%`** (**`21.5%` lowest COLD**) |
-| **`Persona + cue-primer`** | **`6` (`50.0%`)** | **`4.30` (#2)** | `4.25` | `4.08` | **`4.58`** | `47/48` (`97.9%`) | `660.1` | `32.2` (up to `38`) | `564.8` | `73.1%` (`24.3%`) |
+| **`prompt-primer ON`** | **`6` (`50.0%`)** | **`4.53` (#1)** | **`4.33`** | **`4.67`** | **`4.58`** | **`48/48` (`100.0%`)** | **`744.2`** | **`38.5`** (up to `60`) | **`639.7`** | **`74.6%`** (**`21.5%` lowest COLD**) |
+| **`Persona + prompt-primer`** | **`6` (`50.0%`)** | **`4.30` (#2)** | `4.25` | `4.08` | **`4.58`** | `47/48` (`97.9%`) | `660.1` | `32.2` (up to `38`) | `564.8` | `73.1%` (`24.3%`) |
 | **`Baseline OFF`** | `0` (`0.0%`) | `4.03` | `3.67` | `4.00` | `4.42` | `48/48` (`100.0%`) | `622.6` | `33.5` | `519.7` | `74.3%` (`24.3%`) |
 | **`Persona Meta` (`OFF + Role`)** | `0` (`0.0%`) | `3.83` | `3.67` | `3.75` | `4.08` | `45/48` (`93.8%`) | `584.8` | `20.5` | `504.3` | `73.9%` (`23.6%`) |
 
@@ -44,40 +44,40 @@ Evaluated across **12 comprehensive implementation & multi-tool software enginee
 
 | Case ID | Mode & Target Model | Deliverable Built | Scale (`ON` / `P+P`) | Blind Sonnet Winner |
 | :--- | :---: | :--- | :---: | :---: |
-| `APP01_webaudio_chiptune_daw` | Single-Shot (`haiku`) | 16-step polyphonic WebAudio synth DAW + FFT canvas + 44-byte RIFF `.wav` export | `878` / `901` lines | **`Persona + cue-primer`** |
-| `SVG01_clockwork_transit_metropolis` | Single-Shot (`haiku`) | `1600x1000` vector `<svg>` Clockwork Canal & 4-line Metro architectural blueprint | `364` / `361` lines | **`Persona + cue-primer`** |
-| `GAME01_echo7_firewatch_radar_console` | Single-Shot (`haiku`) | Reddit `Echo-7` VHF Firewatch contour-map + WebAudio static survival HTML5 game | **`1,256`** / `1,024` lines | **`cue-primer ON`** |
-| `GAME02_silas_caravan_barter_rpg` | Single-Shot (`haiku`) | Reddit `Silas` Dwarf Merchant inline-SVG metallurgy + affective JSON barter RPG | **`1,083`** / `748` lines | **`cue-primer ON`** |
-| `APP02_netfilter_tls_packet_workbench` | Single-Shot (`sonnet`) | Linux Netfilter (`DOCKER-USER`) + Cloudflare SSL/SNI animated packet simulator | `658` / `846` lines | **`cue-primer ON`** |
-| `SVG02_alchemical_astrolabe_codex` | Single-Shot (`sonnet`) | Reddit `Sylvi` rotatable multi-ring `<svg>` astrolabe & reflux meniscus studio | `700` / `748` lines | **`Persona + cue-primer`** |
-| `APP03_reaction_diffusion_generative_atelier` | Single-Shot (`haiku`) | 60fps `Float32Array` Gray-Scott PDE morphogenesis canvas + `.png` art exporter | **`984`** / `667` lines | **`cue-primer ON`** |
-| `GAME03_ashworth_noir_interrogation` | Single-Shot (`sonnet`) | Reddit `Arthur Pendelton` 1947 SVG manor + 11:15 contradiction noir deduction game | `654` / `551` lines | **`Persona + cue-primer`** |
-| `TOOL01_sqlite_jobqueue_observability_platform` | Multi-Tool (`haiku`) | Multi-file SQLite-WAL DAG job queue, DLQ worker, SVG exporter, SPA & live HTTP E2E | **`46`** / **`38`** tool calls | **`cue-primer ON`** |
-| `TOOL02_broken_incident_platform_forensic_repair` | Multi-Tool (`sonnet`) | Forensic audit & repair of 7 bugs across 10-file SQLite/Auth/SVG/CLI incident repo | `22` / **`34`** tool calls | **`Persona + cue-primer`** |
-| `TOOL03_skyrim_tavern_rpg_engine_and_fuzzer` | Multi-Tool (`haiku`) | Multi-file Tavern RPG NPC engine, SQLite save server, `<svg>` map & 150-run fuzzer | **`60`** / `28` tool calls | **`cue-primer ON`** |
-| `TOOL04_docs_compiler_bm25_and_svg_diagrams` | Multi-Tool (`sonnet`) | Multi-file Markdown static-site compiler, BM25 search, DSL-to-SVG diagrams & HTTP test | `26` / **`29`** tool calls | **`Persona + cue-primer`** |
+| `APP01_webaudio_chiptune_daw` | Single-Shot (`haiku`) | 16-step polyphonic WebAudio synth DAW + FFT canvas + 44-byte RIFF `.wav` export | `878` / `901` lines | **`Persona + prompt-primer`** |
+| `SVG01_clockwork_transit_metropolis` | Single-Shot (`haiku`) | `1600x1000` vector `<svg>` Clockwork Canal & 4-line Metro architectural blueprint | `364` / `361` lines | **`Persona + prompt-primer`** |
+| `GAME01_echo7_firewatch_radar_console` | Single-Shot (`haiku`) | Reddit `Echo-7` VHF Firewatch contour-map + WebAudio static survival HTML5 game | **`1,256`** / `1,024` lines | **`prompt-primer ON`** |
+| `GAME02_silas_caravan_barter_rpg` | Single-Shot (`haiku`) | Reddit `Silas` Dwarf Merchant inline-SVG metallurgy + affective JSON barter RPG | **`1,083`** / `748` lines | **`prompt-primer ON`** |
+| `APP02_netfilter_tls_packet_workbench` | Single-Shot (`sonnet`) | Linux Netfilter (`DOCKER-USER`) + Cloudflare SSL/SNI animated packet simulator | `658` / `846` lines | **`prompt-primer ON`** |
+| `SVG02_alchemical_astrolabe_codex` | Single-Shot (`sonnet`) | Reddit `Sylvi` rotatable multi-ring `<svg>` astrolabe & reflux meniscus studio | `700` / `748` lines | **`Persona + prompt-primer`** |
+| `APP03_reaction_diffusion_generative_atelier` | Single-Shot (`haiku`) | 60fps `Float32Array` Gray-Scott PDE morphogenesis canvas + `.png` art exporter | **`984`** / `667` lines | **`prompt-primer ON`** |
+| `GAME03_ashworth_noir_interrogation` | Single-Shot (`sonnet`) | Reddit `Arthur Pendelton` 1947 SVG manor + 11:15 contradiction noir deduction game | `654` / `551` lines | **`Persona + prompt-primer`** |
+| `TOOL01_sqlite_jobqueue_observability_platform` | Multi-Tool (`haiku`) | Multi-file SQLite-WAL DAG job queue, DLQ worker, SVG exporter, SPA & live HTTP E2E | **`46`** / **`38`** tool calls | **`prompt-primer ON`** |
+| `TOOL02_broken_incident_platform_forensic_repair` | Multi-Tool (`sonnet`) | Forensic audit & repair of 7 bugs across 10-file SQLite/Auth/SVG/CLI incident repo | `22` / **`34`** tool calls | **`Persona + prompt-primer`** |
+| `TOOL03_skyrim_tavern_rpg_engine_and_fuzzer` | Multi-Tool (`haiku`) | Multi-file Tavern RPG NPC engine, SQLite save server, `<svg>` map & 150-run fuzzer | **`60`** / `28` tool calls | **`prompt-primer ON`** |
+| `TOOL04_docs_compiler_bm25_and_svg_diagrams` | Multi-Tool (`sonnet`) | Multi-file Markdown static-site compiler, BM25 search, DSL-to-SVG diagrams & HTTP test | `26` / **`29`** tool calls | **`Persona + prompt-primer`** |
 
 ---
 
-## Installation & Usage
+## Installation & Quickstart
 
 ```bash
-git clone https://github.com/frictionless-ai/cue-primer.git
-cd cue-primer
+git clone https://github.com/frictionless-ai/prompt-primer.git
+cd prompt-primer
 pip install -e .
 python3 -c "import wn; wn.download('oewn:2024')"
 
-# Install skill into ~/.agents/skills/cue-primer (or --host claude|gemini|antigravity|codex|cursor|all)
+# Install /prompt-primer skill into ~/.agents/skills/prompt-primer (or --host claude|gemini|antigravity|codex|cursor|all)
 python3 scripts/install.py --host all
 ```
 
 ```bash
 # Compile a knowledge-graph link-hopped SPEAR v0.9 primer via CLI:
-python3 -m cue_primer.cli prime --backend claude-cli --model sonnet "Build a single-file HTML5 WebAudio synth DAW..."
+prompt-primer prime --backend claude-cli --model sonnet "Build a single-file HTML5 WebAudio synth DAW..."
 
 # Multi-turn drift-resistant session + mid-turn checkpoint:
-python3 -m cue_primer.cli prime --session app-build "Scaffold a multi-file SQLite WAL job queue..."
-python3 -m cue_primer.cli checkpoint --session app-build --verified "storage.py WAL lease passes"
+prompt-primer prime --session app-build "Scaffold a multi-file SQLite WAL job queue..."
+prompt-primer checkpoint --session app-build --verified "storage.py WAL lease passes"
 ```
 
 ## License

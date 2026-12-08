@@ -7,8 +7,8 @@ Simulates realistic 4-turn engineering conversations where:
 
 Compares how well all 4 conditions retain Turn-1 invariants, honor verified/invalidated state, and satisfy
 objective ground-truth checks + blind 4-way Sonnet evaluation on the decisive Turn-4 deliverable:
-  1. cue_primer_on       (Stateful `/cue-primer --session` SPEAR v0.4)
-  2. persona_plus_primer (Turn-1 Expert Persona + Stateful `/cue-primer --session` SPEAR v0.4)
+  1. cue_primer_on       (Stateful `/prompt-primer --session` SPEAR)
+  2. persona_plus_primer (Turn-1 Expert Persona + Stateful `/prompt-primer --session` SPEAR)
   3. expert_persona      (Turn-1 Expert Persona system/prefix only — standard persona usage)
   4. baseline_off        (Raw multi-turn conversation history verbatim)
 """
@@ -28,8 +28,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from cue_primer.config import Config, load_config  # noqa: E402
-from cue_primer.engine import prime_prompt  # noqa: E402
+from prompt_primer.config import Config, load_config  # noqa: E402
+from prompt_primer.engine import prime_prompt  # noqa: E402
 from evals.activation import brief_uptake, novel_term_count  # noqa: E402
 from evals.harness import EXPERT_PERSONA_PREFIX, call_target_llm  # noqa: E402
 from evals.judge import judge_case_blind  # noqa: E402

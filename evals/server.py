@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local HTTP server for viewer.html + live 4-way /cue-primer playground API on 127.0.0.1:8765."""
+"""Local HTTP server for viewer.html + live 4-way /prompt-primer playground API on 127.0.0.1:8765."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ ROOT = EVALS_DIR.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from cue_primer.config import Config, load_config  # noqa: E402
-from cue_primer.engine import prime_prompt  # noqa: E402
+from prompt_primer.config import Config, load_config  # noqa: E402
+from prompt_primer.engine import prime_prompt  # noqa: E402
 from evals.activation import brief_uptake, novel_term_count  # noqa: E402
 from evals.harness import run_single_condition  # noqa: E402
 from evals.judge import judge_case_blind  # noqa: E402
@@ -173,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
 
     handler = functools.partial(ViewerHandler, directory=str(EVALS_DIR))
     httpd = ThreadingHTTPServer((args.bind, args.port), handler)
-    print(f"Serving 4-way cue-primer viewer + live API on http://{args.bind}:{args.port}/viewer.html", flush=True)
+    print(f"Serving 4-way prompt-primer viewer + live API on http://{args.bind}:{args.port}/viewer.html", flush=True)
     httpd.serve_forever()
     return 0
 

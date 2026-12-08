@@ -2,7 +2,7 @@
 
 ## 1. Origin Thesis
 
-`cue-primer` operationalizes the argument in `u/th3w1zard1`'s Reddit post:
+`prompt-primer` operationalizes the argument in `u/th3w1zard1`'s Reddit post:
 **"Stop telling LLMs who to pretend to be. Tell them what you actually expect."**
 ([r/PromptEngineering](https://www.reddit.com/r/PromptEngineering/comments/1yc97i3/stop_telling_llms_who_to_pretend_to_be_tell_them/) | [r/LocalLLM](https://www.reddit.com/r/LocalLLM/comments/1yd5kn3/stop_telling_llms_who_to_pretend_to_be_tell_them/))
 
@@ -18,11 +18,11 @@ Key points from that thesis:
 - **Relative Attention Invariance** (Petrov et al., ICLR 2024): Prepending prefix tokens can preserve relative attention relationships among existing content tokens in early layers while altering prefix attention allocation—explaining why generic persona prefixes do not create new reasoning primitives.
 - **Step-Back Prompting** (Zheng et al., 2023) & **Rephrase and Respond** (Deng et al., 2023): Abstracting underlying principles or clarifying underspecified queries improves accuracy, though doing so inline adds heavy token overhead per turn.
 
-## 3. Existing Open-Source Tooling & Where `cue-primer` Differs
+## 3. Existing Open-Source Tooling & Where `prompt-primer` Differs
 
-| Tool / Pattern | Mechanism | Typical Overhead | Persona / Rewrite? | Gap Addressed by `cue-primer` |
+| Tool / Pattern | Mechanism | Typical Overhead | Persona / Rewrite? | Gap Addressed by `prompt-primer` |
 | :--- | :--- | :--- | :--- | :--- |
 | **`severity1/claude-code-prompt-improver`** / **`GaZmagik/claude-prompt-improver`** | `UserPromptSubmit` hook injecting structured templates + git/LSP metadata | 150–400+ tokens | Often injects Staff Architect persona or multi-paragraph instructions | Verbose; shifts tone and bloats short tasks |
 | **`linshenkx/prompt-optimizer`** / **Cursor `beforeSubmitPrompt` enhancers** | Rewrites user draft into a full multi-section specification | 200–500 tokens | Full prompt rewrite (can alter user intent/scope) | Too heavy for casual turns; alters requested scope/brevity |
 | **`frictionless-ai/mission-runtime`** | Compiles casual prompt into execution spec & delegates to subagents | Multi-turn subagent orchestration | Replaces direct reply loop with specialist delegation | Built for heavy multi-step missions, not lightweight per-turn priming |
-| **`cue-primer` (this project)** | Explicit opt-in `/cue-primer` skill + 100% dynamic `MOD-OFP` 4-axis operational compiler + optional `[primer: ...]` / `--how` custom primer-authoring argument | **0 tokens** until explicitly invoked; **~320–480 tokens** of dense multi-axis specialist methodology & MLP primitives when invoked | **Zero persona, zero raw-prompt rewrite** — prepends `<operational_primer>` preserving verbatim user prompt & exclusions | Fires orthogonal low-level MLP circuits, specialist diagnostic sequence, contrastive boundary checks, and user sub-question contract on demand—with full user control over how the primer is written |
+| **`prompt-primer` (this project)** | Explicit opt-in `/prompt-primer` skill + dynamic knowledge-graph `SPEAR` v0.9 compiler + optional `[primer: ...]` / `--how` custom primer-authoring argument | **0 tokens** until explicitly invoked; **~320–480 tokens** of dense multi-axis specialist methodology, cross-clause invariants & MLP primitives when invoked | **Zero persona, zero raw-prompt rewrite** — prepends `<operational_primer>` preserving verbatim user prompt & exclusions | Fires orthogonal low-level MLP circuits, 2-hop Wikipedia/WordNet PageRank domain concepts, contrastive boundary checks, and user sub-question contract on demand |

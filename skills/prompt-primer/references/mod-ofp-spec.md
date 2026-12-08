@@ -1,6 +1,6 @@
-# Dynamic Primer Specification (`SPEAR` v0.4, Multi-Turn Session State & Custom Mode)
+# Dynamic Primer Specification (`SPEAR` v0.9, Multi-Turn Session State & Custom Mode)
 
-This reference defines dynamic primer synthesis for `/cue-primer` across both configured compiler backends and zero-daemon agent-native (`backend: "agent"`) execution.
+This reference defines dynamic primer synthesis for `/prompt-primer` across both configured compiler backends and zero-daemon agent-native (`backend: "agent"`) execution.
 
 ---
 

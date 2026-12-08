@@ -10,7 +10,9 @@ from pathlib import Path
 
 def get_default_cache_path() -> Path:
     return Path(
-        os.environ.get("CUE_PRIMER_CACHE", "~/.cache/cue-primer/cache.json")
+        os.environ.get("PROMPT_PRIMER_CACHE")
+        or os.environ.get("CUE_PRIMER_CACHE")
+        or "~/.cache/prompt-primer/cache.json"
     ).expanduser()
 
 

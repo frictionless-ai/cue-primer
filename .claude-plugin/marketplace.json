@@ -1,23 +1,26 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "cue-primer",
-  "description": "Dynamic opt-in skill (/cue-primer) for zero-persona operational methodology & MLP feature priming",
+  "name": "prompt-primer",
+  "description": "Dynamic prompt-engineering & context-priming skill (/prompt-primer) for knowledge-graph operational methodology, invariants & MLP feature priming",
   "owner": {
     "name": "frictionless-ai"
   },
   "plugins": [
     {
-      "name": "cue-primer",
-      "description": "Dynamic opt-in skill (/cue-primer) that compiles prompt-specific operational methodology & downstream MLP feature-activation primers, with an optional argument to customize how the primer is written.",
+      "name": "prompt-primer",
+      "description": "Dynamic opt-in skill (/prompt-primer) that compiles knowledge-graph link-hopped operational methodology, cross-clause invariants & downstream MLP feature-activation primers ahead of execution.",
       "author": {
         "name": "frictionless-ai"
       },
       "source": "./",
       "category": "development",
       "tags": [
+        "prompt-primer",
         "prompt-engineering",
+        "context-engineering",
+        "prompt-compiler",
         "skills",
-        "mlp-activators",
+        "knowledge-graph",
         "operational-primer",
         "ollama",
         "local-llm"

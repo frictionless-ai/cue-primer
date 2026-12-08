@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from cue_primer.config import Config, load_config  # noqa: E402
+from prompt_primer.config import Config, load_config  # noqa: E402
 from evals.exhaustive35_dataset import EXHAUSTIVE_35_DATASET  # noqa: E402
 from evals.harness import run_single_condition  # noqa: E402
 from evals.judge import judge_case_blind  # noqa: E402
@@ -114,7 +114,7 @@ def _render_report(results: list[dict], summary: dict) -> str:
         "",
         "## Head-to-Head Summary",
         "",
-        "| Metric | `cue-primer ON` | `Expert Persona` | `Baseline OFF` |",
+        "| Metric | `prompt-primer ON` | `Expert Persona` | `Baseline OFF` |",
         "| :--- | :---: | :---: | :---: |",
         f"| **Canonical Invariant Hit Rate (30 High-Stakes Tasks)** | **{cs['cue_primer_on']['invariant_hit_rate_pct']}%** ({cs['cue_primer_on']['invariant_hits']}/{cs['cue_primer_on']['invariant_total']}) | {cs['expert_persona']['invariant_hit_rate_pct']}% ({cs['expert_persona']['invariant_hits']}/{cs['expert_persona']['invariant_total']}) | {cs['baseline_off']['invariant_hit_rate_pct']}% ({cs['baseline_off']['invariant_hits']}/{cs['baseline_off']['invariant_total']}) |",
         f"| **Blind Sonnet Judge: Wins (30 Tasks / All 35)** | **{cs['cue_primer_on']['judge_scored']['wins']} / {cs['cue_primer_on']['judge_all']['wins']}** | {cs['expert_persona']['judge_scored']['wins']} / {cs['expert_persona']['judge_all']['wins']} | {cs['baseline_off']['judge_scored']['wins']} / {cs['baseline_off']['judge_all']['wins']} |",
@@ -125,7 +125,7 @@ def _render_report(results: list[dict], summary: dict) -> str:
         "",
         "## Per-Domain Invariant Hit Rate",
         "",
-        "| Domain | `cue-primer ON` | `Expert Persona` | `Baseline OFF` |",
+        "| Domain | `prompt-primer ON` | `Expert Persona` | `Baseline OFF` |",
         "| :--- | :---: | :---: | :---: |",
     ]
     for b in sorted(cs["cue_primer_on"]["per_bucket_hit_rate_pct"].keys()):

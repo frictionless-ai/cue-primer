@@ -3,7 +3,38 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>cue-primer — 4-Way Prompt &amp; MLP Subspace Comparison Studio</title>
+<title>prompt-primer — Prompt Engineering, Context Priming &amp; 4-Way LLM Comparison Studio</title>
+<meta name="description" content="prompt-primer (/prompt-primer) is an open-source prompt engineering and context priming CLI &amp; agent skill that dynamically compiles knowledge-graph domain specifications, adversarial cross-clause invariants, and downstream MLP feature activators before LLM execution." />
+<meta name="keywords" content="prompt-primer, prompt engineering, context engineering, prompt compiler, in-context priming, system prompt, Claude Code skill, Cursor plugin, LLM evaluation, knowledge graph" />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://frictionless-ai.github.io/prompt-primer/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="prompt-primer" />
+<meta property="og:title" content="prompt-primer — Dynamic Prompt Engineering &amp; 4-Way LLM Comparison Studio" />
+<meta property="og:description" content="Compare prompt-primer ON, Persona + prompt-primer, Persona Meta, and Baseline OFF across 1,200+ line Web Apps, Playable HTML5 Games, Vector SVGs, and 30–60+ Tool-Call Agentic Repositories." />
+<meta property="og:url" content="https://frictionless-ai.github.io/prompt-primer/" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="prompt-primer — Dynamic Prompt Engineering &amp; Context Priming Studio" />
+<meta name="twitter:description" content="Knowledge-graph link-hopped domain specs, cross-clause invariants &amp; MLP feature priming for Claude Code, Cursor, Codex, Gemini &amp; Ollama." />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "prompt-primer",
+  "alternateName": "/prompt-primer",
+  "description": "Dynamic prompt-engineering and context-priming CLI & agent skill that compiles knowledge-graph link-hopped domain specifications, cross-clause invariants, and downstream MLP feature activators ahead of LLM execution.",
+  "codeRepository": "https://github.com/frictionless-ai/prompt-primer",
+  "url": "https://frictionless-ai.github.io/prompt-primer/",
+  "programmingLanguage": "Python",
+  "license": "https://opensource.org/licenses/MIT",
+  "author": {
+    "@type": "Organization",
+    "name": "frictionless-ai",
+    "url": "https://github.com/frictionless-ai"
+  },
+  "keywords": "prompt-primer, prompt engineering, context engineering, prompt compiler, system prompt, Claude Code, Cursor plugin, LLM benchmark"
+}
+</script>
 <style>
   :root, html[data-theme="dark"] {
     --bg: #0d1117;
@@ -465,8 +496,8 @@
   <header class="topbar">
     <div class="brand-group">
       <button id="sidebarToggleBtn" aria-expanded="true" aria-controls="caseSidebar" title="Show or hide the prompt library sidebar">☰ Prompts</button>
-      <span class="brand-title">cue-primer</span>
-      <span class="brand-sub" id="hostModeBadge">4-Way Comparison Studio</span>
+      <span class="brand-title">prompt-primer</span>
+      <span class="brand-sub" id="hostModeBadge">4-Way Prompt &amp; Context Priming Studio</span>
     </div>
 
     <div class="toolbar" role="toolbar" aria-label="Dataset and view controls">
@@ -476,8 +507,8 @@
       </select>
 
       <div class="tool-group" role="group" aria-label="Toggle visible comparison columns" id="colToggleGroup">
-        <button class="cond-toggle" data-cond="cue_primer_on" aria-pressed="true" title="Show/hide cue-primer ON column">ON</button>
-        <button class="cond-toggle" data-cond="persona_plus_primer" aria-pressed="true" id="ppColToggle" title="Show/hide Persona + cue-primer column">Persona+ON</button>
+        <button class="cond-toggle" data-cond="cue_primer_on" aria-pressed="true" title="Show/hide prompt-primer ON column">ON</button>
+        <button class="cond-toggle" data-cond="persona_plus_primer" aria-pressed="true" id="ppColToggle" title="Show/hide Persona + prompt-primer column">Persona+ON</button>
         <button class="cond-toggle" data-cond="expert_persona" aria-pressed="true" title="Show/hide Persona Meta column">Persona</button>
         <button class="cond-toggle" data-cond="baseline_off" aria-pressed="true" title="Show/hide Baseline OFF column">OFF</button>
       </div>
@@ -620,7 +651,7 @@ const ALL_CONDS = [
   {
     key: "cue_primer_on",
     short: "ON",
-    label: "cue-primer ON",
+    label: "prompt-primer ON",
     subTech: "SPEAR-Fork operational primer standalone",
     subPersona: "SPEAR-Persona semantic decomposition standalone",
     dot: "on", cls: "col-on", colorVar: "var(--c-on)"
@@ -628,7 +659,7 @@ const ALL_CONDS = [
   {
     key: "persona_plus_primer",
     short: "Persona+ON",
-    label: "Persona + cue-primer",
+    label: "Persona + prompt-primer",
     subTech: "20-yr role prefix + SPEAR-Fork primer",
     subPersona: "Reddit Persona Prompt + SPEAR-Persona primer",
     dot: "pp", cls: "col-pp", colorVar: "var(--c-pp)"
@@ -818,7 +849,7 @@ function formatPromptSent(condKey, promptSent, row) {
       return escapeHtml(before) + `<span class="prefix-on">${escapeHtml(primer)}</span>` +
              escapeHtml(rest) + (recap ? `<span class="prefix-on" style="margin-top:8px">${escapeHtml(recap)}</span>` : "");
     }
-    const legMatch = s.match(/^(\[cue-primer\][^\n]+)\n\n([\s\S]*)$/);
+    const legMatch = s.match(/^(\[(?:prompt|cue)-primer\][^\n]+)\n\n([\s\S]*)$/);
     if (legMatch) {
       return `<span class="prefix-on">${escapeHtml(legMatch[1])}</span>${escapeHtml(legMatch[2])}`;
     }
@@ -1946,7 +1977,7 @@ document.getElementById("copyCliBtn").addEventListener("click", async () => {
   const sess = document.getElementById("liveSession").value.trim();
   const backend = document.getElementById("liveBackend").value;
   const esc = (s) => "'" + s.replace(/'/g, "'\\''") + "'";
-  const parts = ["cue-primer prime", `--backend ${backend}`, "--with-persona"];
+  const parts = ["prompt-primer prime", `--backend ${backend}`, "--with-persona"];
   if (how) parts.push(`--how ${esc(how)}`);
   if (sess) parts.push(`--session ${esc(sess)}`);
   parts.push(esc(p));

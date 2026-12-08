@@ -1,4 +1,4 @@
-"""Core cue-primer v0.4 orchestration pipeline (SPEAR + Custom Primer + Multi-Turn Session State)."""
+"""Core prompt-primer v0.9 orchestration pipeline (SPEAR + Knowledge-Graph Link-Hopping + Custom Primer + Session State)."""
 
 from __future__ import annotations
 
@@ -140,7 +140,9 @@ def format_recap(spec: OperationalSpec) -> str:
 def _append_debug_log(prompt: str, result: PrimeResult) -> None:
     try:
         log_path = Path(
-            os.environ.get("CUE_PRIMER_DEBUG_LOG", "~/.cache/cue-primer/debug.jsonl")
+            os.environ.get("PROMPT_PRIMER_DEBUG_LOG")
+            or os.environ.get("CUE_PRIMER_DEBUG_LOG")
+            or "~/.cache/prompt-primer/debug.jsonl"
         ).expanduser()
         log_path.parent.mkdir(parents=True, exist_ok=True)
         entry = {
@@ -325,7 +327,7 @@ def prime_skill_invocation(
     cache: CueCache | None = None,
     sessions_dir: Path | None = None,
 ) -> tuple[SkillInvocation, PrimeResult]:
-    """Parse `/cue-primer` skill arguments and compile the dynamic (and optionally session-stateful) primer."""
+    """Parse `/prompt-primer` skill arguments and compile the dynamic (and optionally session-stateful) primer."""
     inv = parse_skill_args(raw_args)
     if inv.reset_session and inv.session_id:
         clear_session(inv.session_id, base_dir=sessions_dir)

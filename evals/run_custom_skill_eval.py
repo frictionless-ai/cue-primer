@@ -1,4 +1,4 @@
-"""Evaluate 6 real-world prompts using /cue-primer's optional custom primer-writing instructions argument."""
+"""Evaluate 6 real-world prompts using /prompt-primer's optional custom primer-writing instructions argument."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from cue_primer.config import load_config  # noqa: E402
+from prompt_primer.config import load_config  # noqa: E402
 from evals.run_archive35 import _build_summary, _eval_one  # noqa: E402
 
 CUSTOM_CASES = [
@@ -69,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
         items.append(entry)
 
     results_map: dict[str, dict] = {}
-    print(f"Running {len(items)} custom-instructed `/cue-primer` 3-way comparisons...", flush=True)
+    print(f"Running {len(items)} custom-instructed `/prompt-primer` 3-way comparisons...", flush=True)
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         futs = {pool.submit(_eval_one, item, args.target_model, args.judge_model, cfg): item for item in items}
         for idx, fut in enumerate(as_completed(futs), 1):
