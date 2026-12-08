@@ -37,70 +37,69 @@
 </script>
 <style>
   :root, html[data-theme="dark"] {
-    --bg: #0d1117;
-    --panel: #161b22;
-    --panel-2: #1c222b;
-    --panel-hover: #232b36;
-    --border: #303843;
-    --border-strong: #606d7f; /* Verified 3.10:1 on #161b22 & 3.45:1 on #0d1117 (WCAG 1.4.11) */
-    --text: #f0f6fc;          /* Verified 17.39:1 on #0d1117 */
-    --muted: #9da7b3;         /* Verified 7.09:1 on #161b22 (WCAG AA) */
-    --accent: #58a6ff;        /* Verified 6.7:1 on #161b22 */
-    --focus-ring: #58a6ff;
-    --code-bg: #090d12;
+    --bg: #0b0f17;
+    --panel: #121824;
+    --panel-2: #1a2233;
+    --panel-hover: #243047;
+    --border: #263145;
+    --border-strong: #475569;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #60a5fa;
+    --focus-ring: #60a5fa;
+    --code-bg: #080c13;
 
-    --c-on: #3fb950;
-    --c-on-text: #7ee787;
-    --c-on-bg: #112417;
+    --c-on: #22c55e;
+    --c-on-text: #86efac;
+    --c-on-bg: #0f291e;
 
-    --c-pp: #22d3ee;
-    --c-pp-text: #67e8f9;
-    --c-pp-bg: #0f242a;
+    --c-pp: #38bdf8;
+    --c-pp-text: #7dd3fc;
+    --c-pp-bg: #0d2538;
 
-    --c-pe: #a855f7;
-    --c-pe-text: #d8b4fe;
-    --c-pe-bg: #221835;
+    --c-pe: #c084fc;
+    --c-pe-text: #e9d5ff;
+    --c-pe-bg: #241638;
 
-    --c-off: #eab308;
-    --c-off-text: #fcd34d;
-    --c-off-bg: #281f0f;
+    --c-off: #f59e0b;
+    --c-off-text: #fde68a;
+    --c-off-bg: #2d1f0b;
 
-    --c-danger-text: #ffa198;
-    --c-danger-bg: #2d1416;
+    --c-danger-text: #fca5a5;
+    --c-danger-bg: #351419;
 
-    --base-font: 14px;
-    --sidebar-w: 300px;
-    --mlp-h: 300px;
+    --base-font: 16px;
+    --sidebar-w: 330px;
   }
 
   html[data-theme="light"] {
-    --bg: #ffffff;
-    --panel: #f8fafc;
+    --bg: #f8fafc;
+    --panel: #ffffff;
     --panel-2: #f1f5f9;
     --panel-hover: #e2e8f0;
     --border: #cbd5e1;
-    --border-strong: #64748b; /* Verified 4.76:1 on #ffffff */
-    --text: #0f172a;          /* Verified 17.75:1 on #ffffff */
-    --muted: #475569;         /* Verified 7.21:1 on #f8fafc */
-    --accent: #1d4ed8;
-    --focus-ring: #1d4ed8;
+    --border-strong: #64748b;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #2563eb;
+    --focus-ring: #2563eb;
     --code-bg: #f1f5f9;
 
-    --c-on: #15803d;
+    --c-on: #16a34a;
     --c-on-text: #14532d;
     --c-on-bg: #dcfce7;
 
-    --c-pp: #0e7490;
-    --c-pp-text: #164e63;
-    --c-pp-bg: #cffafe;
+    --c-pp: #0284c7;
+    --c-pp-text: #0c4a6e;
+    --c-pp-bg: #e0f2fe;
 
-    --c-pe: #7e22ce;
+    --c-pe: #9333ea;
     --c-pe-text: #581c87;
     --c-pe-bg: #f3e8ff;
 
-    --c-off: #a16207;
-    --c-off-text: #713f12;
-    --c-off-bg: #fef9c3;
+    --c-off: #d97706;
+    --c-off-text: #78350f;
+    --c-off-bg: #fef3c7;
 
     --c-danger-text: #991b1b;
     --c-danger-bg: #fee2e2;
@@ -110,22 +109,22 @@
   html, body {
     margin: 0; padding: 0; height: 100%;
     background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-    font-size: var(--base-font); line-height: 1.55;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    font-size: var(--base-font); line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
   }
 
-  /* WCAG 2.2 AA Focus Appearance */
   :focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 
   .skip-link {
-    position: absolute; left: -9999px; top: 6px; z-index: 9999;
-    background: var(--accent); color: #ffffff; padding: 8px 14px;
-    border-radius: 6px; font-weight: 700; text-decoration: none;
+    position: absolute; left: -9999px; top: 8px; z-index: 9999;
+    background: var(--accent); color: #ffffff; padding: 10px 16px;
+    border-radius: 8px; font-weight: 700; text-decoration: none;
   }
-  .skip-link:focus { left: 10px; }
+  .skip-link:focus { left: 12px; }
 
   .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -134,35 +133,38 @@
 
   .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 
-  /* Top Header & Accessible Toolbar */
+  /* Clean Single-Row Header */
   header.topbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 10px 18px; min-height: 62px;
+    background: var(--panel); border-bottom: 1px solid var(--border);
     flex-shrink: 0; flex-wrap: wrap;
   }
-  .brand-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .brand-title { font-weight: 800; font-size: 16px; letter-spacing: -0.01em; }
+  .brand-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand-title { font-weight: 800; font-size: 19px; letter-spacing: -0.02em; }
   .brand-sub {
-    font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 6px;
-    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border-strong);
+    font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
   }
 
-  .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .tool-group {
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px;
+    padding: 3px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
   }
 
-  /* WCAG 2.2 SC 2.5.8 Target Size >= 28px */
+  /* Generous, Human-Sized Controls (>= 40px targets) */
   select, input[type="search"], input[type="text"], textarea, button {
-    min-height: 30px;
+    min-height: 40px;
     background: var(--panel-2); color: var(--text);
     border: 1px solid var(--border-strong);
-    border-radius: 6px; padding: 4px 10px; font-size: 12.5px; font-family: inherit;
+    border-radius: 8px; padding: 8px 14px; font-size: 14px; font-family: inherit;
   }
+  select { cursor: pointer; }
+  #datasetSelect { max-width: 340px; font-weight: 600; }
   button {
-    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-    font-weight: 600; transition: background 0.12s, border-color 0.12s;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    font-weight: 600; transition: background 0.14s, border-color 0.14s, color 0.14s;
   }
   button:hover { background: var(--panel-hover); border-color: var(--accent); }
   button[aria-pressed="true"], button.active {
@@ -171,24 +173,11 @@
   button.btn-primary {
     background: var(--c-on-bg); color: var(--c-on-text); border-color: var(--c-on);
   }
-  .tool-group button { border: 1px solid transparent; min-height: 26px; padding: 3px 8px; }
+  button.btn-primary:hover { filter: brightness(1.1); }
+  .tool-group button { border: 1px solid transparent; min-height: 34px; padding: 6px 12px; border-radius: 7px; }
   .tool-group button[aria-pressed="true"] { border-color: var(--border-strong); }
 
-  /* Condition Column Toggle Pills */
-  .cond-toggle[data-cond="cue_primer_on"][aria-pressed="true"] { background: var(--c-on-bg); color: var(--c-on-text); border-color: var(--c-on); }
-  .cond-toggle[data-cond="persona_plus_primer"][aria-pressed="true"] { background: var(--c-pp-bg); color: var(--c-pp-text); border-color: var(--c-pp); }
-  .cond-toggle[data-cond="expert_persona"][aria-pressed="true"] { background: var(--c-pe-bg); color: var(--c-pe-text); border-color: var(--c-pe); }
-  .cond-toggle[data-cond="baseline_off"][aria-pressed="true"] { background: var(--c-off-bg); color: var(--c-off-text); border-color: var(--c-off); }
-
-  /* Stats Summary Bar */
-  .stats-strip {
-    display: flex; gap: 14px; align-items: center; padding: 6px 14px;
-    background: var(--panel-2); border-bottom: 1px solid var(--border);
-    font-size: 12px; color: var(--muted); flex-shrink: 0; flex-wrap: wrap;
-  }
-  .stat-pill { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
-  .stat-pill span.muted { color: var(--muted); }
-  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
   .dot.on { background: var(--c-on); }
   .dot.pp { background: var(--c-pp); }
   .dot.pe { background: var(--c-pe); }
@@ -196,61 +185,66 @@
 
   /* Live / CLI Drawer */
   .live-drawer {
-    display: none; padding: 12px 14px; background: var(--panel); border-bottom: 1px solid var(--border-strong);
-    gap: 10px; flex-direction: column; flex-shrink: 0;
+    display: none; padding: 16px 20px; background: var(--panel); border-bottom: 1px solid var(--border-strong);
+    gap: 12px; flex-direction: column; flex-shrink: 0;
   }
   .live-drawer.open { display: flex; }
-  .live-grid { display: grid; grid-template-columns: 2fr 1.3fr 260px; gap: 10px; align-items: stretch; }
-  .live-col { display: flex; flex-direction: column; gap: 5px; }
+  .live-grid { display: grid; grid-template-columns: 2fr 1.3fr 300px; gap: 14px; align-items: stretch; }
+  .live-col { display: flex; flex-direction: column; gap: 6px; }
+  .live-col label { font-size: 13.5px; font-weight: 700; color: var(--text); }
 
-  /* Main Resizable Workspace */
+  /* Workspace Shell: Independent Sidebar + Scrollable Main Stage */
   .workspace { display: flex; flex: 1; min-height: 0; overflow: hidden; }
 
   nav.sidebar {
-    width: var(--sidebar-w); min-width: 190px; max-width: 580px; flex-shrink: 0;
-    background: var(--panel); display: flex; flex-direction: column; min-height: 0;
+    width: var(--sidebar-w); min-width: 240px; max-width: 520px; flex-shrink: 0;
+    background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0;
   }
   nav.sidebar.collapsed { display: none; }
 
   .sidebar-head {
-    padding: 10px; border-bottom: 1px solid var(--border);
-    display: flex; flex-direction: column; gap: 8px;
+    padding: 14px; border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 12px;
   }
-  .filter-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .filter-row { display: flex; gap: 4px; flex-wrap: wrap; }
+  .filter-label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; }
   .fbtn {
-    min-height: 28px; font-size: 11.5px; padding: 3px 8px; border-radius: 5px;
-    background: var(--panel-2); border: 1px solid var(--border-strong); color: var(--muted);
+    min-height: 34px; font-size: 13px; padding: 5px 11px; border-radius: 7px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
   }
   .fbtn.active, .fbtn[aria-pressed="true"] {
     color: var(--text); border-color: var(--accent); background: var(--panel-hover);
   }
 
-  .prompt-list { overflow-y: auto; flex: 1; padding: 6px; }
+  .prompt-list { overflow-y: auto; flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
   .p-item {
-    width: 100%; text-align: left; display: block;
-    padding: 8px 10px; border-radius: 6px; cursor: pointer; margin-bottom: 5px;
+    width: 100%; text-align: left; display: flex; flex-direction: column; gap: 6px;
+    padding: 12px 14px; border-radius: 10px; cursor: pointer;
     background: transparent; border: 1px solid transparent; color: var(--text);
+    min-height: auto;
   }
   .p-item:hover { background: var(--panel-2); border-color: var(--border); }
   .p-item[aria-current="true"] {
     background: var(--panel-2); border-color: var(--accent);
-    box-shadow: inset 3px 0 0 var(--accent);
+    box-shadow: inset 4px 0 0 var(--accent);
   }
-  .p-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
-  .p-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 700; }
+  .p-item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; width: 100%; }
+  .p-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; font-weight: 700; word-break: break-word; }
+  .p-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .p-cohort-tag {
-    font-size: 10px; padding: 1px 5px; border-radius: 4px;
+    font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px;
     background: var(--panel-hover); color: var(--muted); border: 1px solid var(--border);
   }
   .p-preview {
-    font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 13.5px; color: var(--muted); line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     font-weight: 400;
   }
 
   .win-badge {
-    font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px; text-transform: uppercase;
-    letter-spacing: 0.02em; white-space: nowrap;
+    font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    white-space: nowrap; flex-shrink: 0;
   }
   .win-cue_primer_on { background: var(--c-on-bg); color: var(--c-on-text); border: 1px solid var(--c-on); }
   .win-persona_plus_primer { background: var(--c-pp-bg); color: var(--c-pp-text); border: 1px solid var(--c-pp); }
@@ -258,95 +252,257 @@
   .win-baseline_off { background: var(--c-off-bg); color: var(--c-off-text); border: 1px solid var(--c-off); }
   .win-tie { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border-strong); }
 
-  /* Accessible Draggable & Keyboard-Operable Splitters ("Spacers") */
+  /* Draggable & Keyboard-Accessible Splitters */
   .splitter {
     position: relative; flex-shrink: 0; background: var(--panel-2);
     display: flex; align-items: center; justify-content: center;
     touch-action: none; user-select: none; z-index: 5;
     transition: background 0.12s;
   }
-  .splitter:hover, .splitter:focus-visible, .splitter.dragging {
-    background: var(--panel-hover);
-  }
+  .splitter:hover, .splitter:focus-visible, .splitter.dragging { background: var(--panel-hover); }
   .splitter-v {
-    width: 10px; cursor: col-resize;
+    width: 12px; cursor: col-resize;
     border-left: 1px solid var(--border); border-right: 1px solid var(--border);
   }
-  .splitter-h {
-    height: 10px; cursor: row-resize;
-    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
-  }
-  .splitter-grip {
-    background: var(--border-strong); border-radius: 999px; pointer-events: none;
-  }
-  .splitter-v .splitter-grip { width: 4px; height: 32px; }
-  .splitter-h .splitter-grip { width: 38px; height: 4px; }
+  .splitter-grip { background: var(--border-strong); border-radius: 999px; pointer-events: none; }
+  .splitter-v .splitter-grip { width: 4px; height: 42px; }
   .splitter:hover .splitter-grip, .splitter:focus-visible .splitter-grip, .splitter.dragging .splitter-grip {
     background: var(--accent);
   }
 
-  /* Main Stage */
-  main.stage { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
-
-  /* Accessible Native Expanders (<details>) */
-  details.section-expander {
-    background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  /* Spacious Naturally Scrolling Main Stage */
+  main.stage {
+    flex: 1; min-width: 0; min-height: 0;
+    overflow-y: auto; overflow-x: hidden;
+    padding: 20px 26px 56px;
+    display: flex; flex-direction: column; gap: 18px;
   }
-  details.section-expander > summary {
-    list-style: none; cursor: pointer; padding: 8px 14px;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    min-height: 36px; user-select: none; font-weight: 700;
-  }
-  details.section-expander > summary::-webkit-details-marker { display: none; }
-  details.section-expander > summary:hover { background: var(--panel-2); }
-  .expander-caret {
-    display: inline-block; transition: transform 0.15s; font-size: 12px; color: var(--muted); margin-right: 6px;
-  }
-  details[open] > summary .expander-caret { transform: rotate(90deg); }
 
-  .banner-body { padding: 4px 14px 10px; display: flex; flex-direction: column; gap: 6px; }
-  .judge-rationale { font-size: 13px; color: var(--text); }
+  /* Case Hero Header Card */
+  .case-hero {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 22px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .case-hero-top {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;
+  }
+  .case-title-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .case-id-line {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .case-title { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+  .case-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .meta-pill {
+    font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    text-decoration: none;
+  }
+  a.meta-pill:hover { border-color: var(--accent); color: var(--accent); }
+  .judge-rationale {
+    font-size: 15px; color: var(--text); line-height: 1.6; max-width: 96ch;
+    background: var(--panel-2); border-left: 4px solid var(--accent);
+    padding: 10px 14px; border-radius: 8px;
+  }
 
-  .cue-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .hero-expanders { display: flex; flex-direction: column; gap: 10px; }
+
+  /* Benchmark Scoreboard KPI Grid */
+  .scoreboard-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
+  }
+  .kpi-card {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 14.5px; }
+  .kpi-val { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .cue-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .chip {
-    font-size: 11px; padding: 2px 7px; border-radius: 4px;
+    font-size: 13px; padding: 4px 10px; border-radius: 6px;
     background: var(--c-on-bg); color: var(--c-on-text); border: 1px solid var(--c-on);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 
-  /* Resizable 3-Pane MLP Activator Studio */
-  .mlp-studio-wrap {
-    height: var(--mlp-h); min-height: 135px; max-height: 680px;
-    display: flex; flex-direction: column; gap: 6px; padding: 8px 12px;
-    background: var(--bg); overflow: hidden;
+  /* Primary Workspace Mode Tabs + Secondary Actions */
+  .workspace-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px 12px; position: sticky; top: 0; z-index: 20;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
   }
-  .mlp-panes { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+  .mode-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .mode-tab {
+    min-height: 42px; padding: 8px 16px; border-radius: 9px; font-size: 14.5px; font-weight: 700;
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+  }
+  .mode-tab:hover { background: var(--panel-2); color: var(--text); border-color: var(--border); }
+  .mode-tab[aria-selected="true"] {
+    background: var(--panel-2); color: var(--text); border-color: var(--accent);
+    box-shadow: inset 0 -3px 0 var(--accent);
+  }
+  .bar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Focus Mode Condition Switcher */
+  .focus-switcher {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 14px;
+  }
+  .focus-pill {
+    min-height: 42px; padding: 8px 16px; border-radius: 9px; font-size: 14.5px; font-weight: 700;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+  }
+  .focus-pill[aria-pressed="true"] { color: var(--text); border-width: 2px; }
+  .focus-pill[data-cond="cue_primer_on"][aria-pressed="true"] { background: var(--c-on-bg); color: var(--c-on-text); border-color: var(--c-on); }
+  .focus-pill[data-cond="persona_plus_primer"][aria-pressed="true"] { background: var(--c-pp-bg); color: var(--c-pp-text); border-color: var(--c-pp); }
+  .focus-pill[data-cond="expert_persona"][aria-pressed="true"] { background: var(--c-pe-bg); color: var(--c-pe-text); border-color: var(--c-pe); }
+  .focus-pill[data-cond="baseline_off"][aria-pressed="true"] { background: var(--c-off-bg); color: var(--c-off-text); border-color: var(--c-off); }
+
+  /* Spacious Columns Stage */
+  .columns-stage {
+    display: flex; align-items: stretch; gap: 0; width: 100%;
+  }
+  .columns-stage.mode-all4 {
+    overflow-x: auto; padding-bottom: 12px;
+  }
+  section.col {
+    display: flex; flex-direction: column; min-width: 340px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden;
+  }
+  .columns-stage.mode-all4 section.col { min-width: 440px; }
+  .columns-stage.mode-focus section.col { width: 100%; min-width: 0; }
+
+  .col-header {
+    padding: 16px 20px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .col.is-winner .col-header { box-shadow: inset 0 4px 0 var(--c-on); }
+  .col.is-winner.col-pp .col-header { box-shadow: inset 0 4px 0 var(--c-pp); }
+  .col.is-winner.col-pe .col-header { box-shadow: inset 0 4px 0 var(--c-pe); }
+  .col.is-winner.col-off .col-header { box-shadow: inset 0 4px 0 var(--c-off); }
+
+  .col-title-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .col-title { font-weight: 800; font-size: 17.5px; display: flex; align-items: center; gap: 9px; }
+  .col-picker {
+    font-size: 15px; font-weight: 700; min-height: 38px; padding: 6px 12px;
+    background: var(--panel); border: 1px solid var(--border-strong); border-radius: 8px;
+  }
+  .col-sub { font-size: 13.5px; color: var(--muted); }
+  .col-metrics { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .metric-chip {
+    font-size: 13px; padding: 4px 10px; border-radius: 7px;
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+  }
+  .metric-chip strong { color: var(--text); }
+
+  .col-body { padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 16px; }
+
+  /* Generous Expanders (<details>) */
+  details.box-expander {
+    border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  }
+  details.box-expander > summary {
+    list-style: none; cursor: pointer; padding: 11px 16px; font-size: 14.5px; font-weight: 700;
+    color: var(--text); display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    min-height: 44px; user-select: none;
+  }
+  details.box-expander > summary::-webkit-details-marker { display: none; }
+  details.box-expander > summary:hover { background: var(--panel-2); border-radius: 10px; }
+  details.box-expander[open] > summary { border-bottom: 1px solid var(--border); border-radius: 10px 10px 0 0; background: var(--panel-2); }
+  .box-expander-body { padding: 14px 16px; }
+
+  .gt-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gt-ok { font-size: 13.5px; font-weight: 600; padding: 5px 11px; border-radius: 7px; background: var(--c-on-bg); color: var(--c-on-text); border: 1px solid var(--c-on); }
+  .gt-miss { font-size: 13.5px; font-weight: 600; padding: 5px 11px; border-radius: 7px; background: var(--c-danger-bg); color: var(--c-danger-text); border: 1px solid var(--c-danger-text); }
+
+  .prompt-box {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: calc(var(--base-font) - 1.5px); line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
+    height: 300px; min-height: 140px; max-height: 820px; overflow-y: auto; resize: vertical;
+    color: var(--text);
+  }
+  .prefix-on {
+    display: block; padding: 10px 12px; margin-bottom: 10px; border-radius: 6px;
+    background: var(--c-on-bg); border-left: 4px solid var(--c-on); color: var(--c-on-text);
+  }
+  .prefix-pp {
+    display: block; padding: 10px 12px; margin-bottom: 10px; border-radius: 6px;
+    background: var(--c-pp-bg); border-left: 4px solid var(--c-pp); color: var(--c-pp-text);
+  }
+  .prefix-pe {
+    display: block; padding: 10px 12px; margin-bottom: 10px; border-radius: 6px;
+    background: var(--c-pe-bg); border-left: 4px solid var(--c-pe); color: var(--c-pe-text);
+  }
+
+  .response-box { font-size: var(--base-font); line-height: 1.65; color: var(--text); word-break: break-word; }
+  .response-box h1, .response-box h2, .response-box h3, .response-box h4 { margin: 16px 0 8px; line-height: 1.3; }
+  .response-box h1 { font-size: calc(var(--base-font) + 5px); }
+  .response-box h2 { font-size: calc(var(--base-font) + 3px); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .response-box h3 { font-size: calc(var(--base-font) + 1.5px); }
+  .response-box p { margin: 0 0 12px; }
+  .response-box ul, .response-box ol { margin: 0 0 12px; padding-left: 24px; }
+  .response-box li { margin-bottom: 6px; }
+  .response-box blockquote {
+    margin: 0 0 12px; padding: 10px 16px; border-left: 4px solid var(--border-strong);
+    background: var(--panel); color: var(--muted); border-radius: 6px;
+  }
+  .response-box pre {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; font-size: calc(var(--base-font) - 1.5px); line-height: 1.5; margin: 10px 0 14px;
+  }
+  .response-box code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: calc(var(--base-font) - 1.5px);
+    background: var(--panel-2); padding: 2px 6px; border-radius: 5px;
+  }
+  .response-box pre code { background: none; padding: 0; }
+  .response-box table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: calc(var(--base-font) - 1px); }
+  .response-box th, .response-box td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
+  .response-box th { background: var(--panel-2); }
+
+  mark.mlp-hl {
+    background: var(--c-pp-bg); color: var(--c-pp-text); padding: 2px 6px; border-radius: 4px;
+    outline: 2px solid var(--c-pp);
+  }
+
+  /* Dedicated Full-Width Spacious MLP & Subspace Studio */
+  .mlp-studio-panel {
+    display: flex; flex-direction: column; gap: 18px; width: 100%;
+  }
+  .mlp-charts-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px;
+  }
   .mlp-card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 7px;
-    padding: 8px 10px; display: flex; flex-direction: column; min-width: 170px; min-height: 0; overflow: hidden;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;
   }
   .mlp-card-head {
-    display: flex; justify-content: space-between; align-items: center; gap: 6px;
-    margin-bottom: 6px; flex-shrink: 0;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
   }
-  .mlp-card-title { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .icon-btn { min-height: 26px; padding: 2px 7px; font-size: 11.5px; }
+  .mlp-card-title { font-size: 16px; font-weight: 800; color: var(--text); }
+  .mlp-card-sub { font-size: 13px; color: var(--muted); }
+  .icon-btn { min-height: 36px; padding: 6px 12px; font-size: 13.5px; }
 
-  .mlp-cond-bars { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; overflow-y: auto; }
-  .mlp-bar-row { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; }
-  .mlp-bar-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .mlp-bar-track { height: 7px; border-radius: 4px; background: var(--code-bg); overflow: hidden; border: 1px solid var(--border); }
-  .mlp-bar-fill { height: 100%; border-radius: 3px; }
+  .mlp-cond-bars { display: flex; flex-direction: column; gap: 10px; }
+  .mlp-bar-row { display: flex; flex-direction: column; gap: 5px; font-size: 14px; }
+  .mlp-bar-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .mlp-bar-track { height: 10px; border-radius: 999px; background: var(--code-bg); overflow: hidden; border: 1px solid var(--border); }
+  .mlp-bar-fill { height: 100%; border-radius: 999px; }
 
-  .mlp-heat-wrap { overflow: auto; flex: 1; min-height: 0; }
-  .mlp-table { width: 100%; border-collapse: separate; border-spacing: 3px 3px; font-size: 11.5px; }
+  .mlp-heat-wrap { overflow-x: auto; }
+  .mlp-table { width: 100%; border-collapse: separate; border-spacing: 6px 6px; font-size: 14px; }
   .mlp-table th {
-    position: sticky; top: 0; background: var(--panel); z-index: 2;
-    text-align: left; font-size: 11px; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--border-strong);
+    background: var(--panel-2); text-align: left; font-size: 13.5px; font-weight: 700;
+    color: var(--text); padding: 10px 12px; border-radius: 8px;
   }
-  .mlp-tgt-cell { max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 5px; font-weight: 600; }
+  .mlp-tgt-cell { min-width: 240px; padding: 8px 10px; font-weight: 700; }
   .src-badge {
-    font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 3px; margin-right: 5px;
+    font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px; margin-right: 8px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   .src-ground_truth { background: var(--c-on-bg); color: var(--c-on-text); border: 1px solid var(--c-on); }
@@ -354,13 +510,13 @@
   .src-subspace { background: var(--c-pp-bg); color: var(--c-pp-text); border: 1px solid var(--c-pp); }
 
   .hcell {
-    padding: 4px 7px; border-radius: 5px; cursor: pointer; border: 1px solid var(--border);
-    vertical-align: middle; max-width: 190px;
+    padding: 9px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--border);
+    vertical-align: middle; min-width: 155px;
   }
   .hcell:hover, .hcell.selected, .hcell:focus-visible { border-color: var(--text); outline: 2px solid var(--focus-ring); outline-offset: -1px; }
-  .hcell-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-weight: 700; font-size: 11px; }
+  .hcell-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; font-size: 13.5px; }
   .hcell-snip {
-    font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 12.5px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace; opacity: 0.92;
   }
   .h-HIT { background: var(--c-on-bg); color: var(--c-on-text); border-color: var(--c-on); }
@@ -368,123 +524,31 @@
   .h-COLD { background: var(--panel-2); color: var(--muted); border-color: var(--border-strong); }
 
   .mlp-inspector {
-    font-size: 12px; color: var(--text); background: var(--panel); border: 1px solid var(--border);
-    border-radius: 6px; padding: 5px 10px; flex-shrink: 0;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 14.5px; line-height: 1.55; color: var(--text); background: var(--panel-2);
+    border: 1px solid var(--border-strong); border-radius: 10px; padding: 12px 16px;
   }
 
-  /* Resizable Side-by-Side Condition Columns */
-  .columns-stage {
-    display: flex; flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden;
-  }
-  section.col {
-    display: flex; flex-direction: column; min-width: 220px; min-height: 0;
-    background: var(--bg); overflow: hidden;
-  }
-  .col-header {
-    padding: 9px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
-    display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
-  }
-  .col.is-winner .col-header { box-shadow: inset 0 3px 0 var(--c-on); }
-  .col.is-winner.col-pp .col-header { box-shadow: inset 0 3px 0 var(--c-pp); }
-  .col.is-winner.col-pe .col-header { box-shadow: inset 0 3px 0 var(--c-pe); }
-  .col.is-winner.col-off .col-header { box-shadow: inset 0 3px 0 var(--c-off); }
-
-  .col-title-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .col-title { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 6px; }
-  .col-sub { font-size: 11.5px; color: var(--muted); }
-  .col-meta { font-size: 11.5px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .col-meta strong { color: var(--text); }
-
-  .col-body { overflow-y: auto; flex: 1; padding: 10px 12px 28px; display: flex; flex-direction: column; gap: 10px; }
-
-  /* Per-Column Internal Expanders (<details class="box-expander">) */
-  details.box-expander {
-    border: 1px solid var(--border); border-radius: 6px; background: var(--panel);
-  }
-  details.box-expander > summary {
-    list-style: none; cursor: pointer; padding: 6px 10px; font-size: 11.5px; font-weight: 700;
-    color: var(--muted); display: flex; align-items: center; justify-content: space-between;
-    min-height: 30px; user-select: none;
-  }
-  details.box-expander > summary::-webkit-details-marker { display: none; }
-  details.box-expander > summary:hover { color: var(--text); background: var(--panel-2); border-radius: 6px; }
-  details.box-expander[open] > summary { border-bottom: 1px solid var(--border); border-radius: 6px 6px 0 0; }
-  .box-expander-body { padding: 8px 10px; }
-
-  .gt-pills { display: flex; flex-wrap: wrap; gap: 5px; }
-  .gt-ok { font-size: 11px; padding: 2px 7px; border-radius: 4px; background: var(--c-on-bg); color: var(--c-on-text); border: 1px solid var(--c-on); }
-  .gt-miss { font-size: 11px; padding: 2px 7px; border-radius: 4px; background: var(--c-danger-bg); color: var(--c-danger-text); border: 1px solid var(--c-danger-text); }
-
-  .prompt-box {
-    background: var(--code-bg); border: 1px solid var(--border); border-radius: 5px;
-    padding: 9px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: calc(var(--base-font) - 1.5px); white-space: pre-wrap; word-break: break-word;
-    height: 230px; min-height: 90px; max-height: 760px; overflow-y: auto; resize: vertical;
-    color: var(--text);
-  }
-  .prefix-on {
-    display: block; padding: 7px 9px; margin-bottom: 8px; border-radius: 4px;
-    background: var(--c-on-bg); border-left: 3px solid var(--c-on); color: var(--c-on-text);
-  }
-  .prefix-pp {
-    display: block; padding: 7px 9px; margin-bottom: 8px; border-radius: 4px;
-    background: var(--c-pp-bg); border-left: 3px solid var(--c-pp); color: var(--c-pp-text);
-  }
-  .prefix-pe {
-    display: block; padding: 7px 9px; margin-bottom: 8px; border-radius: 4px;
-    background: var(--c-pe-bg); border-left: 3px solid var(--c-pe); color: var(--c-pe-text);
-  }
-
-  .response-box { font-size: var(--base-font); line-height: 1.6; color: var(--text); word-break: break-word; }
-  .response-box h1, .response-box h2, .response-box h3, .response-box h4 { margin: 13px 0 6px; line-height: 1.3; }
-  .response-box h1 { font-size: calc(var(--base-font) + 3px); }
-  .response-box h2 { font-size: calc(var(--base-font) + 1.5px); border-bottom: 1px solid var(--border); padding-bottom: 4px; }
-  .response-box h3 { font-size: calc(var(--base-font) + 0.5px); }
-  .response-box p { margin: 0 0 9px; }
-  .response-box ul, .response-box ol { margin: 0 0 10px; padding-left: 20px; }
-  .response-box li { margin-bottom: 4px; }
-  .response-box blockquote {
-    margin: 0 0 10px; padding: 6px 12px; border-left: 3px solid var(--border-strong);
-    background: var(--panel); color: var(--muted);
-  }
-  .response-box pre {
-    background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
-    padding: 10px; overflow-x: auto; font-size: calc(var(--base-font) - 1.5px); margin: 8px 0 12px;
-  }
-  .response-box code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: calc(var(--base-font) - 1.5px);
-    background: var(--panel-2); padding: 1px 5px; border-radius: 4px;
-  }
-  .response-box pre code { background: none; padding: 0; }
-  .response-box table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: calc(var(--base-font) - 1.5px); }
-  .response-box th, .response-box td { border: 1px solid var(--border); padding: 5px 8px; text-align: left; vertical-align: top; }
-  .response-box th { background: var(--panel-2); }
-
-  mark.mlp-hl {
-    background: var(--c-pp-bg); color: var(--c-pp-text); padding: 1px 4px; border-radius: 3px;
-    outline: 2px solid var(--c-pp);
-  }
-
-  /* Accessible Full-Screen Focus Modal (<dialog>) */
+  /* Full-Screen Focus Modal (<dialog>) */
   dialog.focus-modal {
-    width: min(1120px, 94vw); max-height: 90vh;
+    width: min(1320px, 96vw); max-height: 94vh;
     background: var(--bg); color: var(--text);
-    border: 2px solid var(--border-strong); border-radius: 10px; padding: 0;
+    border: 2px solid var(--border-strong); border-radius: 14px; padding: 0;
   }
-  dialog.focus-modal::backdrop { background: rgba(0, 0, 0, 0.72); }
+  dialog.focus-modal::backdrop { background: rgba(0, 0, 0, 0.78); }
   .modal-head {
-    display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; gap: 14px;
+    padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
   }
-  .modal-body { padding: 16px 20px; overflow-y: auto; max-height: calc(90vh - 60px); }
+  .modal-body { padding: 20px 24px; overflow-y: auto; max-height: calc(94vh - 68px); }
 
-  @media (max-width: 960px) {
+  @media (max-width: 1024px) {
     .live-grid { grid-template-columns: 1fr; }
     .workspace { flex-direction: column; overflow-y: auto; }
-    nav.sidebar { width: 100% !important; max-width: none; max-height: 220px; border-bottom: 1px solid var(--border); }
+    nav.sidebar { width: 100% !important; max-width: none; max-height: 280px; border-right: none; border-bottom: 1px solid var(--border); }
     .splitter-v { display: none; }
-    .columns-stage { flex-direction: column; overflow-y: visible; }
+    .columns-stage { flex-direction: column; gap: 16px; }
+    section.col { min-width: 0 !important; width: 100% !important; }
+    .mlp-charts-grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -495,43 +559,28 @@
 <div class="app">
   <header class="topbar">
     <div class="brand-group">
-      <button id="sidebarToggleBtn" aria-expanded="true" aria-controls="caseSidebar" title="Show or hide the prompt library sidebar">☰ Prompts</button>
+      <button id="sidebarToggleBtn" aria-expanded="true" aria-controls="caseSidebar" title="Show or hide the prompt library sidebar">☰ Cases</button>
       <span class="brand-title">prompt-primer</span>
-      <span class="brand-sub" id="hostModeBadge">4-Way Prompt &amp; Context Priming Studio</span>
-    </div>
-
-    <div class="toolbar" role="toolbar" aria-label="Dataset and view controls">
+      <span class="brand-sub" id="hostModeBadge">Comparison Studio</span>
       <label for="datasetSelect" class="sr-only">Choose benchmark dataset</label>
       <select id="datasetSelect" aria-label="Benchmark dataset">
-        <option value="results/monumental_eval.json">Monumental Web Apps, Persona Games, SVGs &amp; 30+ Tool-Call Missions — 4-Way v0.9</option>
+        <option value="results/monumental_eval.json">Monumental Apps, Games, SVGs &amp; 30+ Tool Missions (v0.9)</option>
       </select>
+    </div>
 
-      <div class="tool-group" role="group" aria-label="Toggle visible comparison columns" id="colToggleGroup">
-        <button class="cond-toggle" data-cond="cue_primer_on" aria-pressed="true" title="Show/hide prompt-primer ON column">ON</button>
-        <button class="cond-toggle" data-cond="persona_plus_primer" aria-pressed="true" id="ppColToggle" title="Show/hide Persona + prompt-primer column">Persona+ON</button>
-        <button class="cond-toggle" data-cond="expert_persona" aria-pressed="true" title="Show/hide Persona Meta column">Persona</button>
-        <button class="cond-toggle" data-cond="baseline_off" aria-pressed="true" title="Show/hide Baseline OFF column">OFF</button>
-      </div>
-
-      <div class="tool-group" role="group" aria-label="Expanders and scroll sync">
-        <button id="toggleAllPromptsBtn" aria-pressed="false" title="Expand or collapse Exact Prompt Sent in every column">Prompts ▾</button>
-        <button id="toggleAllChecksBtn" aria-pressed="false" title="Expand or collapse Ground-Truth Checks in every column">Checks ▾</button>
-        <button id="syncScrollBtn" aria-pressed="false" title="Scroll all response columns simultaneously">Sync Scroll</button>
-      </div>
-
-      <div class="tool-group" role="group" aria-label="Text size and layout">
-        <button id="fontDownBtn" aria-label="Decrease text size" title="Smaller text">A−</button>
-        <button id="fontResetBtn" aria-label="Reset text size" title="Default 14px text">100%</button>
-        <button id="fontUpBtn" aria-label="Increase text size" title="Larger text">A+</button>
-        <button id="resetLayoutBtn" title="Reset all resizable panel &amp; column widths">Reset Sizes</button>
-        <button id="themeBtn" aria-label="Switch color theme" title="Toggle Dark / Light high-contrast theme">☀ Light</button>
-      </div>
-
-      <button id="liveBtn" class="btn-primary" aria-expanded="false" aria-controls="liveDrawer">+ Try / CLI Builder</button>
-
+    <div class="toolbar" role="toolbar" aria-label="Navigation and appearance controls">
       <div class="tool-group" role="group" aria-label="Previous and next prompt">
         <button id="prevBtn" aria-label="Previous prompt (Left Arrow)">← Prev</button>
         <button id="nextBtn" aria-label="Next prompt (Right Arrow)">Next →</button>
+      </div>
+
+      <button id="liveBtn" class="btn-primary" aria-expanded="false" aria-controls="liveDrawer">+ CLI / Try</button>
+
+      <div class="tool-group" role="group" aria-label="Text size and theme">
+        <button id="fontDownBtn" aria-label="Decrease text size" title="Smaller text">A−</button>
+        <button id="fontResetBtn" aria-label="Reset text size" title="Default 16px text">100%</button>
+        <button id="fontUpBtn" aria-label="Increase text size" title="Larger text">A+</button>
+        <button id="themeBtn" aria-label="Switch color theme" title="Toggle Dark / Light theme">☀ Light</button>
       </div>
     </div>
   </header>
@@ -539,15 +588,15 @@
   <section class="live-drawer" id="liveDrawer" aria-label="Custom prompt builder and live testbench">
     <div class="live-grid">
       <div class="live-col">
-        <label for="livePrompt" style="font-size:12px;font-weight:700;">Target System Prompt / User Prompt:</label>
+        <label for="livePrompt">Target System Prompt / User Prompt</label>
         <textarea id="livePrompt" rows="3" placeholder="e.g. You are Silas, a grumpy dwarf merchant in a fantasy RPG. Respond in JSON with dialogue, emotion, and barter_offer..."></textarea>
       </div>
       <div class="live-col">
-        <label for="liveCustom" style="font-size:12px;font-weight:700;">Optional Custom Primer Instructions (<code>--how</code> / <code>[primer: ...]</code>):</label>
+        <label for="liveCustom">Optional Custom Primer Instructions (<code>--how</code> / <code>[primer: ...]</code>)</label>
         <textarea id="liveCustom" rows="3" placeholder="Leave blank for automatic SPEAR-Persona / SPEAR-Fork decomposition..."></textarea>
       </div>
       <div class="live-col" style="justify-content:space-between;">
-        <div style="display:flex;gap:6px;">
+        <div style="display:flex;gap:8px;">
           <label for="liveBackend" class="sr-only">Compiler backend</label>
           <select id="liveBackend" style="flex:1;">
             <option value="claude-cli">Backend: claude-cli (haiku)</option>
@@ -556,34 +605,30 @@
         </div>
         <label for="liveSession" class="sr-only">Optional session ID</label>
         <input type="text" id="liveSession" placeholder="Optional --session ID (multi-turn)" />
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button id="copyCliBtn" class="btn-primary" style="flex:1;">Copy CLI Command</button>
           <button id="previewPrimerBtn" style="display:none;">Primer Only</button>
           <button id="runLiveBtn" class="btn-primary" style="display:none;flex:1;">Run 4-Way Live</button>
         </div>
       </div>
     </div>
-    <div id="liveStatus" style="font-size:12px;color:var(--muted);" role="status"></div>
+    <div id="liveStatus" style="font-size:13.5px;color:var(--muted);" role="status"></div>
   </section>
-
-  <div class="stats-strip" id="statsStrip" role="region" aria-label="Dataset scoreboard">Loading dataset…</div>
 
   <div class="workspace" id="workspace">
     <nav class="sidebar" id="caseSidebar" aria-label="Prompt cases">
       <div class="sidebar-head">
         <div>
           <label for="searchInput" class="sr-only">Search prompts, characters, or cues</label>
-          <input type="search" id="searchInput" style="width:100%;" placeholder="Search prompts, characters, cues…" />
+          <input type="search" id="searchInput" style="width:100%;" placeholder="Search cases, characters, cues…" />
         </div>
-        <div id="cohortWrap" style="display:none;flex-direction:column;gap:4px;">
-          <span class="filter-label">Cohort</span>
+        <div id="cohortWrap" style="display:none;flex-direction:column;gap:6px;">
+          <span class="filter-label">Category</span>
           <div class="filter-row" id="cohortRow">
             <button class="fbtn active" data-cohort="all" aria-pressed="true">All</button>
-            <button class="fbtn" data-cohort="persona_reddit" aria-pressed="false">Reddit Personas (23)</button>
-            <button class="fbtn" data-cohort="technical_dedup" aria-pressed="false">Tech (12)</button>
           </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:4px;">
+        <div style="display:flex;flex-direction:column;gap:6px;">
           <span class="filter-label">Filter by Blind Judge Winner</span>
           <div class="filter-row" id="filterRow">
             <button class="fbtn active" data-filter="all" aria-pressed="true">All</button>
@@ -599,48 +644,40 @@
 
     <div class="splitter splitter-v" id="sidebarSplitter" role="separator" aria-orientation="vertical"
          tabindex="0" aria-label="Resize prompt sidebar (Left/Right Arrow keys, double-click to reset)"
-         aria-valuemin="190" aria-valuemax="580" aria-valuenow="300">
+         aria-valuemin="240" aria-valuemax="520" aria-valuenow="330">
       <div class="splitter-grip"></div>
     </div>
 
     <main class="stage" id="mainStage">
-      <details class="section-expander" id="caseOverviewExpander" open>
-        <summary>
-          <span id="bannerSummaryLeft" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="expander-caret">▶</span>
-            <span>Case Overview</span>
-          </span>
-          <span id="bannerSummaryRight" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"></span>
-        </summary>
-        <div class="banner-body" id="judgeBannerBody"></div>
-      </details>
+      <section class="case-hero" id="caseHero" aria-label="Case overview"></section>
 
-      <details class="section-expander" id="mlpStudioExpander" open>
-        <summary>
-          <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="expander-caret">▶</span>
-            <span>Downstream MLP Activator Proximity &amp; 2D Subspace Studio</span>
-            <span id="mlpEngineBadge" style="font-size:11px;font-weight:500;color:var(--muted);"></span>
-          </span>
-          <span style="font-size:11.5px;font-weight:500;color:var(--muted);">Drag dividers to resize panes · Click any heatmap cell to locate words</span>
-        </summary>
-        <div class="mlp-studio-wrap" id="mlpStudioWrap"></div>
-      </details>
+      <div class="workspace-bar" role="region" aria-label="Workspace view switcher">
+        <div class="mode-tabs" role="tablist" aria-label="Comparison view modes">
+          <button type="button" class="mode-tab" role="tab" data-view="compare2" aria-selected="true">Side-by-Side (2-Up)</button>
+          <button type="button" class="mode-tab" role="tab" data-view="focus" aria-selected="false">Single Focus</button>
+          <button type="button" class="mode-tab" role="tab" data-view="compare4" aria-selected="false">Compare All 4</button>
+          <button type="button" class="mode-tab" role="tab" data-view="mlp" aria-selected="false">MLP &amp; Subspace Studio</button>
+        </div>
 
-      <div class="splitter splitter-h" id="mlpSplitter" role="separator" aria-orientation="horizontal"
-           tabindex="0" aria-label="Resize MLP Activator Studio height (Up/Down Arrow keys, double-click to reset)"
-           aria-valuemin="135" aria-valuemax="680" aria-valuenow="300">
-        <div class="splitter-grip"></div>
+        <div class="bar-actions">
+          <button id="toggleAllPromptsBtn" aria-pressed="false" title="Expand or collapse Exact Prompt Sent in every visible column">Prompts ▾</button>
+          <button id="toggleAllChecksBtn" aria-pressed="false" title="Expand or collapse Ground-Truth Checks in every visible column">Checks ▾</button>
+          <button id="resetLayoutBtn" title="Reset sidebar width, column widths, and font size">Reset Sizes</button>
+        </div>
       </div>
 
-      <div class="columns-stage" id="columnsStage" tabindex="-1" aria-label="Side-by-side condition responses"></div>
+      <div class="focus-switcher" id="focusSwitcher" style="display:none;" role="group" aria-label="Select condition to inspect in Single Focus mode"></div>
+
+      <div class="columns-stage" id="columnsStage" tabindex="-1" aria-label="Condition responses"></div>
+
+      <section class="mlp-studio-panel" id="mlpStudioWrap" style="display:none;" aria-label="Downstream MLP Activator Proximity and 2D Subspace Studio"></section>
     </main>
   </div>
 </div>
 
 <dialog class="focus-modal" id="focusModal" aria-labelledby="focusModalTitle">
   <div class="modal-head">
-    <strong id="focusModalTitle" style="font-size:15px;">Expanded View</strong>
+    <strong id="focusModalTitle" style="font-size:17px;">Expanded View</strong>
     <button id="closeModalBtn" aria-label="Close expanded view (Escape)">✕ Close</button>
   </div>
   <div class="modal-body" id="focusModalBody"></div>
@@ -703,18 +740,22 @@ let filtered = [];
 let activeIdx = 0;
 let activeFilter = "all";
 let activeCohort = "all";
+let activeView = localStorage.getItem("pp_view_mode") || "compare2";
+let pairLeft = null;
+let pairRight = null;
+let focusCond = null;
+let lastCaseId = null;
+let scoreboardHtml = "";
+let scoreboardSummary = "";
 let allPromptsOpen = false;
 let allChecksOpen = false;
-let syncScroll = false;
 let liveApiAvailable = false;
 
-let hiddenConds = new Set();
 let colWeights = { cue_primer_on: 1, persona_plus_primer: 1, expert_persona: 1, baseline_off: 1 };
-let mlpPaneWeights = [1.05, 2.2, 1.05];
 
 let mlpCases = {};
 let mlpEngineLabel = "384-D Neural ONNX (BAAI/bge-small-en-v1.5)";
-let baseFontPx = Number(localStorage.getItem("cp_font_px")) || 14;
+let baseFontPx = Number(localStorage.getItem("pp_font_px")) || 16;
 
 function announce(msg) {
   const el = document.getElementById("liveAnnouncer");
@@ -1003,15 +1044,15 @@ function rebuildCohortButtons() {
   });
 }
 
-/* Render Top Stats Strip */
+/* Build Benchmark Scoreboard KPI Cards */
 function renderStats() {
   rebuildCohortButtons();
   const pool = activeCohort === "all" ? dataset : dataset.filter(r => r.cohort === activeCohort);
   const total = pool.length;
   const availConds = getDatasetConds();
   const hasPP = availConds.some(c => c.key === "persona_plus_primer");
-  document.getElementById("ppFilterBtn").style.display = hasPP ? "" : "none";
-  document.getElementById("ppColToggle").style.display = hasPP ? "" : "none";
+  const ppFilter = document.getElementById("ppFilterBtn");
+  if (ppFilter) ppFilter.style.display = hasPP ? "" : "none";
 
   const counts = { tie: 0 };
   const words = {}, rigor = {}, terms = {}, gtHits = {}, gtTot = {};
@@ -1036,15 +1077,27 @@ function renderStats() {
   const avgW = (x) => (total ? Math.round(x / total) : 0);
   const avgT = (x) => (termsSeen ? (x / termsSeen).toFixed(1) : null);
 
-  const pills = availConds.map(c => {
-    const gtStr = gtTot[c.key] ? ` · GT <strong>${(100 * gtHits[c.key] / gtTot[c.key]).toFixed(1)}%</strong>` : "";
-    const tStr = avgT(terms[c.key]) ? ` · <strong>${avgT(terms[c.key])}</strong> activators` : "";
-    return `<span class="stat-pill"><span class="dot ${c.dot}"></span> <strong>${c.short}:</strong> ${counts[c.key] || 0} wins${gtStr} <span class="muted">· rigor ${avg(rigor[c.key])} · ${avgW(words[c.key])}w${tStr}</span></span>`;
+  const cards = availConds.map(c => {
+    const gtPct = gtTot[c.key] ? `${(100 * gtHits[c.key] / gtTot[c.key]).toFixed(1)}% GT` : "";
+    const actStr = avgT(terms[c.key]) ? `${avgT(terms[c.key])} activators` : "";
+    return `
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span style="display:flex;align-items:center;gap:8px;"><span class="dot ${c.dot}"></span>${escapeHtml(c.label)}</span>
+          <span style="color:${c.colorVar};">${counts[c.key] || 0} / ${total} wins</span>
+        </div>
+        <div class="kpi-val" style="color:${c.colorVar};">${gtPct || `${counts[c.key] || 0} wins`}</div>
+        <div class="kpi-sub">
+          <span>Rigor ${avg(rigor[c.key])}/5</span>
+          <span>${avgW(words[c.key])} words</span>
+          ${actStr ? `<span>${actStr}</span>` : ""}
+        </div>
+      </div>`;
   }).join("");
 
-  document.getElementById("statsStrip").innerHTML =
-    `<span class="stat-pill"><strong>${total} prompts</strong></span>${pills}` +
-    (counts.tie ? `<span class="stat-pill">Ties: ${counts.tie}</span>` : "");
+  const primedWins = (counts.cue_primer_on || 0) + (counts.persona_plus_primer || 0);
+  scoreboardSummary = `${total} cases · ${primedWins}/${total} Primed Wins (${counts.cue_primer_on || 0} ON + ${counts.persona_plus_primer || 0} Persona+ON)`;
+  scoreboardHtml = `<div class="scoreboard-grid">${cards}</div>`;
 }
 
 function applyFilter() {
@@ -1107,190 +1160,314 @@ function openFocusModal(title, htmlContent) {
   if (typeof dlg.showModal === "function") dlg.showModal();
 }
 
-/* Render Case Overview, MLP Studio, and Resizable Columns */
+function setViewMode(mode) {
+  activeView = mode;
+  localStorage.setItem("pp_view_mode", mode);
+  document.querySelectorAll(".mode-tab").forEach(btn => {
+    btn.setAttribute("aria-selected", String(btn.dataset.view === mode));
+  });
+  renderCurrent();
+}
+
+function buildColumnHtml(r, cm, opts = {}) {
+  const isPersonaCohort = (r.cohort || "").includes("persona");
+  const rc = r.runs[cm.key];
+  const sc = r.judge?.scores?.[cm.key];
+  const win = r.judge?.winner || "tie";
+  const isWin = win === cm.key;
+  const subtitle = isPersonaCohort ? cm.subPersona : cm.subTech;
+  const avail = getDatasetConds(r);
+
+  const metrics = [];
+  if (rc.tool_calls_count) metrics.push(`<span class="metric-chip">🔧 <strong>${rc.tool_calls_count}</strong> tools</span>`);
+  if (rc.artifact_lines) metrics.push(`<span class="metric-chip"><strong>${rc.artifact_lines}</strong> lines</span>`);
+  else metrics.push(`<span class="metric-chip"><strong>${rc.word_count}</strong> words</span>`);
+  if (rc.invariant_total) metrics.push(`<span class="metric-chip">GT <strong>${rc.invariant_hits}/${rc.invariant_total}</strong></span>`);
+  if (sc) {
+    metrics.push(`<span class="metric-chip">Rigor <strong>${sc.invariant_rigor}/5</strong></span>`);
+    metrics.push(`<span class="metric-chip">Action <strong>${sc.actionability}/5</strong></span>`);
+    metrics.push(`<span class="metric-chip">Scope <strong>${sc.scope_fidelity}/5</strong></span>`);
+  }
+  if (typeof rc.novel_terms === "number") metrics.push(`<span class="metric-chip">Activators <strong>${rc.novel_terms}</strong></span>`);
+  if (typeof rc.brief_uptake === "number" && rc.brief_uptake > 0) {
+    metrics.push(`<span class="metric-chip">Uptake <strong>${Math.round(rc.brief_uptake * 100)}%</strong></span>`);
+  }
+
+  const svgH = opts.isFocus ? 560 : 440;
+  let livePreviewExpander = "";
+  if (rc.preview_kind === "svg_image" && rc.preview_content) {
+    livePreviewExpander = `
+      <details class="box-expander" open>
+        <summary>
+          <span>🎨 Rendered Vector SVG Artwork</span>
+          <span style="font-size:13px;color:var(--muted);font-weight:500;">Drag bottom edge to resize ▾</span>
+        </summary>
+        <div class="box-expander-body">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+            <button type="button" class="expand-col-btn" data-cond="${cm.key}">⤢ Fullscreen Studio</button>
+          </div>
+          <div class="svg-preview-stage" data-svg-cond="${cm.key}" style="resize:vertical;overflow:auto;min-height:320px;height:${svgH}px;background:#080c13;border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;align-items:center;justify-content:center;"></div>
+        </div>
+      </details>`;
+  } else if (rc.preview_kind === "html_app" && rc.preview_content) {
+    livePreviewExpander = `
+      <details class="box-expander" open>
+        <summary>
+          <span>▶ Interactive App / Game Sandbox</span>
+          <span style="font-size:13px;color:var(--muted);font-weight:500;">Run live or open fullscreen ▾</span>
+        </summary>
+        <div class="box-expander-body">
+          <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+            <button type="button" class="btn-primary launch-sandbox-btn" data-cond="${cm.key}">▶ Launch Live App / Game</button>
+            <button type="button" class="expand-col-btn" data-cond="${cm.key}">⤢ Fullscreen Studio</button>
+          </div>
+          <div class="app-sandbox-slot" data-app-cond="${cm.key}" style="resize:vertical;overflow:hidden;min-height:10px;border-radius:10px;"></div>
+        </div>
+      </details>`;
+  }
+
+  const gtExpander = rc.invariant_total
+    ? `<details class="box-expander gt-expander" ${allChecksOpen ? "open" : ""}>
+         <summary>
+           <span>Ground-Truth Checks: ${rc.invariant_hits}/${rc.invariant_total} Passed</span>
+           <span>▾</span>
+         </summary>
+         <div class="box-expander-body">
+           <div class="gt-pills">
+             ${(rc.matched_invariants || []).map(m => `<span class="gt-ok">✓ ${escapeHtml(m)}</span>`).join("")}
+             ${(rc.missed_invariants || []).map(m => `<span class="gt-miss">✗ ${escapeHtml(m)}</span>`).join("")}
+           </div>
+         </div>
+       </details>`
+    : "";
+
+  const titleEl = opts.slot
+    ? `<div class="col-title">
+         <span class="dot ${cm.dot}"></span>
+         <select class="col-picker" data-slot="${opts.slot}" aria-label="Choose condition for ${opts.slot} column">
+           ${avail.map(a => `<option value="${a.key}" ${a.key === cm.key ? "selected" : ""}>${escapeHtml(a.label)}${win === a.key ? " ★" : ""}</option>`).join("")}
+         </select>
+       </div>`
+    : `<div class="col-title"><span class="dot ${cm.dot}"></span> ${escapeHtml(cm.label)}</div>`;
+
+  const weight = opts.isFocus ? 1 : (colWeights[cm.key] || 1);
+  return `
+    <section class="col ${cm.cls} ${isWin ? "is-winner" : ""}" data-col-key="${cm.key}"
+             style="flex: ${weight.toFixed(3)} 1 0px;" aria-label="${escapeHtml(cm.label)}">
+      <div class="col-header">
+        <div class="col-title-row">
+          ${titleEl}
+          <div style="display:flex;align-items:center;gap:8px;">
+            ${isWin ? `<span class="win-badge win-${cm.key}">Winner</span>` : ""}
+            <button type="button" class="icon-btn expand-col-btn" data-cond="${cm.key}"
+                    aria-label="Open ${escapeHtml(cm.label)} in fullscreen reader" title="Fullscreen Studio">⤢ Fullscreen</button>
+          </div>
+        </div>
+        <div class="col-sub">${escapeHtml(subtitle)}</div>
+        <div class="col-metrics">${metrics.join("")}</div>
+      </div>
+      <div class="col-body" data-scroll-col="${cm.key}">
+        ${livePreviewExpander}
+        ${gtExpander}
+        <details class="box-expander prompt-expander" ${allPromptsOpen ? "open" : ""}>
+          <summary>
+            <span>Exact Prompt &amp; Primer Sent (${rc.prompt_sent ? rc.prompt_sent.split(/\s+/).length : 0} words)</span>
+            <span style="font-size:13px;color:var(--muted);font-weight:500;">▾</span>
+          </summary>
+          <div class="box-expander-body">
+            <div class="prompt-box">${formatPromptSent(cm.key, rc.prompt_sent, r)}</div>
+          </div>
+        </details>
+        <details class="box-expander" open>
+          <summary>
+            <span>Exact Response Received (${rc.word_count} words)</span>
+            <span style="font-size:13px;color:var(--muted);font-weight:500;">▾</span>
+          </summary>
+          <div class="box-expander-body">
+            <div class="response-box" data-cond="${cm.key}">${renderMarkdown(rc.response_text)}</div>
+          </div>
+        </details>
+      </div>
+    </section>
+  `;
+}
+
+/* Render Case Hero, Active Workspace View, and MLP Studio */
 function renderCurrent() {
-  const sumLeft = document.getElementById("bannerSummaryLeft");
-  const sumRight = document.getElementById("bannerSummaryRight");
-  const bannerBody = document.getElementById("judgeBannerBody");
+  const hero = document.getElementById("caseHero");
+  const focusBar = document.getElementById("focusSwitcher");
   const colsStage = document.getElementById("columnsStage");
+  const mlpWrap = document.getElementById("mlpStudioWrap");
+
+  document.querySelectorAll(".mode-tab").forEach(btn => {
+    btn.setAttribute("aria-selected", String(btn.dataset.view === activeView));
+  });
 
   if (!filtered.length) {
-    sumLeft.innerHTML = `<span class="expander-caret">▶</span><span>No matching prompts</span>`;
-    sumRight.innerHTML = "";
-    bannerBody.innerHTML = "";
+    hero.innerHTML = `<h1 class="case-title">No matching cases</h1><div style="color:var(--muted);">Try clearing the search query or filter pills in the sidebar.</div>`;
+    focusBar.style.display = "none";
     colsStage.innerHTML = "";
+    mlpWrap.style.display = "none";
     return;
   }
 
   const r = filtered[activeIdx];
-  const isPersonaCohort = (r.cohort || "").includes("persona");
-  const conds = getVisibleConds(r);
+  const avail = getDatasetConds(r);
   const win = r.judge?.winner || "tie";
   const winMeta = ALL_CONDS.find(c => c.key === win);
 
+  /* Auto-select sensible default pair when switching to a new case */
+  if (lastCaseId !== r.id) {
+    lastCaseId = r.id;
+    const defaultLeft = avail.find(c => c.key === win)?.key || avail[0]?.key || "cue_primer_on";
+    const defaultRight = (defaultLeft !== "baseline_off" && avail.some(c => c.key === "baseline_off"))
+      ? "baseline_off"
+      : (avail.find(c => c.key !== defaultLeft)?.key || defaultLeft);
+    pairLeft = defaultLeft;
+    pairRight = defaultRight;
+    focusCond = defaultLeft;
+  }
+  if (!avail.some(c => c.key === pairLeft)) pairLeft = avail[0]?.key;
+  if (!avail.some(c => c.key === pairRight)) pairRight = avail[avail.length - 1]?.key;
+  if (!avail.some(c => c.key === focusCond)) focusCond = avail[0]?.key;
+
   const modelBadge = r.target_model
-    ? `<span style="font-size:11.5px;padding:2px 8px;border-radius:5px;background:var(--panel-2);border:1px solid var(--border-strong);color:var(--fg);font-weight:700;">Claude CLI: ${escapeHtml(r.target_model)}</span>`
+    ? `<span class="meta-pill">Claude CLI: ${escapeHtml(r.target_model)}</span>`
     : "";
   const redditLink = r.reddit_url
-    ? `<a href="${escapeHtml(r.reddit_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:11.5px;padding:2px 8px;border-radius:5px;background:var(--panel-2);border:1px solid var(--border-strong);color:var(--accent);text-decoration:none;font-weight:700;">Reddit Guide: ${escapeHtml(r.source_platform)} ↗</a>`
+    ? `<a href="${escapeHtml(r.reddit_url)}" target="_blank" rel="noopener" class="meta-pill">Reddit Guide: ${escapeHtml(r.source_platform)} ↗</a>`
     : "";
-
-  sumLeft.innerHTML = `
-    <span class="expander-caret">▶</span>
-    <span style="font-family:ui-monospace,monospace;">${escapeHtml(r.id)}</span>
-    ${r.title ? `<span style="font-weight:600;">— ${escapeHtml(r.title)}</span>` : ""}
-    <span style="color:var(--muted);font-weight:500;font-size:12px;">(${activeIdx + 1} of ${filtered.length})</span>
-  `;
-  sumRight.innerHTML = `
-    ${modelBadge}
-    ${redditLink}
-    <span class="win-badge win-${win}">Blind Judge Winner: ${escapeHtml(winMeta ? winMeta.label : win)}</span>
-  `;
 
   const cr = r.runs.cue_primer_on?.cue_result || {};
   const cues = cr.cues || [];
   const archMeta = cr.archetype ? `${escapeHtml(cr.archetype)} · ${escapeHtml(cr.tier || "deep")} · ` : "";
   const customLine = (cr.custom_instructions || r.custom_instructions)
-    ? `<div style="font-size:12px;"><strong>Custom Primer Argument:</strong> <code>[primer: ${escapeHtml(cr.custom_instructions || r.custom_instructions)}]</code></div>`
+    ? `<div style="font-size:14px;"><strong>Custom Primer Argument:</strong> <code>[primer: ${escapeHtml(cr.custom_instructions || r.custom_instructions)}]</code></div>`
     : "";
 
-  bannerBody.innerHTML = `
+  hero.innerHTML = `
+    <div class="case-hero-top">
+      <div class="case-title-wrap">
+        <div class="case-id-line">
+          <span>${escapeHtml(r.id)}</span>
+          <span>Case ${activeIdx + 1} of ${filtered.length}</span>
+        </div>
+        <h1 class="case-title">${escapeHtml(r.title || r.id)}</h1>
+      </div>
+      <div class="case-badges">
+        ${modelBadge}
+        ${redditLink}
+        <span class="win-badge win-${win}">Blind Judge Winner: ${escapeHtml(winMeta ? winMeta.label : win)}</span>
+      </div>
+    </div>
     <div class="judge-rationale"><strong>Judge Rationale:</strong> ${escapeHtml(r.judge?.rationale || "—")}</div>
     ${customLine}
-    <details class="box-expander">
-      <summary>
-        <span>Extracted Downstream MLP Activator Cues (${cues.length} primitives · ${archMeta}${cr.approx_tokens || 0} tok)</span>
-        <span>Expand ▾</span>
-      </summary>
-      <div class="box-expander-body">
-        <div class="cue-chips">
-          ${cues.length ? cues.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join("") : `<span style="color:var(--muted);">Skipped / none</span>`}
+    <div class="hero-expanders">
+      <details class="box-expander">
+        <summary>
+          <span>Benchmark Scoreboard · ${escapeHtml(scoreboardSummary)}</span>
+          <span style="font-size:13px;color:var(--muted);font-weight:500;">Expand ▾</span>
+        </summary>
+        <div class="box-expander-body">${scoreboardHtml}</div>
+      </details>
+      <details class="box-expander">
+        <summary>
+          <span>Extracted Downstream MLP Activators (${cues.length} primitives · ${archMeta}${cr.approx_tokens || 0} tok)</span>
+          <span style="font-size:13px;color:var(--muted);font-weight:500;">Expand ▾</span>
+        </summary>
+        <div class="box-expander-body">
+          <div class="cue-chips">
+            ${cues.length ? cues.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join("") : `<span style="color:var(--muted);">Skipped / none</span>`}
+          </div>
         </div>
-      </div>
-    </details>
+      </details>
+    </div>
   `;
 
-  /* Build Resizable Columns + Vertical Splitters */
-  const colFragments = [];
-  conds.forEach((cm, idx) => {
-    const rc = r.runs[cm.key];
-    const sc = r.judge?.scores?.[cm.key];
-    const isWin = win === cm.key;
-    const subtitle = isPersonaCohort ? cm.subPersona : cm.subTech;
-    const scoreText = sc
-      ? `Rigor <strong>${sc.invariant_rigor}/5</strong> · Action <strong>${sc.actionability}/5</strong> · Scope <strong>${sc.scope_fidelity}/5</strong>`
-      : "";
-    const gtText = rc.invariant_total ? `GT <strong>${rc.invariant_hits}/${rc.invariant_total}</strong>` : "";
-    const linesText = rc.artifact_lines ? `<strong>${rc.artifact_lines}</strong> lines` : `<strong>${rc.word_count}</strong>w`;
-    const toolsText = rc.tool_calls_count ? `🔧 <strong>${rc.tool_calls_count}</strong> tools` : "";
-    const termText = typeof rc.novel_terms === "number" ? `Activators <strong>${rc.novel_terms}</strong>` : "";
-    const upText = typeof rc.brief_uptake === "number" && rc.brief_uptake > 0 ? `Uptake <strong>${Math.round(rc.brief_uptake * 100)}%</strong>` : "";
-    const metaJoined = [ toolsText, linesText, scoreText, gtText, termText, upText ].filter(Boolean).join(" · ");
+  if (activeView === "mlp") {
+    focusBar.style.display = "none";
+    colsStage.style.display = "none";
+    mlpWrap.style.display = "flex";
+    renderMlpStudio(r, avail);
+    return;
+  }
 
-    let livePreviewExpander = "";
-    if (rc.preview_kind === "svg_image" && rc.preview_content) {
-      livePreviewExpander = `
-        <details class="box-expander" open>
-          <summary>
-            <span>🎨 Rendered Vector SVG Artwork Preview</span>
-            <span>Drag bottom edge to resize ▾</span>
-          </summary>
-          <div class="box-expander-body">
-            <div class="svg-preview-stage" data-svg-cond="${cm.key}" style="resize:vertical;overflow:auto;min-height:260px;height:320px;background:#0b1018;border:1px solid var(--border);border-radius:6px;padding:6px;display:flex;align-items:center;justify-content:center;"></div>
-          </div>
-        </details>`;
-    } else if (rc.preview_kind === "html_app" && rc.preview_content) {
-      livePreviewExpander = `
-        <details class="box-expander" open>
-          <summary>
-            <span>▶ Interactive App / Game Sandbox Preview</span>
-            <span>Click Launch to run live ▾</span>
-          </summary>
-          <div class="box-expander-body">
-            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap;">
-              <button type="button" class="btn-primary launch-sandbox-btn" data-cond="${cm.key}">▶ Launch Live App / Game</button>
-              <button type="button" class="expand-col-btn" data-cond="${cm.key}">⤢ Fullscreen Studio</button>
-            </div>
-            <div class="app-sandbox-slot" data-app-cond="${cm.key}" style="resize:vertical;overflow:hidden;min-height:60px;border-radius:6px;"></div>
-          </div>
-        </details>`;
+  mlpWrap.style.display = "none";
+  colsStage.style.display = "flex";
+  colsStage.classList.remove("mode-all4", "mode-focus");
+
+  let condsToRender = avail;
+  if (activeView === "focus") {
+    colsStage.classList.add("mode-focus");
+    focusBar.style.display = "flex";
+    focusBar.innerHTML = avail.map(c => `
+      <button type="button" class="focus-pill" data-cond="${c.key}" aria-pressed="${c.key === focusCond}">
+        <span class="dot ${c.dot}"></span>
+        ${escapeHtml(c.label)}${win === c.key ? " ★ Winner" : ""}
+      </button>
+    `).join("");
+    focusBar.querySelectorAll(".focus-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        focusCond = btn.dataset.cond;
+        renderCurrent();
+      });
+    });
+    const chosen = avail.find(c => c.key === focusCond) || avail[0];
+    colsStage.innerHTML = buildColumnHtml(r, chosen, { isFocus: true });
+    wireColumnInteractions(r, [chosen], true);
+    return;
+  }
+
+  focusBar.style.display = "none";
+  if (activeView === "compare2") {
+    const leftC = avail.find(c => c.key === pairLeft) || avail[0];
+    const rightC = avail.find(c => c.key === pairRight) || avail[avail.length - 1];
+    condsToRender = leftC.key === rightC.key ? [leftC] : [leftC, rightC];
+    const frags = [buildColumnHtml(r, leftC, { slot: "left" })];
+    if (condsToRender.length === 2) {
+      frags.push(`
+        <div class="splitter splitter-v col-splitter" role="separator" aria-orientation="vertical" tabindex="0"
+             data-left="${leftC.key}" data-right="${rightC.key}"
+             aria-label="Resize left and right comparison panes (Left/Right Arrow keys, double-click to equalize)">
+          <div class="splitter-grip"></div>
+        </div>
+      `);
+      frags.push(buildColumnHtml(r, rightC, { slot: "right" }));
     }
+    colsStage.innerHTML = frags.join("");
+    colsStage.querySelectorAll(".col-picker").forEach(sel => {
+      sel.addEventListener("change", () => {
+        if (sel.dataset.slot === "left") pairLeft = sel.value;
+        else pairRight = sel.value;
+        renderCurrent();
+      });
+    });
+    wireColumnInteractions(r, condsToRender, false);
+    return;
+  }
 
-    const gtExpander = rc.invariant_total
-      ? `<details class="box-expander gt-expander" ${allChecksOpen ? "open" : ""}>
-           <summary>
-             <span>Ground-Truth Checks: ${rc.invariant_hits}/${rc.invariant_total} Passed</span>
-             <span>▾</span>
-           </summary>
-           <div class="box-expander-body">
-             <div class="gt-pills">
-               ${(rc.matched_invariants || []).map(m => `<span class="gt-ok">✓ ${escapeHtml(m)}</span>`).join("")}
-               ${(rc.missed_invariants || []).map(m => `<span class="gt-miss">✗ ${escapeHtml(m)}</span>`).join("")}
-             </div>
-           </div>
-         </details>`
-      : "";
-
-    const weight = colWeights[cm.key] || 1;
-    colFragments.push(`
-      <section class="col ${cm.cls} ${isWin ? "is-winner" : ""}" data-col-key="${cm.key}"
-               style="flex: ${weight.toFixed(3)} 1 0px;" aria-label="${escapeHtml(cm.label)}">
-        <div class="col-header">
-          <div class="col-title-row">
-            <div class="col-title"><span class="dot ${cm.dot}"></span> ${escapeHtml(cm.label)}</div>
-            <div style="display:flex;align-items:center;gap:5px;">
-              ${isWin ? `<span class="win-badge win-${cm.key}">Winner</span>` : ""}
-              <button type="button" class="icon-btn expand-col-btn" data-cond="${cm.key}"
-                      aria-label="Open ${escapeHtml(cm.label)} in full-screen reader" title="Expand column">⤢</button>
-            </div>
-          </div>
-          <div class="col-sub">${escapeHtml(subtitle)}</div>
-          <div class="col-meta">${metaJoined}</div>
-        </div>
-        <div class="col-body" data-scroll-col="${cm.key}">
-          ${gtExpander}
-          ${livePreviewExpander}
-          <details class="box-expander prompt-expander" ${allPromptsOpen ? "open" : ""}>
-            <summary>
-              <span>Exact Prompt &amp; Primer Sent (${rc.prompt_sent ? rc.prompt_sent.split(/\s+/).length : 0}w)</span>
-              <span>Drag bottom edge to resize ▾</span>
-            </summary>
-            <div class="box-expander-body">
-              <div class="prompt-box">${formatPromptSent(cm.key, rc.prompt_sent, r)}</div>
-            </div>
-          </details>
-          <details class="box-expander" open>
-            <summary>
-              <span>Exact Response Received (${rc.word_count}w)</span>
-              <span>▾</span>
-            </summary>
-            <div class="box-expander-body">
-              <div class="response-box" data-cond="${cm.key}">${renderMarkdown(rc.response_text)}</div>
-            </div>
-          </details>
-        </div>
-      </section>
-    `);
-
-    if (idx < conds.length - 1) {
-      const nextKey = conds[idx + 1].key;
+  /* Compare All 4 mode */
+  colsStage.classList.add("mode-all4");
+  const colFragments = [];
+  avail.forEach((cm, idx) => {
+    colFragments.push(buildColumnHtml(r, cm, { isFocus: false }));
+    if (idx < avail.length - 1) {
+      const nextKey = avail[idx + 1].key;
       colFragments.push(`
         <div class="splitter splitter-v col-splitter" role="separator" aria-orientation="vertical" tabindex="0"
              data-left="${cm.key}" data-right="${nextKey}"
-             aria-label="Resize ${escapeHtml(cm.label)} and ${escapeHtml(conds[idx + 1].label)} columns (Left/Right Arrow keys, double-click to equalize)">
+             aria-label="Resize ${escapeHtml(cm.label)} and ${escapeHtml(avail[idx + 1].label)} columns">
           <div class="splitter-grip"></div>
         </div>
       `);
     }
   });
-
   colsStage.innerHTML = colFragments.join("");
-  wireColumnInteractions(r, conds);
-  renderMlpStudio(r, getDatasetConds(r));
+  wireColumnInteractions(r, avail, false);
 }
 
-function wireColumnInteractions(row, conds) {
-  /* Populate SVG previews safely inside sandboxed img/iframe or shadow container */
+function wireColumnInteractions(row, conds, isFocus = false) {
+  /* Populate SVG previews safely */
   document.querySelectorAll(".svg-preview-stage[data-svg-cond]").forEach(stage => {
     const ck = stage.dataset.svgCond;
     const rc = row.runs[ck];
@@ -1301,6 +1478,7 @@ function wireColumnInteractions(row, conds) {
   });
 
   /* Wire interactive HTML5 App / Game sandbox launchers */
+  const appH = isFocus ? 640 : 540;
   document.querySelectorAll(".launch-sandbox-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const ck = btn.dataset.cond;
@@ -1315,9 +1493,9 @@ function wireColumnInteractions(row, conds) {
       }
       const iframe = document.createElement("iframe");
       iframe.setAttribute("sandbox", "allow-scripts allow-downloads");
-      iframe.style.cssText = "width:100%;height:460px;border:1px solid var(--border-strong);border-radius:6px;background:#0b0f17;";
+      iframe.style.cssText = `width:100%;height:${appH}px;border:1px solid var(--border-strong);border-radius:10px;background:#080c13;`;
       iframe.srcdoc = rc.preview_content;
-      slot.style.height = "468px";
+      slot.style.height = `${appH + 8}px`;
       slot.innerHTML = "";
       slot.appendChild(iframe);
       btn.textContent = "⏹ Stop Sandbox";
@@ -1335,17 +1513,17 @@ function wireColumnInteractions(row, conds) {
       if (rc.preview_kind === "svg_image" && rc.preview_content) {
         const blob = new Blob([rc.preview_content], { type: "image/svg+xml;charset=utf-8" });
         const url = URL.createObjectURL(blob);
-        modalPreview = `<div style="background:#0b1018;border:1px solid var(--border-strong);border-radius:8px;padding:12px;margin-bottom:14px;text-align:center;"><img src="${url}" alt="Full SVG preview" style="max-width:100%;max-height:70vh;object-fit:contain;"/></div>`;
+        modalPreview = `<div style="background:#080c13;border:1px solid var(--border-strong);border-radius:10px;padding:16px;margin-bottom:18px;text-align:center;"><img src="${url}" alt="Full SVG preview" style="max-width:100%;max-height:76vh;object-fit:contain;"/></div>`;
       } else if (rc.preview_kind === "html_app" && rc.preview_content) {
-        modalPreview = `<div id="modalAppSlot" style="margin-bottom:14px;"></div>`;
+        modalPreview = `<div id="modalAppSlot" style="margin-bottom:18px;"></div>`;
       }
       const toolSub = rc.tool_calls_count ? ` · ${rc.tool_calls_count} tool calls` : "";
       openFocusModal(
         `${row.id} — ${cm ? cm.label : ck} (${rc.artifact_lines || rc.word_count} ${rc.artifact_lines ? "lines" : "words"}${toolSub})`,
         `${modalPreview}
-         <details class="box-expander" style="margin-bottom:14px;">
+         <details class="box-expander" style="margin-bottom:16px;">
            <summary><span>Exact Prompt &amp; Primer Sent</span><span>▾</span></summary>
-           <div class="box-expander-body"><div class="prompt-box" style="height:260px;">${formatPromptSent(ck, rc.prompt_sent, row)}</div></div>
+           <div class="box-expander-body"><div class="prompt-box" style="height:280px;">${formatPromptSent(ck, rc.prompt_sent, row)}</div></div>
          </details>
          <div class="response-box">${renderMarkdown(rc.response_text)}</div>`
       );
@@ -1354,29 +1532,11 @@ function wireColumnInteractions(row, conds) {
         if (mSlot) {
           const ifr = document.createElement("iframe");
           ifr.setAttribute("sandbox", "allow-scripts allow-downloads");
-          ifr.style.cssText = "width:100%;height:68vh;border:1px solid var(--border-strong);border-radius:8px;background:#0b0f17;";
+          ifr.style.cssText = "width:100%;height:76vh;border:1px solid var(--border-strong);border-radius:10px;background:#080c13;";
           ifr.srcdoc = rc.preview_content;
           mSlot.appendChild(ifr);
         }
       }
-    });
-  });
-
-  /* Synchronized column scrolling */
-  let syncing = false;
-  const bodies = Array.from(document.querySelectorAll(".col-body[data-scroll-col]"));
-  bodies.forEach(b => {
-    b.addEventListener("scroll", () => {
-      if (!syncScroll || syncing) return;
-      syncing = true;
-      const maxScroll = Math.max(1, b.scrollHeight - b.clientHeight);
-      const ratio = b.scrollTop / maxScroll;
-      bodies.forEach(other => {
-        if (other !== b) {
-          other.scrollTop = ratio * Math.max(0, other.scrollHeight - other.clientHeight);
-        }
-      });
-      requestAnimationFrame(() => { syncing = false; });
     });
   });
 
@@ -1389,7 +1549,7 @@ function wireColumnInteractions(row, conds) {
       const rw = rightEl.getBoundingClientRect().width;
       const pairW = Math.max(100, lw + rw);
       const pairFlex = (colWeights[leftKey] || 1) + (colWeights[rightKey] || 1);
-      const newLw = Math.max(220, Math.min(pairW - 220, lw + deltaPx));
+      const newLw = Math.max(320, Math.min(pairW - 320, lw + deltaPx));
       colWeights[leftKey] = (newLw / pairW) * pairFlex;
       colWeights[rightKey] = pairFlex - colWeights[leftKey];
       leftEl.style.flex = `${colWeights[leftKey].toFixed(3)} 1 0px`;
@@ -1436,15 +1596,15 @@ function wireColumnInteractions(row, conds) {
   });
 }
 
-/* SVG Subspace Radar & 2D SVD Scope */
-function renderSubspaceSvg(subspaces, conds, height = 122) {
+/* Spacious SVG Subspace Radar & 2D SVD Scope */
+function renderSubspaceSvg(subspaces, conds, height = 340) {
   if (!subspaces || !subspaces.length) return "";
-  const w = 260, h = height, cx = 130, cy = h / 2 + 2, rad = Math.min(44, h / 2 - 18);
+  const w = 480, h = height, cx = w / 2, cy = h / 2 + 4, rad = Math.min(126, h / 2 - 42);
   if (subspaces.length < 3) {
-    return `<div style="display:flex;flex-direction:column;gap:5px;font-size:11px;margin-top:4px;">` +
+    return `<div style="display:flex;flex-direction:column;gap:10px;font-size:14px;margin-top:8px;">` +
       subspaces.map(sb => {
-        const vals = conds.map(c => `<span style="color:${c.colorVar};font-weight:700;">${c.short}:${Math.round((sb.scores[c.key] || 0) * 100)}%</span>`).join(" · ");
-        return `<div><div style="color:var(--muted);font-weight:600;">${escapeHtml(sb.subspace)}</div><div>${vals}</div></div>`;
+        const vals = conds.map(c => `<span style="color:${c.colorVar};font-weight:700;">${c.short}: ${Math.round((sb.scores[c.key] || 0) * 100)}%</span>`).join(" · ");
+        return `<div><div style="color:var(--muted);font-weight:700;margin-bottom:3px;">${escapeHtml(sb.subspace)}</div><div>${vals}</div></div>`;
       }).join("") + `</div>`;
   }
   const n = subspaces.length;
@@ -1452,27 +1612,27 @@ function renderSubspaceSvg(subspaces, conds, height = 122) {
     const ang = -Math.PI / 2 + (2 * Math.PI * i) / n;
     return [cx + rad * val * Math.cos(ang), cy + rad * val * Math.sin(ang)];
   };
-  const rings = [0.5, 1.0].map(rv => {
+  const rings = [0.25, 0.5, 0.75, 1.0].map(rv => {
     const pts = subspaces.map((_, i) => pt(i, rv).map(v => v.toFixed(1)).join(",")).join(" ");
-    return `<polygon points="${pts}" fill="none" stroke="var(--border-strong)" stroke-opacity="0.45" stroke-width="1"/>`;
+    return `<polygon points="${pts}" fill="none" stroke="var(--border-strong)" stroke-opacity="0.45" stroke-width="1.2"/>`;
   }).join("");
   const axes = subspaces.map((sb, i) => {
     const [x, y] = pt(i, 1.0);
-    const [lx, ly] = pt(i, 1.30);
-    const shortSub = sb.subspace.replace(/&amp;|&/g, "/").slice(0, 16);
-    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1"/>` +
-           `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="var(--muted)" font-size="9" text-anchor="middle" dominant-baseline="middle">${escapeHtml(shortSub)}</text>`;
+    const [lx, ly] = pt(i, 1.24);
+    const shortSub = sb.subspace.replace(/&amp;|&/g, "/").slice(0, 22);
+    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1.2"/>` +
+           `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="var(--text)" font-size="12.5" font-weight="600" text-anchor="middle" dominant-baseline="middle">${escapeHtml(shortSub)}</text>`;
   }).join("");
   const polys = conds.slice().reverse().map(c => {
     const pts = subspaces.map((sb, i) => pt(i, Math.max(0.08, sb.scores[c.key] || 0)).map(v => v.toFixed(1)).join(",")).join(" ");
-    return `<polygon points="${pts}" fill="${c.colorVar}" fill-opacity="0.12" stroke="${c.colorVar}" stroke-width="1.8"/>`;
+    return `<polygon points="${pts}" fill="${c.colorVar}" fill-opacity="0.14" stroke="${c.colorVar}" stroke-width="2.4"/>`;
   }).join("");
-  return `<svg role="img" aria-label="Subspace proximity polar radar chart" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="flex-shrink:0;">${rings}${axes}${polys}</svg>`;
+  return `<svg role="img" aria-label="Subspace proximity polar radar chart" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="display:block;">${rings}${axes}${polys}</svg>`;
 }
 
-function renderConstellationSvg(constellation, conds, height = 190) {
+function renderConstellationSvg(constellation, conds, height = 360) {
   if (!constellation || !constellation.length) return "";
-  const w = 260, h = height, pad = 26;
+  const w = 520, h = height, pad = 42;
   const mapX = (x) => pad + ((x + 1) / 2) * (w - 2 * pad);
   const mapY = (y) => pad + ((1 - (y + 1) / 2)) * (h - 2 * pad);
   const rawNode = constellation.find(n => n.kind === "raw_prompt");
@@ -1480,31 +1640,31 @@ function renderConstellationSvg(constellation, conds, height = 190) {
   const ry = rawNode ? mapY(rawNode.y) : h / 2;
 
   const srcColor = { ground_truth: "var(--c-on)", consensus: "var(--accent)", subspace: "var(--c-pp)" };
-  const grid = `<line x1="${pad}" y1="${h/2}" x2="${w-pad}" y2="${h/2}" stroke="var(--border)" stroke-dasharray="3,3"/>` +
-               `<line x1="${w/2}" y1="${pad}" x2="${w/2}" y2="${h-pad}" stroke="var(--border)" stroke-dasharray="3,3"/>`;
+  const grid = `<line x1="${pad}" y1="${h/2}" x2="${w-pad}" y2="${h/2}" stroke="var(--border)" stroke-dasharray="4,4"/>` +
+               `<line x1="${w/2}" y1="${pad}" x2="${w/2}" y2="${h-pad}" stroke="var(--border)" stroke-dasharray="4,4"/>`;
 
   const targetsSvg = constellation.filter(n => n.kind === "target").map(n => {
     const x = mapX(n.x).toFixed(1), y = mapY(n.y).toFixed(1);
     const col = srcColor[n.source] || "var(--c-on)";
     return `<g><title>[${escapeHtml(n.source)}] ${escapeHtml(n.label)} (${escapeHtml(n.subspace)})</title>` +
-           `<circle cx="${x}" cy="${y}" r="3.8" fill="${col}" fill-opacity="0.85"/></g>`;
+           `<circle cx="${x}" cy="${y}" r="5.5" fill="${col}" fill-opacity="0.88"/></g>`;
   }).join("");
 
   const rawSvg = rawNode
-    ? `<g><title>Unprimed Prompt Origin</title><rect x="${(rx-4.5).toFixed(1)}" y="${(ry-4.5).toFixed(1)}" width="9" height="9" fill="var(--panel-2)" stroke="var(--muted)" stroke-width="1.5"/><text x="${rx.toFixed(1)}" y="${(ry-8).toFixed(1)}" fill="var(--muted)" font-size="9" text-anchor="middle">RAW</text></g>`
+    ? `<g><title>Unprimed Prompt Origin</title><rect x="${(rx-6).toFixed(1)}" y="${(ry-6).toFixed(1)}" width="12" height="12" rx="2" fill="var(--panel-2)" stroke="var(--text)" stroke-width="1.8"/><text x="${rx.toFixed(1)}" y="${(ry-12).toFixed(1)}" fill="var(--muted)" font-size="12" font-weight="700" text-anchor="middle">RAW</text></g>`
     : "";
 
   const condsSvg = constellation.filter(n => n.kind === "condition").map(n => {
     const cm = conds.find(c => c.key === n.id);
     if (!cm) return "";
     const x = mapX(n.x), y = mapY(n.y);
-    return `<line x1="${rx.toFixed(1)}" y1="${ry.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${cm.colorVar}" stroke-width="1.5" stroke-dasharray="3,2"/>` +
+    return `<line x1="${rx.toFixed(1)}" y1="${ry.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${cm.colorVar}" stroke-width="2" stroke-dasharray="4,3"/>` +
            `<g><title>${escapeHtml(cm.label)} — Target Centroid Cosine: ${n.centroid_cosine}</title>` +
-           `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.8" fill="${cm.colorVar}" stroke="var(--bg)" stroke-width="1.4"/>` +
-           `<text x="${x.toFixed(1)}" y="${(y+13).toFixed(1)}" fill="${cm.colorVar}" font-size="9.5" font-weight="700" text-anchor="middle">${escapeHtml(cm.short)}</text></g>`;
+           `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="${cm.colorVar}" stroke="var(--bg)" stroke-width="2"/>` +
+           `<text x="${x.toFixed(1)}" y="${(y+20).toFixed(1)}" fill="${cm.colorVar}" font-size="13" font-weight="800" text-anchor="middle">${escapeHtml(cm.short)}</text></g>`;
   }).join("");
 
-  return `<svg role="img" aria-label="2D SVD semantic subspace constellation" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="background:var(--code-bg);border-radius:6px;border:1px solid var(--border);">${grid}${targetsSvg}${rawSvg}${condsSvg}</svg>`;
+  return `<svg role="img" aria-label="2D SVD semantic subspace constellation" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="background:var(--code-bg);border-radius:10px;border:1px solid var(--border);display:block;">${grid}${targetsSvg}${rawSvg}${condsSvg}</svg>`;
 }
 
 function highlightInResponse(condKey, snippet) {
@@ -1536,8 +1696,7 @@ function highlightInResponse(condKey, snippet) {
 
 async function renderMlpStudio(row, conds) {
   const wrap = document.getElementById("mlpStudioWrap");
-  const badge = document.getElementById("mlpEngineBadge");
-  if (!row) return;
+  if (!row || !wrap) return;
 
   let mc = mlpCases[row.id];
   if (!mc && liveApiAvailable) {
@@ -1559,9 +1718,9 @@ async function renderMlpStudio(row, conds) {
     mlpCases[row.id] = mc;
   }
 
-  badge.textContent = mc.isClientFallback
-    ? "· Static Subword BPE + 2D SVD Engine"
-    : `· ${mlpEngineLabel}`;
+  const engineNote = mc.isClientFallback
+    ? "Static Subword BPE + 2D SVD Engine"
+    : mlpEngineLabel;
 
   const causalIcon = { primed_hit: "⚡", inferred_hit: "🧠", near_miss: "◐", keyed_unused: "🔇", cold_miss: "❄️" };
   const causalLabel = {
@@ -1581,8 +1740,8 @@ async function renderMlpStudio(row, conds) {
     return `
       <div class="mlp-bar-row">
         <div class="mlp-bar-top">
-          <span style="color:${cm.colorVar};font-weight:700;">${escapeHtml(cm.short)}</span>
-          <span><strong>${pct}%</strong> <span style="color:var(--muted);font-size:10.5px;">(GT+CON ${indPct}% · ${st.hits}H/${st.near_misses}N/${st.cold_misses}C)</span></span>
+          <span style="color:${cm.colorVar};font-weight:700;">${escapeHtml(cm.label)}</span>
+          <span><strong>${pct}%</strong> <span style="color:var(--muted);font-size:13px;">(GT+CON ${indPct}% · ${st.hits} HIT / ${st.near_misses} NEAR / ${st.cold_misses} COLD)</span></span>
         </div>
         <div class="mlp-bar-track"><div class="mlp-bar-fill" style="width:${pct}%;background:${cm.colorVar};"></div></div>
       </div>
@@ -1590,7 +1749,7 @@ async function renderMlpStudio(row, conds) {
   }).join("");
 
   const thead = `<tr><th scope="col">Target Downstream Activator (${mc.targets.length})</th>` +
-    conds.map(c => `<th scope="col" style="color:${c.colorVar};">${escapeHtml(c.short)}</th>`).join("") + `</tr>`;
+    conds.map(c => `<th scope="col" style="color:${c.colorVar};">${escapeHtml(c.label)}</th>`).join("") + `</tr>`;
 
   const tbody = mc.targets.map((t, ti) => {
     const sBadge = `<span class="src-badge src-${t.source}" title="Source: ${escapeHtml(t.source)} · Subspace: ${escapeHtml(t.subspace)}">${srcShort[t.source] || "SUB"}</span>`;
@@ -1616,85 +1775,77 @@ async function renderMlpStudio(row, conds) {
   }).filter(Boolean).join(" · ");
 
   wrap.innerHTML = `
-    <div class="mlp-panes" id="mlpPanes">
-      <div class="mlp-card" data-mlp-pane="0" style="flex:${mlpPaneWeights[0].toFixed(2)} 1 0px;">
+    <div class="mlp-charts-grid">
+      <div class="mlp-card">
         <div class="mlp-card-head">
-          <span class="mlp-card-title">Subspace Proximity</span>
-          <button type="button" class="icon-btn" id="expandRadarBtn" aria-label="Expand Subspace Radar" title="Expand">⤢</button>
+          <div>
+            <div class="mlp-card-title">Subspace Proximity &amp; Polar Radar</div>
+            <div class="mlp-card-sub">${escapeHtml(engineNote)}</div>
+          </div>
+          <button type="button" class="icon-btn" id="expandRadarBtn" aria-label="Expand Subspace Radar">⤢ Fullscreen</button>
         </div>
         <div class="mlp-cond-bars">${barsHtml}</div>
-        ${renderSubspaceSvg(mc.subspaces, conds)}
+        ${renderSubspaceSvg(mc.subspaces, conds, 340)}
       </div>
 
-      <div class="splitter splitter-v mlp-pane-splitter" data-idx="0" role="separator" aria-orientation="vertical"
-           tabindex="0" aria-label="Resize Subspace Radar and Proximity Matrix panes">
-        <div class="splitter-grip"></div>
-      </div>
-
-      <div class="mlp-card" data-mlp-pane="1" style="flex:${mlpPaneWeights[1].toFixed(2)} 1 0px;">
+      <div class="mlp-card">
         <div class="mlp-card-head">
-          <span class="mlp-card-title">Target Activators × Word Proximity (HIT≥80% · NEAR≥58%)</span>
-          <button type="button" class="icon-btn" id="expandHeatBtn" aria-label="Expand Proximity Heatmap" title="Expand">⤢</button>
+          <div>
+            <div class="mlp-card-title">2D SVD Semantic Subspace Constellation</div>
+            <div class="mlp-card-sub">Target Centroid Cosine: ${centroidLine}</div>
+          </div>
+          <button type="button" class="icon-btn" id="expandScopeBtn" aria-label="Expand 2D Subspace Scope">⤢ Fullscreen</button>
         </div>
-        <div class="mlp-heat-wrap">
-          <table class="mlp-table"><thead>${thead}</thead><tbody>${tbody}</tbody></table>
+        <div style="flex:1;display:flex;align-items:center;">
+          ${renderConstellationSvg(mc.constellation, conds, 380)}
         </div>
-      </div>
-
-      <div class="splitter splitter-v mlp-pane-splitter" data-idx="1" role="separator" aria-orientation="vertical"
-           tabindex="0" aria-label="Resize Proximity Matrix and 2D SVD Scope panes">
-        <div class="splitter-grip"></div>
-      </div>
-
-      <div class="mlp-card" data-mlp-pane="2" style="flex:${mlpPaneWeights[2].toFixed(2)} 1 0px;">
-        <div class="mlp-card-head">
-          <span class="mlp-card-title">2D SVD Subspace Scope</span>
-          <button type="button" class="icon-btn" id="expandScopeBtn" aria-label="Expand 2D Subspace Scope" title="Expand">⤢</button>
-        </div>
-        <div style="flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;">
-          ${renderConstellationSvg(mc.constellation, conds)}
-        </div>
-        <div style="font-size:10.5px;color:var(--muted);margin-top:4px;text-align:center;">Centroid cos: ${centroidLine}</div>
       </div>
     </div>
+
     <div class="mlp-inspector" id="mlpInspector" role="status">
-      Select or hover any heatmap cell to inspect cosine similarity, BPE subword overlap, input-to-output causal state, and highlight the exact words used in the response.
+      Hover any heatmap cell below to inspect cosine similarity, BPE subword overlap, and causal state — click any cell to jump directly to the matched words in that condition's response.
+    </div>
+
+    <div class="mlp-card">
+      <div class="mlp-card-head">
+        <div>
+          <div class="mlp-card-title">Target Activators × Word Proximity Matrix</div>
+          <div class="mlp-card-sub">HIT ≥ 80% · NEAR ≥ 58% · Click any cell to locate exact words in the response</div>
+        </div>
+        <button type="button" class="icon-btn" id="expandHeatBtn" aria-label="Expand Proximity Heatmap">⤢ Fullscreen</button>
+      </div>
+      <div class="mlp-heat-wrap">
+        <table class="mlp-table"><thead>${thead}</thead><tbody>${tbody}</tbody></table>
+      </div>
     </div>
   `;
 
-  /* Expand buttons for MLP cards */
   document.getElementById("expandRadarBtn")?.addEventListener("click", () => {
-    openFocusModal(`${row.id} — Subspace Proximity & Polar Radar`, `<div class="mlp-cond-bars">${barsHtml}</div>${renderSubspaceSvg(mc.subspaces, conds, 360)}`);
+    openFocusModal(`${row.id} — Subspace Proximity & Polar Radar`, `<div class="mlp-cond-bars" style="margin-bottom:16px;">${barsHtml}</div>${renderSubspaceSvg(mc.subspaces, conds, 460)}`);
   });
   document.getElementById("expandHeatBtn")?.addEventListener("click", () => {
     openFocusModal(`${row.id} — Full Target MLP Activator Proximity Matrix`, `<table class="mlp-table"><thead>${thead}</thead><tbody>${tbody}</tbody></table>`);
   });
   document.getElementById("expandScopeBtn")?.addEventListener("click", () => {
-    openFocusModal(`${row.id} — 2D SVD Semantic Subspace Constellation`, `${renderConstellationSvg(mc.constellation, conds, 440)}<p style="text-align:center;color:var(--muted);">Target Centroid Cosine: ${centroidLine}</p>`);
+    openFocusModal(`${row.id} — 2D SVD Semantic Subspace Constellation`, `${renderConstellationSvg(mc.constellation, conds, 520)}<p style="text-align:center;color:var(--muted);margin-top:12px;">Target Centroid Cosine: ${centroidLine}</p>`);
   });
 
-  /* Cell hover, click & Enter/Space keyboard inspection */
   wrap.querySelectorAll(".hcell").forEach(el => {
-    const inspect = (doScroll) => {
+    const inspect = (doJump) => {
       const t = mc.targets[Number(el.dataset.ti)];
       const ck = el.dataset.ck;
       const cell = t?.cells?.[ck];
       if (!t || !cell) return;
       const cm = conds.find(c => c.key === ck);
       document.getElementById("mlpInspector").innerHTML =
-        `<strong style="color:${cm?.colorVar || "var(--text)"};">[${escapeHtml(cm?.short || ck)}]</strong> → <code>${escapeHtml(t.label)}</code> ` +
+        `<strong style="color:${cm?.colorVar || "var(--text)"};">[${escapeHtml(cm?.label || ck)}]</strong> → <code>${escapeHtml(t.label)}</code> ` +
         `(${escapeHtml(t.subspace)}) · Proximity <strong>${(cell.proximity * 100).toFixed(1)}%</strong> ` +
         `(cos <code>${cell.raw_cosine}</code>, subword <code>${cell.subword}</code>) · ` +
         `<strong>${causalLabel[cell.causal] || cell.causal}</strong> · Words: <code>${escapeHtml(cell.closest_words)}</code>`;
-      if (doScroll) {
-        wrap.querySelectorAll(".hcell.selected").forEach(x => x.classList.remove("selected"));
-        el.classList.add("selected");
-        if (hiddenConds.has(ck)) {
-          hiddenConds.delete(ck);
-          document.querySelector(`.cond-toggle[data-cond="${ck}"]`)?.setAttribute("aria-pressed", "true");
-          renderCurrent();
-        }
-        highlightInResponse(ck, cell.closest_words);
+      if (doJump) {
+        focusCond = ck;
+        setViewMode("focus");
+        setTimeout(() => highlightInResponse(ck, cell.closest_words), 60);
       }
     };
     el.addEventListener("mouseenter", () => inspect(false));
@@ -1703,60 +1854,23 @@ async function renderMlpStudio(row, conds) {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inspect(true); }
     });
   });
-
-  /* Resizable MLP Sub-Panes */
-  wrap.querySelectorAll(".mlp-pane-splitter").forEach(sp => {
-    const i = Number(sp.dataset.idx);
-    const stepAdjust = (dx) => {
-      const leftEl = wrap.querySelector(`[data-mlp-pane="${i}"]`);
-      const rightEl = wrap.querySelector(`[data-mlp-pane="${i + 1}"]`);
-      if (!leftEl || !rightEl) return;
-      const lw = leftEl.getBoundingClientRect().width;
-      const rw = rightEl.getBoundingClientRect().width;
-      const pairW = Math.max(200, lw + rw);
-      const pairF = mlpPaneWeights[i] + mlpPaneWeights[i + 1];
-      const newLw = Math.max(170, Math.min(pairW - 170, lw + dx));
-      mlpPaneWeights[i] = (newLw / pairW) * pairF;
-      mlpPaneWeights[i + 1] = pairF - mlpPaneWeights[i];
-      leftEl.style.flex = `${mlpPaneWeights[i].toFixed(2)} 1 0px`;
-      rightEl.style.flex = `${mlpPaneWeights[i + 1].toFixed(2)} 1 0px`;
-    };
-    sp.addEventListener("dblclick", () => { mlpPaneWeights = [1.05, 2.2, 1.05]; renderMlpStudio(row, conds); });
-    sp.addEventListener("keydown", (e) => {
-      const step = e.shiftKey ? 60 : 24;
-      if (e.key === "ArrowLeft") { e.preventDefault(); stepAdjust(-step); }
-      if (e.key === "ArrowRight") { e.preventDefault(); stepAdjust(step); }
-    });
-    sp.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      sp.setPointerCapture(e.pointerId);
-      sp.classList.add("dragging");
-      let lastX = e.clientX;
-      const mv = (ev) => { const dx = ev.clientX - lastX; lastX = ev.clientX; stepAdjust(dx); };
-      const up = () => { sp.classList.remove("dragging"); sp.removeEventListener("pointermove", mv); sp.removeEventListener("pointerup", up); };
-      sp.addEventListener("pointermove", mv);
-      sp.addEventListener("pointerup", up);
-    });
-  });
 }
 
-/* Global Sidebar & MLP Height Splitters */
+/* Global Sidebar Splitter */
 (function initGlobalSplitters() {
   const root = document.documentElement;
-  const savedSide = Number(localStorage.getItem("cp_sidebar_w"));
-  const savedMlp = Number(localStorage.getItem("cp_mlp_h"));
-  if (savedSide >= 190 && savedSide <= 580) root.style.setProperty("--sidebar-w", savedSide + "px");
-  if (savedMlp >= 135 && savedMlp <= 680) root.style.setProperty("--mlp-h", savedMlp + "px");
+  const savedSide = Number(localStorage.getItem("pp_sidebar_w"));
+  if (savedSide >= 240 && savedSide <= 520) root.style.setProperty("--sidebar-w", savedSide + "px");
   root.style.setProperty("--base-font", baseFontPx + "px");
 
   const sideSp = document.getElementById("sidebarSplitter");
   const setSideW = (px) => {
-    const clamped = Math.max(190, Math.min(580, Math.round(px)));
+    const clamped = Math.max(240, Math.min(520, Math.round(px)));
     root.style.setProperty("--sidebar-w", clamped + "px");
     sideSp.setAttribute("aria-valuenow", String(clamped));
-    localStorage.setItem("cp_sidebar_w", String(clamped));
+    localStorage.setItem("pp_sidebar_w", String(clamped));
   };
-  sideSp.addEventListener("dblclick", () => setSideW(300));
+  sideSp.addEventListener("dblclick", () => setSideW(330));
   sideSp.addEventListener("keydown", (e) => {
     const cur = document.getElementById("caseSidebar").getBoundingClientRect().width;
     const step = e.shiftKey ? 64 : 24;
@@ -1772,36 +1886,9 @@ async function renderMlpStudio(row, conds) {
     sideSp.addEventListener("pointermove", mv);
     sideSp.addEventListener("pointerup", up);
   });
-
-  const mlpSp = document.getElementById("mlpSplitter");
-  const setMlpH = (px) => {
-    const clamped = Math.max(135, Math.min(680, Math.round(px)));
-    document.getElementById("mlpStudioExpander").open = true;
-    root.style.setProperty("--mlp-h", clamped + "px");
-    mlpSp.setAttribute("aria-valuenow", String(clamped));
-    localStorage.setItem("cp_mlp_h", String(clamped));
-  };
-  mlpSp.addEventListener("dblclick", () => setMlpH(300));
-  mlpSp.addEventListener("keydown", (e) => {
-    const cur = document.getElementById("mlpStudioWrap").getBoundingClientRect().height || 300;
-    const step = e.shiftKey ? 64 : 24;
-    if (e.key === "ArrowUp") { e.preventDefault(); setMlpH(cur - step); }
-    if (e.key === "ArrowDown") { e.preventDefault(); setMlpH(cur + step); }
-  });
-  mlpSp.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    mlpSp.setPointerCapture(e.pointerId);
-    mlpSp.classList.add("dragging");
-    const startY = e.clientY;
-    const startH = document.getElementById("mlpStudioWrap").getBoundingClientRect().height || 300;
-    const mv = (ev) => setMlpH(startH + (ev.clientY - startY));
-    const up = () => { mlpSp.classList.remove("dragging"); mlpSp.removeEventListener("pointermove", mv); mlpSp.removeEventListener("pointerup", up); };
-    mlpSp.addEventListener("pointermove", mv);
-    mlpSp.addEventListener("pointerup", up);
-  });
 })();
 
-/* Toolbar Controls */
+/* Toolbar & Mode Tab Controls */
 document.getElementById("sidebarToggleBtn").addEventListener("click", (e) => {
   const sb = document.getElementById("caseSidebar");
   const sp = document.getElementById("sidebarSplitter");
@@ -1810,19 +1897,8 @@ document.getElementById("sidebarToggleBtn").addEventListener("click", (e) => {
   e.currentTarget.setAttribute("aria-expanded", String(!collapsed));
 });
 
-document.querySelectorAll(".cond-toggle").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const ck = btn.dataset.cond;
-    const avail = getDatasetConds();
-    if (hiddenConds.has(ck)) {
-      hiddenConds.delete(ck);
-      btn.setAttribute("aria-pressed", "true");
-    } else if (avail.filter(c => !hiddenConds.has(c.key)).length > 1) {
-      hiddenConds.add(ck);
-      btn.setAttribute("aria-pressed", "false");
-    }
-    renderCurrent();
-  });
+document.querySelectorAll(".mode-tab").forEach(btn => {
+  btn.addEventListener("click", () => setViewMode(btn.dataset.view));
 });
 
 document.getElementById("toggleAllPromptsBtn").addEventListener("click", (e) => {
@@ -1837,35 +1913,24 @@ document.getElementById("toggleAllChecksBtn").addEventListener("click", (e) => {
   document.querySelectorAll("details.gt-expander").forEach(d => { d.open = allChecksOpen; });
 });
 
-document.getElementById("syncScrollBtn").addEventListener("click", (e) => {
-  syncScroll = !syncScroll;
-  e.currentTarget.setAttribute("aria-pressed", String(syncScroll));
-  announce(syncScroll ? "Synchronized column scrolling enabled" : "Synchronized column scrolling disabled");
-});
-
 const applyFont = (px) => {
-  baseFontPx = Math.max(12, Math.min(19, px));
+  baseFontPx = Math.max(13, Math.min(22, px));
   document.documentElement.style.setProperty("--base-font", baseFontPx + "px");
-  document.getElementById("fontResetBtn").textContent = Math.round((baseFontPx / 14) * 100) + "%";
-  localStorage.setItem("cp_font_px", String(baseFontPx));
+  document.getElementById("fontResetBtn").textContent = Math.round((baseFontPx / 16) * 100) + "%";
+  localStorage.setItem("pp_font_px", String(baseFontPx));
 };
 applyFont(baseFontPx);
 document.getElementById("fontDownBtn").addEventListener("click", () => applyFont(baseFontPx - 1));
 document.getElementById("fontUpBtn").addEventListener("click", () => applyFont(baseFontPx + 1));
-document.getElementById("fontResetBtn").addEventListener("click", () => applyFont(14));
+document.getElementById("fontResetBtn").addEventListener("click", () => applyFont(16));
 
 document.getElementById("resetLayoutBtn").addEventListener("click", () => {
   colWeights = { cue_primer_on: 1, persona_plus_primer: 1, expert_persona: 1, baseline_off: 1 };
-  mlpPaneWeights = [1.05, 2.2, 1.05];
-  hiddenConds.clear();
-  document.querySelectorAll(".cond-toggle").forEach(b => b.setAttribute("aria-pressed", "true"));
-  document.documentElement.style.setProperty("--sidebar-w", "300px");
-  document.documentElement.style.setProperty("--mlp-h", "300px");
-  localStorage.removeItem("cp_sidebar_w");
-  localStorage.removeItem("cp_mlp_h");
-  applyFont(14);
+  document.documentElement.style.setProperty("--sidebar-w", "330px");
+  localStorage.removeItem("pp_sidebar_w");
+  applyFont(16);
   renderCurrent();
-  announce("Reset all panel sizes and visible columns");
+  announce("Reset sidebar width, column widths, and font size");
 });
 
 const savedTheme = localStorage.getItem("cp_theme") || "dark";
@@ -1904,8 +1969,10 @@ async function detectHostCapabilities() {
 }
 
 async function loadDataset(path) {
-  document.getElementById("statsStrip").textContent = "Loading " + path + "…";
+  const hero = document.getElementById("caseHero");
+  if (hero) hero.innerHTML = `<div style="color:var(--muted);font-size:15px;">Loading ${escapeHtml(path)}…</div>`;
   mlpCases = {};
+  lastCaseId = null;
   const mapPath = DATASET_MLP_MAP[path];
   const fetches = [fetch(path)];
   if (mapPath) fetches.push(fetch(mapPath).catch(() => null));
